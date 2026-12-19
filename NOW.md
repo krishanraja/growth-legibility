@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-legibility
 product: Legibility growth engine
-as_of: 2026-11-24
+as_of: 2026-12-19
 head: see Git HEAD
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ Legibility's growth engine: it prepares the product tests, rich named invitation
 
 Companies whose agents or products need product data they can trust: reached, from Wave 1, through their commercial leaders, and counted when their engineers make trusted reads. It shows Mindmake growing a developer product through useful tests rather than signups.
 
-## Where it is right now (as of 2026-11-24)
+## Where it is right now (as of 2026-12-19)
 
 <!-- north-star-state {"week_of":"2026-11-09","week_target":10,"current":0,"current_as_of":"2026-11-14","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% now)"} --> **North Star number: U5, stalled.** Builders making trusted reads every week: 0, against 10 this week, on the way to 300 by 28 December 2026. Everything else pauses unless it moves the number.
 
@@ -30,6 +30,9 @@ Held by Krish (2026-10-29): not in motion for a few weeks. Control Center sends 
 
 Lifecycle: building. The detail is in `README.md`.
 
+- main's fold job can place every closeout note again. The two 2026-11-24 notes opened with a heading line, so ci.yml's fold failed on every main run from 2026-11-24 to 2026-12-15 and NOW.md stopped at 2026-11-24; the headings are gone, and tests/closeout-notes.test.mjs applies the fold's line rules at pull request time so a note it would refuse fails before merge. operate.yml has not run since 2026-11-14 because the engine is held (config/activation.json, Ruling 2026-10-29) and Control Center sends no wake while it holds it; that is by design, not a fault. (2026-12-19)
+- the ai-harness insight-desk skill is wired into this engine as a thin adapter (config/insight-desk.json), a Node checker for insight sheets (src/lib/insight-sheet.mjs, `npm run insight`), and an optional `--insight <sheet>` on the reader check that adds `insight:<idea id>` angles beside the three fixed ones. A sheet whose repo or venture is not this engine's is refused, by both the checker and the reader. Without the flag the reader behaves exactly as before. The engine stays held, so a sheet stays local and puts no ask on Krish's list. (2026-11-24)
+- growth-legibility has the same humour check on its public copy that growth-mindmake has. `npm run humour` (scripts/humour.mjs, src/lib/humour.mjs, ported from growth-mindmake#170) sends humour-engine's published `comprehension-v1:plain` prompt, its SHA-256 pinned by tests/humour.test.mjs, through Control Center's `POST /api/growth/engines/legibility/humour` on this engine's bearer. It runs only when capabilities say `features.humour` and never while the engine is held or paused, at most 200 calls a day (a 429 is final). It flags any joke, since humour is Never on outbound email and not ruled on Legibility; exit 2 is never a pass. The namespace `growth-legibility[:lane]` labels the reading and is never sent, because Control Center's humour call takes a strict body and names the caller from the bearer. config/insight-desk.json and AGENTS.md no longer say humour is unavailable; ideation still never uses it. No live call was made and Control Center was not changed. (2026-11-24)
 - The source register is reviewed (1E again, done 24 Nov by a session): the four app files at `9bffaee` and the two Control Center rows at `77448ea`; no changed claim alters a run, `source_review_due` moved to 24 Dec 2026 00:00 UTC with the manifest refrozen and both examples rebuilt, so the review hold lifts once this merges (docs/SOURCE-REGISTER.md, "Review of 24 November 2026"). divergent-thinker is wired on this engine's own bearer: `npm run divergent -- <op>` (scripts/divergent.mjs) posts to Control Center's divergent route only when capabilities say `features.divergent`, namespace `growth-legibility[:lane]`, score and record first, paid moves only when a session asks, Control Center's daily caps final. Humour stays unavailable: its route takes only humour-engine's published prompts, whose package is Python. (2026-11-24)
 - The revenue desk adapter is in (Ruling, Krish, 2026-11-24): config/revenue-desk.json declares the path from invitation to settled revenue, where measure() counts each step, and the 30-day free trial entry gate that Krish grants by hand. The stage is measure first because the engine is held and every step is blind; while held the desk stays local and puts no ask on his list. Bands are unset assumptions that bind only after his yes, and spend_authority is none. tests/revenue-desk.test.mjs checks the adapter parses and its sources exist. (2026-11-24)
 - Codex task cards start only through scripts/codex_thread.mjs (open, send, read), a byte-for-byte copy of ai-harness's canonical tool, from a session on Krish's PC so the thread shows in his Codex Desktop; docs/ENGINE-ARCHITECTURE.md section 9 names it as the dispatch in place of the plugin's background task, and names no model. (2026-11-15)
@@ -78,7 +81,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-11-24): review the source register again by 17 Dec 2026, a week before the 24 Dec lock.
+- Next (2026-12-19): Krish decides whether to release the engine (config/activation.json state active and Growth > Engines in Control Center); until then the North Star number cannot move.
 - **Waiting on Krish:**
   - release the engine when he judges it ready: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
@@ -93,7 +96,7 @@ Lifecycle: building. The detail is in `README.md`.
   - add the spend-capped `ANTHROPIC_API_KEY` as an Actions secret when Phase 2 needs it, with the cap set at the provider;
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
-- North Star check (2026-11-24): holds.
+- North Star check (2026-12-19): holds.
 
 ## Read next
 

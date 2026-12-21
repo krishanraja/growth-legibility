@@ -12,7 +12,7 @@ The app repository's own rules outrank this brief on app matters (structure, tes
 
 1. Read the app repository's own AGENTS.md (or CLAUDE.md) and its North Star, and say which part of it each item moves.
 2. Read section 2 (what binds every item) and section 3 (order).
-3. Do section 11 (the source review read) first: it is read-only and takes minutes. *Done by the engine itself on 27 October at the app's `ffe7cda` (`docs/SOURCE-REGISTER.md`); the next review is due by 19 November.*
+3. Do section 11 (the source review read) first: it is read-only and takes minutes. *Done by the engine itself on 27 October at the app's `ffe7cda` (`docs/SOURCE-REGISTER.md`); the current lock and the next review date are in `docs/SOURCE-REGISTER.md`.*
 4. Build one item per pull request, in the order of section 3. Each pull request carries its own acceptance tests, written before the code.
 5. Stop at each deploy and ask Krish, once, for that deploy only.
 
@@ -339,7 +339,7 @@ Plus the deploy and the migration, each with his yes.
 
 ## 11. The source review read, for the engine (do this first)
 
-The engine pins four app files at revision `f3c6b77965b0c654fe8eac3611d2d2dfe5a2077e`, reviewed on 18 October. Its policy stopped every run on 17 November unless they were reviewed against the app's current head. *Done 27 October at `ffe7cda`; the lock is now 26 November, and the next review is due by 19 November.* It is read-only: change nothing.
+The engine pins four app files at revision `f3c6b77965b0c654fe8eac3611d2d2dfe5a2077e`, reviewed on 18 October. Its policy stopped every run on 17 November unless they were reviewed against the app's current head. *Done 27 October at `ffe7cda`; reviewed again on 24 November. The lock is now 24 December, and the review due by 17 December was missed.* It is read-only: change nothing.
 
 1. Record the full commit hash of the app's `main` head on the day you read it.
 2. For each file below, at that head, say: still at this path (yes or no), and whether it still establishes the claim (holds, or one line on what changed):
@@ -352,14 +352,14 @@ The engine pins four app files at revision `f3c6b77965b0c654fe8eac3611d2d2dfe5a2
 
 ## 12. What comes back to the engine
 
-### Status, 27 October 2026
+### Status, 27 October 2026 (checked 21 December 2026)
 
 | Item | Pull request | State | Waiting on Krish |
 |---|---|---|---|
 | A1 internal list and `northstar_weekly_keys` | legibility PR 45 | Live | Nothing |
 | A2 attribution capture | legibility PR 46 | Live | Mark `generate_lead`, `sign_up` and `test_run` as key events in Google Analytics admin |
 | A4 row-level export | legibility PR 47 | Live: `GET /api/internal/growth/export`, read by this engine since Actions run 40595794935 | A dedicated `LEGIBILITY_EXPORT_TOKEN`, with the app's `GROWTH_EXPORT_TOKEN_SHA256` changed to its hash in the same step (FAILURES F44) |
-| A6 and A7 role contact, tool metadata, `server.json` | legibility PR 48 | Live: `server.json` names `io.legibility/mcp` 0.4.0 | Create his registry publishing key, publish `server.json` and submit the directory listings by 5 November |
+| A6 and A7 role contact, tool metadata, `server.json` | legibility PR 48 | Live: `server.json` names `io.legibility/mcp` 0.4.0 | Create his registry publishing key, publish `server.json` and submit the directory listings. Missed: it was due by 5 November, and on 21 December the registry listed nothing |
 | A3 run-first Founding 200 page | legibility PR 49 | Deployed, paused | Create `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`; the page stays off until both exist |
 | A5 x402 calls logged | legibility PR 50 | Live | Nothing |
 | A8 the 30-day trial | legibility PR 51 | Live. Grants are by hand only (his click on `/dashboard/waitlist`, Trials), 5,000 trusted reads by default, at most 30 days, then Free; no Stripe; `FOUNDING_AUTO_TRIAL` is off, so a Founding 200 sign-up gets no automatic trial | Grant each tester's trial when they accept |

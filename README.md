@@ -2,6 +2,8 @@
 
 An executable, evidence-led growth producer for [Legibility](https://legibility.io). It prepares qualified acquisition work, measures trusted product use, produces consent-safe benchmark aggregates and selects the next funnel constraint. It reports to Control Center through the one growth engine protocol that every growth engine shares. It sends version 1.0.0 and raises a report only for a field it carries: 1.12.0 for an email action for Control Center's Draft press, 1.16.0 for prepaid credits spent, 1.20.0 for its state on every place in Control Center and its acks of Krish's instruction (contracts/README.md).
 
+**What it is here to achieve:** 300 builders making trusted reads every week by 28 December 2026 ([NORTH_STAR.md](docs/NORTH_STAR.md)). **It is held by Krish and has been since 29 October**, so nothing here moves that number until they release it. The reading, the gap and the release steps are in [NOW.md](NOW.md).
+
 The acquisition mechanism is **a useful product test that earns a builder's integration**, followed by partner distribution, rich named invitations, integration recipes and agent-native discovery. The engine optimises for trusted API/MCP reads and returning builders, then weekly production-agent dependency and settled mainnet-agent revenue. A signup count alone cannot establish that the product works.
 
 The original [Founding 200 playbook](_corpus/legibility-growth-playbook.md) is preserved byte-for-byte, with a checked [SHA-256 manifest](_corpus/manifest.json). Its 225 gross / 200 qualified enrolments, 120 keys, 75 first trusted reads and 30 returns are test targets, not achieved results. The campaign clock is inactive until an actual activation is configured.
@@ -39,7 +41,7 @@ node src/cli.mjs deliver --run-id CONTROL_CENTER_RUN_ID --out runtime/live
 
 ## The daily Control Center loop
 
-Every morning at about 05:10 UTC Control Center wakes this repository with a `cc-growth-directive` dispatch, and an instruction from Krish can wake it again the same day. [`.github/workflows/operate.yml`](.github/workflows/operate.yml) then runs `node src/cli.mjs operate`, which does one run in the protocol's order. While Control Center holds the engine it sends no wake at all, so no run has happened since 29 October (NOW.md).
+Every morning at about 05:10 UTC Control Center wakes this repository with a `cc-growth-directive` dispatch, and an instruction from Krish can wake it again the same day. [`.github/workflows/operate.yml`](.github/workflows/operate.yml) then runs `node src/cli.mjs operate`, which does one run in the protocol's order. While Control Center holds the engine it sends no wake at all: since 29 October the only run is one held run started by hand on 14 November (NOW.md).
 
 1. Journals the attempt as `started`, before it reads any source.
 2. Pulls today's directive: the next action, the objectives, Krish's recent decisions and, from protocol 1.13.0, Legibility's buyer; from 1.16.0 the prepaid credits placed on it; from 1.20.0 Krish's instruction (`krish_instruction`) and whether the engine's state is served (`features`).

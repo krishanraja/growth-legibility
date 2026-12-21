@@ -99,7 +99,7 @@ Held, a run proposes nothing, so these wait for the release; each is checked bef
 
 - **The protocol copy is current.** [control-center/ENGINE-PROTOCOL.md](control-center/ENGINE-PROTOCOL.md) and the two schemas beside it are re-copied from Control Center's `docs/app/growth/ENGINE-PROTOCOL.md` on its `main`, with the commit recorded in the copy's first line, as every refresh has been. The copy is bundle 1.38.0, taken 14 November; Control Center's `main` was at 1.60.0 on 21 December. A session without Control Center's repository cannot re-copy it, so it is the release session's first step.
 - **`ai_answers_detail` (protocol 1.26.0) is read.** `src/ai-answers.mjs` reads only the directive's `ai_answers.standing`. Before release, read what 1.26.0 adds in `ai_answers_detail` and either read it there, with tests, or say in this file why the standing alone is enough.
-- **The source review is current.** It was due by 17 December and was missed. From 24 December 2026 00:00 UTC every run holds with `source_review_due` until a session does it ([SOURCE-REGISTER.md](SOURCE-REGISTER.md); GET-GOING, Phase 1E).
+- **The source review is done again.** It is overdue: it was due by 17 December and was missed. From 24 December 2026 00:00 UTC every run holds with `source_review_due` until a session does it ([SOURCE-REGISTER.md](SOURCE-REGISTER.md); GET-GOING, Phase 1E).
 - **The scheduled tasks are re-enabled, never created again** ([CREDITS-SESSION.md](CREDITS-SESSION.md)).
 
 ### Reading the run summary

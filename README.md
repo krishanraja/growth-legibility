@@ -2,7 +2,7 @@
 
 An executable, evidence-led growth producer for [Legibility](https://legibility.io). It prepares qualified acquisition work, measures trusted product use, produces consent-safe benchmark aggregates and selects the next funnel constraint. It reports to Control Center through the one growth engine protocol that every growth engine shares. It sends version 1.0.0 and raises a report only for a field it carries: 1.12.0 for an email action for Control Center's Draft press, 1.16.0 for prepaid credits spent, 1.20.0 for its state on every place in Control Center and its acks of Krish's instruction (contracts/README.md).
 
-**What it is here to achieve:** 300 builders making trusted reads every week by 28 December 2026 ([NORTH_STAR.md](docs/NORTH_STAR.md)). **It is held by Krish and has been since 29 October**, so nothing here moves that number until they release it. The reading, the gap and the release steps are in [NOW.md](NOW.md).
+**What it is here to achieve:** builders making trusted reads every week. The target and deadline are in [NORTH_STAR.md](docs/NORTH_STAR.md). **It is held by Krish and has been since 29 October**, so nothing here moves that number until they release it. The reading, the gap and the release steps are in [NOW.md](NOW.md).
 
 The acquisition mechanism is **a useful product test that earns a builder's integration**, followed by partner distribution, rich named invitations, integration recipes and agent-native discovery. The engine optimises for trusted API/MCP reads and returning builders, then weekly production-agent dependency and settled mainnet-agent revenue. A signup count alone cannot establish that the product works.
 

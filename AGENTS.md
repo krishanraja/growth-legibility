@@ -12,7 +12,7 @@ This repository's North Star is [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md): an a
 - Only Krish changes it.
 <!-- north-star:end -->
 
-**The outcome every session here serves:** 300 builders making trusted reads every week by 28 December 2026. `NOW.md` has the reading, the gap and the one next step. While the engine is held, the work that counts is whatever makes its release safe and immediate: the source review, the protocol copy, then a candidate source.
+**The outcome every session here serves:** builders making trusted reads every week. The target and deadline are in [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md); `NOW.md` has the reading, the gap and the one next step. While the engine is held, the work that counts is whatever makes its release safe and immediate: the source review, the protocol copy, then a candidate source.
 
 ## "Get going"
 

@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. Local and receiver permission must be explicit before contact reads or proposals. A late hold stops delivery before a new reservation. The offline checks add no live builder reading. (2026-12-22)
 - A green pull request labelled `keep` no longer merges itself here. Until today `auto-merge.yml` never read labels, so one Krish had labelled to wait would have merged as soon as its checks passed. The label counts in any letter case, and it is read again just before the merge. Nothing about the engine or its hold changed. (2026-12-22)
 - The source review is done against current code, so the 24 December lock no longer stops a run; the lock is now 21 January 2027. Each run says when Control Center serves a different protocol from the copy here. The divergence command takes 1 to 8 sparks, as Control Center does. The engine is still held and its number has not moved. (2026-12-22)
 - **The app agrees with the zero.** Legibility's own daily count found 0 outside production keys with a trusted read this week (`krishanraja/legibility` NOW.md, 2026-12-21). It counts keys, not builders, so it does not replace the reading above. From its next scheduled run it also publishes the weekly builders count, on the `production-counts` line of its NOW.md.
@@ -48,7 +49,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): Krish releases the engine, or rules a new date for the 300: set `state` to `active` in `config/activation.json` and release it in Control Center's Engines. Proof: the next Operate run in Actions reports `activation.state: active`. Until then this engine cannot move its number.
+- Next (2026-12-22): Verify that a builder using two integrations still counts once and that a missing owner link stays unknown.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
@@ -64,7 +65,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-22): recalibration proposed. The ladder asked for 203 builders this week while the engine has been held since 29 October, and 300 by 28 December cannot be reached from 0 in six days.
+- North Star check (2026-12-22): holds.
 
 ## Read next
 

@@ -8,7 +8,15 @@ The canonical private source owner supplies a complete snapshot matching fixture
 
 Coverage flags must reflect full pagination and reconciliation. Missing sources are false, even when their arrays are empty. A complete empty source measures zero; unavailable data measures null. Usage events come from server metering rather than client first_trusted_read assertions. Every actual call must carry the product-present flag, confidence and calibration. Account canonical_id is explicit identity evidence from the owner, never a name/email guess by this engine.
 
+### Private output
+
+Keep reports and their SQLite delivery journal in the ignored `runtime/` tree. The CLI checks each directory before it creates the next one. A link, junction, sibling path, linked database or linked report is refused. On POSIX the operator must own the path. Ancestors inside `runtime/` must deny group and other writes. The final destination must deny all access to group and others, including when the destination is `runtime/` itself. New directories use mode 0700 and JSON files use 0600. On Windows use a private account directory and check its ACLs separately. Node's POSIX mode bits cannot establish Windows access.
+
+A JSON file is written beside its destination and renamed only after a successful write. This protects each prior file separately. The journal is authoritative for delivery. Keep the same outbox, run ID and digest across restarts. Never use a new output directory to reset an attempt count. The CLI leaves existing permissions untouched.
+
 ## Cycle
+
+These steps describe an authorised cycle. While held use the synthetic checks in [Verification](VERIFICATION.md#offline-contract-checks). No new export, contact read or manual dispatch follows from this runbook.
 
 1. Export source-owned accounts, server reads, events, canonical ICP, private candidate evidence, contact/suppression state, each candidate's Control Center contact id (`contact.contact_id`) and Mindmake record (`contact.prior_mindmake`, copied unchanged from Control Center's reader; contracts/README.md; `operate` reads it itself by contact id and drops any record the input carried), partner distribution, feedback, settled payments and actual source coverage. Protect the export under runtime/input/.
 2. Run `node src/cli.mjs run --snapshot runtime/input/snapshot.json --out runtime/live`. Inspect the emitted mode, status, unknown reasons, recommended constraint and pending actions in the private report. A hand `run` reads nothing from Control Center: no directive, no buyer from `product_icp` (the snapshot's own `icp` decides), no Mindmake record (the snapshot's own `contact.prior_mindmake` decides) and no Draft press, so its envelope is always protocol 1.0.0 with the three original objectives. It differs from what `operate --snapshot FILE` would report on the same snapshot in the runner, which reads all four.
@@ -136,25 +144,32 @@ Held, a run proposes nothing, so these wait for the release; each is checked bef
 |---|---|---|
 | `status`, `phase`, `error_code` | `succeeded`, `failed`, `unknown`; the step reached; a code or null | The attempt's terminal record. A business hold is not an error, so a held run still `succeeded` |
 | `journal` | `closed`, `unclosed`, `not_started` | Whether the start and the terminal attempt records were written |
-| `directive` | `directive_id`, `next_action` | Today's directive, or null when it could not be read |
-| `icp` | `state`: `not_served`, `unread`, `refused`, `approved`, `missing`, `unavailable`; `reason`; `revision` | The buyer from the directive (`readIcp`). Never its words |
+| `directive` | `directive_id`, `has_next_action` | Only the expected dated ID and a boolean. Consumers of the old `directive.next_action` field must use `has_next_action` for presence and Control Center for the private reference. |
+| `icp` | `state`: `not_served`, `unread`, `refused`, `approved`, `missing`, `unavailable`; `reason`; `revision` | Buyer status and a recognised SHA-256 revision only. Other revision strings stay private |
 | `research` | `state`: `served`, `not_served`, `unavailable`; `kinds`; `per_day` | Whether the research desk is open to this engine. Recorded only |
 | `export` | `state`: `read`, `held`, `absent`; `reason` | The app export. Absent when no `--snapshot` was given and neither export variable is set |
 | `attribution` | `not_requested`, `not_returned`, `empty`, `read` | Only after an export read. Reports whether the optional shape was supplied. Key completeness is a separate scorecard check. |
 | `prior_outreach` | `state`: `read`, `partial`, `unavailable`, `unlinked`, `not_needed`; counts | The Mindmake records read (contracts/README.md) |
 | `activation` | `state`: `held`, `active`; `by`: `krish_local`, `control_center`; `local`; `control_center` | Who holds the engine this run (`src/lib/hold.mjs`). Held, the report carries only the `engine_held` hold and no proposal |
 | `protocol_copy` | one line: `current`, `differs` or `unknown`, with the versions | Whether `docs/control-center/` is the protocol bundle Control Center serves (`src/lib/protocol-bundle.mjs`). Said, never a hold |
-| `ai_answers` | lines | Legibility's AI answers from AEO-Engine, and how many win kits and cited pages wait here. Counts only |
+| `ai_answers` | lines | Valid dates and counts from the Legibility standing. Win kits and cited pages are counts only when detail is served. |
+| `library` | `scanned`, `unknown` or `not_served` | Require the declared root, valid observation time and complete folder and file lists. Missing coverage stays unknown. Only aggregate counts, a date and fixed reason codes can appear. |
 | `credits` | `state`: `ok`, `not_served`, `unread`, `refused`, `unavailable`; `reason`; `pools`; `spent` | This engine's share of the prepaid credits from the directive (`readCredits`, protocol 1.16.0). The runner spends none, so `spent` is always 0 (docs/CREDITS-SESSION.md) |
 | `draft_press` | `state`: `served`, `not_served`, `unavailable`, `not_needed`; `actions` | Whether invitations went as version 2 email actions (contracts/README.md) |
 | `instruction` | `state`: `present`, `none`, `unread`, `refused`, `not_served`; `id`; `words_sha256`; `acks` | Krish's instruction from the directive (protocol 1.20.0), by id and SHA-256 digest only: his words are never printed, because this repository's Actions logs are public. `acks` lists the states this run reported (`received`, `blocked`) |
 | `report` | `status`, `mode`, `schema_version`, `payload_sha256`, objectives with availability, proposal count, hold codes, `engine_state` (whether 1.20.0 is served and how many priorities, obsessions, next steps and acks travelled), `readback`, `replayed` | The envelope sent and its matched readback |
 | `decisions` | `approved_exact`, `approved_changed`, `approved_elsewhere`, `declined`, `done` | Krish's decisions of the last seven days against this run's proposals |
 
+### Optional standing and requests
+
+AEO requires an explicit `features.ai_answers` capability at 1.22.0 or later. Detail requires 1.26.0 and the detail flag. A refusal or a different product takes precedence. A missing standing leaves the request unknown. Only explicit absence of an existing request allows consideration of a new one. The current question file is empty. A future configured request needs both switches active, a current permitting directive and a fresh capability check. One request at most in that cycle. Read the next authoritative standing before any further decision. Never infer success from an unreadable response. The library requires 1.35.0 and its own capability.
+
 ### When a run fails
 
 | Code | Where | What to do |
 |---|---|---|
+| `output_must_be_private_runtime` | local storage | Stop. Verify the ignored path, ownership, access and any links with the storage owner. Preserve the original journal and prior receipt. Never redirect to a public path. |
+| `corpus_source_invalid`, `corpus_integrity_failed`, `corpus_primary_unlisted`, `corpus_duplicate_source` | reference verification | Compare the primary entry, every registered source, dates, byte counts and digests with the reviewed originals. Restore the verified bytes. Never refresh a digest to silence a mismatch. |
 | `control_center_engine_token_missing` | before any request | The Actions secret is not set. Control Center issues the token (its issue-engine-token script) and Krish stores it as `CONTROL_CENTER_ENGINE_TOKEN` |
 | `receiver_unauthorized` | any Control Center request | Control Center refused the bearer: it was rotated or revoked. Control Center reissues it and Krish updates the Actions secret. Never paste the value anywhere else |
 | `engine_held_proposals_refused` | delivery | One switch or the current directive blocked the row. Keep the outbox intact. Wait for explicit release. |

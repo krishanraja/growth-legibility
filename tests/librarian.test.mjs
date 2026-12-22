@@ -39,3 +39,40 @@ test('a library Control Center cannot vouch for is unknown, never clean', () => 
   assert.deepEqual(scan({ available: false, complete: false, reason: 'read_stale', as_of: null }), { state: 'unknown', reason: 'read_stale' });
   assert.equal(scan({ available: true, complete: true, roots: [{ root: 'Ventures/Other', files: [] }] }).state, 'unknown');
 });
+
+test('the public library scan keeps only documented reasons and a real observation time', () => {
+  for (const reason of ['no_complete_read','latest_read_partial','read_stale','no_declared_folders',
+    'declared_folder_not_found','files_not_read','store_unreadable']) {
+    assert.deepEqual(scan({available:false,reason}),{ state:'unknown',reason });
+  }
+  for (const reason of [null,'private-canary',{ title:'private-canary' }]) {
+    assert.deepEqual(scan({available:false,reason}),{ state:'unknown',reason:'not_available' });
+  }
+  for (const as_of of [null,'private-canary','2026-02-30T01:00:00Z']) {
+    assert.equal(scan({ ...part([]),as_of }).state,'unknown');
+  }
+});
+
+test('a partial, ambiguous or foreign library cannot masquerade as a verified empty root', () => {
+  for (const edit of [
+    x => { x.roots = null; }, x => { x.roots.push(x.roots[0]); },
+    x => { x.roots[0].root = 'Other/01_Growth'; }, x => { delete x.roots[0].files; },
+    x => { x.roots[0].folders = false; }, x => { x.roots[0].files = [null]; },
+    x => { x.roots[0].files = [{folder:'01_Growth'}]; }, x => { x.roots[0].folders = [null]; },
+  ]) {
+    const x = part([]); edit(x);
+    assert.equal(scan(x).state,'unknown');
+  }
+  const empty = scan(part([]));
+  assert.deepEqual([empty.state,empty.files,empty.findability],['scanned',0,null]);
+  assert.equal(knownFolder('other/01_Growth'),false);
+  assert.equal(knownFolder('01_Growth/02_Waves/bad/extra'),false);
+});
+
+test('duplicate and depth counts disclose no file titles or identifiers', () => {
+  const f = { title:'private-canary.md',folder:'01_Growth/01_Strategy' };
+  const result = scan(part([f,{ ...f,title:'PRIVATE-CANARY.pdf' }],[{folder:'01_Growth/a'}]));
+  assert.equal(result.counts.duplicates,1);
+  assert.equal(result.counts.too_deep,0);
+  assert.doesNotMatch(JSON.stringify(result),/canary|synthetic/i);
+});

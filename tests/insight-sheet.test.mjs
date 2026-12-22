@@ -158,3 +158,92 @@ test('methods are read from a local checkout the adapter names, else null', () =
   assert.equal(methodsFromAdapter(null, dir), null);
   assert.equal(knownMethods(join(dir, 'nothing.md')), null);
 });
+
+test('missing identity, bad timing and incomplete measurement keep a sheet out of the reader', () => {
+  const cases = [
+    [s => { delete s.schema; }, /missing schema/],
+    [s => { s.other = true; }, /unexpected fields other/],
+    [s => { s.schema = 'insight-sheet/0'; }, /schema must be/],
+    [s => { s.venture = ' '; }, /venture is empty/],
+    [s => { s.repo = 'elsewhere'; }, /repo must/],
+    [s => { s.harness_skill_sha = 'old'; }, /40-character commit/],
+    [s => { s.made_at = '2026-02-30T10:00:00Z'; }, /ISO date-time/],
+    [s => { s.north_star = null; }, /north_star needs/],
+    [s => { s.north_star.metric = ''; }, /metric is empty/],
+    [s => { s.north_star.urgency = 6; }, /urgency must/],
+    [s => { s.north_star.current = '0'; }, /current must/],
+    [s => { s.north_star.as_of = '2026-02-29'; }, /as_of must/],
+    [s => { s.stall_check = {}; }, /stall_check needs/],
+    [s => { s.stall_check.diagnosis = 'unknown'; }, /diagnosis must/],
+    [s => { s.stall_check.evidence = ''; }, /evidence is empty/],
+    [s => { s.insights = null; }, /insights must hold/],
+    [s => { s.insights[0] = false; }, /not an object/],
+    [s => { s.insights[0].audience = ''; }, /audience is empty/],
+    [s => { s.insights[0].extra = true; }, /unexpected fields extra/],
+    [s => { s.insights[1].assumption = false; }, /assumption must be true/],
+    [s => { delete s.insights[0].read_at; }, /needs a source/],
+    [s => { s.chosen_insight = 4; }, /chosen_insight must/],
+    [s => { s.discarded_obvious = []; }, /exactly three ideas/],
+  ];
+  for (const [alter,reason] of cases) {
+    const data = sample(); alter(data);
+    const sheet = resealed(data);
+    assert.match(validateSheet(sheet).join('\n'),reason);
+    assert.deepEqual(sheetAngles(sheet),[]);
+  }
+  assert.deepEqual(sheetAngles(null),[]);
+  assert.match(validateSheet({ ...sample(),sheet_sha256:null }).join('\n'),/64 lower-case/);
+  assert.match(ownerErrors(null,{repo:'example/engine',venture:'example'}).join('\n'),/JSON object/);
+});
+
+test('an incomplete path or unsubstantiated analogue cannot pass the insight checks', () => {
+  const cases = [
+    [s => { s.ideas = null; }, /ideas must hold/],
+    [s => { s.ideas[0] = null; }, /not an object/],
+    [s => { delete s.ideas[0].kill_condition; }, /missing kill_condition/],
+    [s => { s.ideas[0].unsupported = 'x'; }, /unexpected fields unsupported/],
+    [s => { s.ideas[0].id = 'Bad ID'; }, /id must be/],
+    [s => { s.ideas[0].mechanic = ''; }, /mechanic is empty/],
+    [s => { s.ideas[0].idea_level = 'other'; }, /idea_level must/],
+    [s => { s.ideas[0].conversion_path.extra = 'x'; }, /conversion_path has unexpected/],
+    [s => { s.ideas[0].tests = null; }, /tests missing/],
+    [s => { s.ideas[0].tests.unchecked = {}; }, /unexpected tests/],
+    [s => { delete s.ideas[0].tests.share; }, /share: missing/],
+    [s => { s.ideas[0].tests.share.reason = ''; }, /needs a reason/],
+    [s => { s.ideas[0].tests.floor.result = 'maybe'; }, /result must/],
+    [s => { delete s.ideas[0].tests.analogue.url; }, /passing analogue is linked/],
+    [s => { s.ideas[0].tests.analogue.read_at = null; }, /records the date/],
+  ];
+  for (const [alter,reason] of cases) {
+    const data = sample(); alter(data);
+    const sheet = resealed(data);
+    assert.match(validateSheet(sheet).join('\n'),reason);
+    assert.deepEqual(sheetAngles(sheet),[]);
+  }
+});
+
+test('a desk consult and blind pass need complete evidence before any idea can lead', () => {
+  const cases = [
+    [s => { s.consults = null; }, /consults must/],
+    [s => { s.consults = [{}]; }, /needs exactly engine/],
+    [s => { s.consults[0].engine = 'unknown'; }, /engine must/],
+    [s => { s.consults[0].ref = ''; }, /op and ref/],
+    [s => { s.blind_passes = []; }, /exactly two/],
+    [s => { s.blind_passes[0] = {}; }, /needs exactly reader/],
+    [s => { s.blind_passes[0].reader = ''; }, /name the reader/],
+    [s => { s.blind_passes[0].reader = ' Author '; }, /never the writer/],
+    [s => { s.blind_passes[0].order = ['own-date','own-date']; }, /list every idea/],
+    [s => { s.blind_passes[0].lead = 'unknown'; }, /lead is not an idea/],
+    [s => { s.lead = 'unknown'; }, /lead is not an idea/],
+  ];
+  for (const [alter,reason] of cases) {
+    const data = sample(); alter(data);
+    const sheet = resealed(data);
+    assert.match(validateSheet(sheet).join('\n'),reason);
+    assert.deepEqual(sheetAngles(sheet),[]);
+  }
+  const noLead = sample();
+  noLead.lead = null;
+  for (const p of noLead.blind_passes) p.lead = null;
+  assert.deepEqual(sheetAngles(resealed(noLead)),noLead.ideas.map(i => ANGLE_PREFIX + i.id));
+});

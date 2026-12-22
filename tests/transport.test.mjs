@@ -4,7 +4,7 @@ import { mkdtempSync,readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Outbox } from '../src/outbox.mjs';
-import { deliver } from '../src/transport.mjs';
+import { controlCenter, deliver } from '../src/transport.mjs';
 import { buildReport, engineReport, protocolRunId } from '../src/orchestrator.mjs';
 import { sha256 } from '../src/guards/wire.mjs';
 import { standIn, TOKEN } from './standin.mjs';
@@ -105,4 +105,34 @@ test('a 401 is a lower_snake code and the bearer never appears in the error, the
   const error=await deliver(db,r.run_id,env).catch(e=>e);
   assert.equal(error.code,'receiver_unauthorized');
   assert.ok(!`${error.message} ${error.stack} ${JSON.stringify(db.get(r.run_id))}`.includes(TOKEN));
+});
+
+test('AEO transport accepts one identified request and stops on a missing route, refusal or malformed receipt', async () => {
+  const body = {questions:['Which inputs are supported?'],domains:['legibility.example']};
+  for (const [status,reply,code] of [
+    [200,{ok:true,request_id:'fixture',questions:1},null],
+    [404,{},'answers_not_supported'],[429,{},'answers_unavailable'],[200,{ok:true},'answers_invalid'],
+    [200,{ok:false,request_id:'fixture'},'answers_invalid'],
+  ]) {
+    const calls = [];
+    const receiver = controlCenter({ token:TOKEN,fetcher:async (href,init) => {
+      calls.push([new URL(href).pathname,init.method,init.redirect,JSON.parse(init.body)]);
+      return Response.json(reply,{status});
+    } });
+    if (code) await assert.rejects(receiver.answers(body),{code});
+    else assert.deepEqual(await receiver.answers(body),reply);
+    assert.deepEqual(calls,[['/api/growth/engines/legibility/answers','POST','error',body]]);
+  }
+});
+
+test('answer detail and library flags require deployment support as well as explicit capability', async () => {
+  for (const [schema_version,answers,detail,library] of [
+    ['1.21.0',false,false,false], ['1.22.0',true,false,false], ['1.26.0',true,true,false], ['1.35.0',true,true,true],
+  ]) {
+    const r = controlCenter({ token:TOKEN,fetcher:async () => Response.json({schema_version,schema_versions:['1.0.0'],
+      engine_id:'growth-legibility',product_slug:'legibility',activation:{state:'active'},
+      features:{ai_answers:true,ai_answers_detail:true,library:true} }) });
+    const { features:f } = await r.capabilities();
+    assert.deepEqual([f.ai_answers,f.ai_answers_detail,f.library],[answers,detail,library]);
+  }
 });

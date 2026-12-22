@@ -37,7 +37,7 @@ const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const filled = v => typeof v === 'string' && v.trim() !== '';
 const isInt = v => Number.isInteger(v);
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
-const isDateTime = v => typeof v === 'string' && v.includes('T') && Number.isFinite(Date.parse(v));
+const isDateTime = v => typeof v === 'string' && v[10] === 'T' && isDate(v.slice(0,10)) && Number.isFinite(Date.parse(v));
 const sameSet = (obj, keys) => isObj(obj) && Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
 const extraKeys = (obj, keys) => Object.keys(obj).filter(k => !keys.includes(k)).sort();
 const plain = s => String(s).toLowerCase().split(/\s+/).filter(Boolean).join(' ');
@@ -229,7 +229,7 @@ export function validateSheet(sheet, { methods = null } = {}) {
   });
   if (passes.length === 2 && passes.every(isObj)) {
     if (byId.size > 1 && JSON.stringify(passes[0].order) === JSON.stringify(passes[1].order)) errors.push('blind_passes: the two orders must be shuffled differently');
-    if (passes.some(p => ['writer', 'author'].includes(p.reader))) errors.push('blind_passes: the reader is never the writer of the ideas');
+    if (passes.some(p => filled(p.reader) && ['writer', 'author'].includes(plain(p.reader)))) errors.push('blind_passes: the reader is never the writer of the ideas');
   }
 
   const lead = sheet.lead;

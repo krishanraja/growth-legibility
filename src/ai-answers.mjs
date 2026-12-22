@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { utcInstant } from './guards/wire.mjs';
 
 // Legibility's AI answers through AEO-Engine, the one AI-answers specialist (protocol 1.22.0; Ruling, Krish,
 // 2026-11-12: "AEO-Engine becomes the one specialist that every venture's growth engine calls for its AI-answer
@@ -7,7 +8,13 @@ import { readFileSync } from 'node:fs';
 // questions, asks AEO once to track them (`POST answers`). Never fatal: a failure is one summary line.
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-const day = ymd => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd ?? '')); return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}` : String(ymd ?? ''); };
+const unavailable = 'AI answers: standing unavailable.';
+const count = n => Number.isSafeInteger(n) && n >= 0;
+function day(value) {
+  if (typeof value !== 'string') return null;
+  const at = value.length === 10 ? value + 'T00:00:00Z' : value;
+  return utcInstant(at) ? `${Number(at.slice(8,10))} ${MONTHS[Number(at.slice(5,7)) - 1]}` : null;
+}
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The directive's standing, read loosely, or null. Pure. */
@@ -17,13 +24,30 @@ export function readAiAnswers(directive) {
 }
 
 /** Whether the directive serves AI answers (features.ai_answers). Pure. */
-export const servesAiAnswers = directive => directive?.features?.ai_answers === true || !!(directive?.ai_answers && typeof directive.ai_answers === 'object');
+export function servesAiAnswers(directive) {
+  const slug = directive?.ai_answers?.standing?.product_slug;
+  if (directive?.features?.ai_answers === false || (slug !== undefined && slug !== 'legibility')) return false;
+  return directive?.features?.ai_answers === true || !!(directive?.ai_answers && typeof directive.ai_answers === 'object');
+}
+
+function noRequest(directive) {
+  const standing = readAiAnswers(directive);
+  return directive?.ai_answers?.standing === null || (standing?.request === null && answersLine(standing) !== unavailable);
+}
 
 /** Legibility's AI answers in one line, the words Control Center's tile uses. Pure. */
 export function answersLine(s) {
   if (!s) return 'AI answers: not tracked yet.';
-  if (s.latest) return `AI answers: cited first on ${s.latest.cited_first} of ${plural(s.latest.asked, 'question')}, ${day(s.latest.as_of)}.`;
-  if (s.request?.state === 'open') return `AI answers: AEO tracks ${plural(s.request.questions, 'question')} from its next research run.`;
+  if (s.latest !== undefined && s.latest !== null) {
+    const { asked,cited_first,as_of } = s.latest;
+    const date = day(as_of);
+    if (!date || !count(asked) || !count(cited_first) || cited_first > asked) return unavailable;
+    return `AI answers: cited first on ${cited_first} of ${plural(asked, 'question')}, ${date}.`;
+  }
+  if (s.request?.state === 'open') {
+    if (!count(s.request.questions)) return unavailable;
+    return `AI answers: AEO tracks ${plural(s.request.questions, 'question')} from its next research run.`;
+  }
   return s.tracked ? 'AI answers: tracked, not asked yet.' : 'AI answers: not tracked yet.';
 }
 
@@ -33,7 +57,7 @@ export function answersLine(s) {
  * them, so a kit that waits here is said out loud on every run, never dropped in silence. Pure.
  */
 export function detailLines(directive) {
-  if (directive?.features?.ai_answers_detail !== true) return [];
+  if (!servesAiAnswers(directive) || directive?.features?.ai_answers_detail !== true) return [];
   const s = readAiAnswers(directive);
   const count = v => (Array.isArray(v) ? v.length : 0);
   const lines = [];
@@ -46,20 +70,37 @@ export function detailLines(directive) {
 export function configured(path = new URL('../config/ai-answer-questions.json', import.meta.url)) {
   let data;
   try { data = JSON.parse(readFileSync(path, 'utf8')); } catch { return { questions: [], domains: [] }; }
-  const questions = [...new Set((data.questions ?? []).map(q => String(typeof q === 'object' && q ? q.question : q).replace(/\s+/g, ' ').trim()).filter(q => q.length >= 8 && q.length <= 300))].slice(0, 25);
-  const domains = (data.domains ?? []).filter(d => typeof d === 'string').slice(0, 5);
+  const list = values => Array.isArray(values) ? values : [];
+  const questions = [...new Set(list(data?.questions)
+    .map(q => typeof q === 'string' ? q : q?.question).filter(q => typeof q === 'string')
+    .map(q => q.replace(/\s+/g,' ').trim()).filter(q => q.length >= 8 && q.length <= 300))].slice(0,25);
+  const domains = list(data?.domains).filter(d => typeof d === 'string').slice(0, 5);
   return { questions, domains };
 }
 
 /** The run's AI-answer lines; asks AEO once when it may. Never throws. */
-export async function answersStep({ client, directive, held, file = configured() }) {
-  if (!servesAiAnswers(directive)) return [];
+export async function answersStep({ client, directive, held, features, mayContinue, file = configured() }) {
+  if (features?.ai_answers !== true || !servesAiAnswers(directive)) return [];
   const s = readAiAnswers(directive);
-  const lines = [answersLine(s), ...detailLines(directive)];
-  if (held || s?.request) return lines;
+  const lines = [answersLine(s), ...(features.ai_answers_detail === true ? detailLines(directive) : [])];
+  // An omitted standing means the source could not be read. Only an explicit null proves absence.
+  if (directive?.ai_answers?.standing !== null && !s) return [unavailable];
+  if (held !== false || !noRequest(directive) || typeof mayContinue !== 'function') return lines;
   if (!file.questions.length) return [...lines, 'No buyer question is on file to ask AEO-Engine about yet.'];
+  // A newly served request, withdrawn capability or late hold wins before the one possible write.
+  let current, cap;
+  try {
+    ({ directive:current } = await client.directive());
+    cap = await client.capabilities();
+  } catch {
+    mayContinue(null);
+    return [...lines,'AEO permission could not be confirmed.'];
+  }
+  if (!mayContinue(current ? cap?.activation : null,current) || cap?.features?.ai_answers !== true
+    || !servesAiAnswers(current) || !noRequest(current)) return lines;
   try {
     const out = await client.answers({ questions: file.questions, domains: file.domains });
-    return [...lines, `Asked AEO-Engine to track ${plural(out.questions ?? file.questions.length, 'buyer question')} from its next research run.`];
-  } catch { return [...lines, 'Could not ask AEO-Engine to track Legibility\'s buyer questions this run; the next run asks again.']; }
+    if (out?.questions !== file.questions.length) return [...lines, 'AEO request count unconfirmed. Check the next standing before retrying.'];
+    return [...lines, `Asked AEO-Engine to track ${plural(out.questions, 'buyer question')} from its next research run.`];
+  } catch { return [...lines, 'Could not ask AEO-Engine to track Legibility\'s buyer questions this run.']; }
 }

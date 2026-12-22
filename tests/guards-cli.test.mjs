@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -210,4 +210,33 @@ test('a GitHub run number or attempt that is not plain digits never reaches the 
   }
   // The control: plain digits are carried into the run id as the GitHub invocation.
   assert.match(runId({ GITHUB_RUN_ID:'123', GITHUB_RUN_ATTEMPT:'2' }), /:operate:gh123\.2$/);
+});
+
+test('the private spool refuses a sibling with a literal backslash or a redirected parent directory', t => {
+  const s = sandbox(t);
+  if (process.platform !== 'win32') {
+    const sibling = 'runtime\\outside';
+    refused(s.cli(['run',...SNAPSHOT,'--out',sibling]),'output_must_be_private_runtime','sibling');
+    assert.equal(existsSync(join(s.root,sibling)),false);
+  }
+  const target = join(s.dir,'public');
+  mkdirSync(target);
+  mkdirSync(s.runtime);
+  symlinkSync(target,join(s.runtime,'redirect'),'junction');
+  refused(s.cli(['run',...SNAPSHOT,'--out','runtime/redirect/nested']),'output_must_be_private_runtime','linked directory');
+  assert.equal(existsSync(join(target,'nested')),false);
+  assert.equal(s.calls(),0);
+});
+
+test('the spool refuses linked report files and journal files without overwriting the other name', t => {
+  const s = sandbox(t);
+  const outside = join(s.dir,'outside');
+  writeFileSync(outside,'unchanged');
+  for (const name of ['outbox.sqlite','outbox.sqlite-journal','outbox.sqlite-shm','outbox.sqlite-wal','latest-summary.json']) {
+    const dir = join(s.runtime,name + '-dir');
+    mkdirSync(dir,{recursive:true,mode:0o700});
+    linkSync(outside,join(dir,name));
+    refused(s.cli(['run',...SNAPSHOT,'--out',dir]),'output_must_be_private_runtime',name);
+    assert.equal(readFileSync(outside,'utf8'),'unchanged');
+  }
 });

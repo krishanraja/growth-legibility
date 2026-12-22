@@ -2,7 +2,7 @@
 
 ## Offline contract checks
 
-22 December 2026. Run the repository checks from the root on Node 24. CI applies the same coverage floors to the engine under `src/`. Each of lines, branches and functions must reach 85% across those modules. Code coverage measures which paths the suite exercises. It says nothing about the number of builders.
+22 December 2026. Run the repository checks from the root on Node 24. CI applies the same coverage floors to the engine under `src/`. Each of lines, branches and functions must reach 85% overall and in every engine module. Code coverage measures which paths the suite exercises. It says nothing about the number of builders.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -12,6 +12,16 @@ npm test
 npm run conveyor
 npm run demo
 ```
+
+Node checks the aggregate floors. [The second reporter](../scripts/coverage-floor.mjs) checks unrounded percentages against the same thresholds and matches them to the files on disk. A missing report or unmeasured module fails the suite. To debug one test, use `node --test tests/coverage-floor.test.mjs`. Run the complete `npm test` before merging.
+
+| Operator check | What the test proves |
+|---|---|
+| [Real CLI](../tests/public-cli.test.mjs) | A disposable private directory, explicit child environment and loopback receiver exercise the entry point. The held report has one hold, no proposal and matching readback. Replay creates no second submission. No production endpoint is used. |
+| [Private files](../tests/private-files.test.mjs) | Invalid paths, redirected directories, linked files and unsafe POSIX destinations fail. An interrupted file replacement leaves the earlier receipt intact. Both the CLI and repository checks verify every reference against its bytes. |
+| [Summary privacy](../tests/cc-signals.test.mjs) | The summary carries a dated directive ID and proposal presence only. Free-form revision strings stay private. |
+| [AEO](../tests/ai-answers.test.mjs) and [library](../tests/librarian.test.mjs) | A foreign standing, missing capability, partial inventory, malformed count or unavailable permission cannot become a valid reading or authorise work. |
+| [Previous contact](../tests/prior-outreach.test.mjs) | Losing permission between batches discards prior records. A refused credential stops further reads. Existing consent and suppression checks still apply. |
 
 For the cross-repository check, point the following command at an existing local Legibility app checkout. The example assumes it is named `product` beside this checkout.
 

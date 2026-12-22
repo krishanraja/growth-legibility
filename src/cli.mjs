@@ -1,9 +1,11 @@
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { verifySources } from './lib/reference-sources.mjs';
+import { readFileSync } from 'node:fs';
+import { prepareSpool, privateFile, writePrivateJson } from './lib/private-spool.mjs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { buildReport, engineReport, manualRunId, publicSummary, loadJson } from './orchestrator.mjs';
-import { validatePolicy } from './guards/wire.mjs';
+import { utcInstant, validatePolicy } from './guards/wire.mjs';
 import { Outbox } from './outbox.mjs';
 import { APPROVED_ORIGIN, controlCenter, deliver } from './transport.mjs';
 import { operate } from './operate.mjs';
@@ -22,7 +24,7 @@ function args(argv) {
     out[key]=argv[++i];
   }
   const allowed={run:['snapshot','policy','at','out'],operate:['snapshot','policy','out'],deliver:['run-id','out'],status:['run-id','out'],doctor:[],help:[]};
-  if (!(out.command in allowed)||Object.keys(out).some(k=>k!=='command'&&!allowed[out.command].includes(k))) throw new Error('unknown_cli_option');
+  if (!Object.hasOwn(allowed,out.command)||Object.keys(out).some(k=>k!=='command'&&!allowed[out.command].includes(k))) throw new Error('unknown_cli_option');
   return out;
 }
 // Credentials and the target come from the runtime environment only, and are never printed.
@@ -36,40 +38,19 @@ function dispatch() {
   const engine=process.env.CC_ENGINE_ID, directive=process.env.CC_DIRECTIVE_ID;
   if(engine&&engine!=='growth-legibility') throw new Error('dispatch_engine_mismatch');
   const date=/^legibility:(\d{4}-\d{2}-\d{2})$/.exec(directive??'')?.[1]??null;
-  if(directive&&!date) throw new Error('dispatch_directive_invalid');
+  if(directive&&(!date||!utcInstant(date+'T00:00:00Z'))) throw new Error('dispatch_directive_invalid');
   const run=process.env.GITHUB_RUN_ID, attempt=process.env.GITHUB_RUN_ATTEMPT;
   const invocation=/^\d{1,20}$/.test(run??'')&&/^\d{1,6}$/.test(attempt??'')?`gh${run}.${attempt}`:`local${randomBytes(6).toString('hex')}`;
   const revision=/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA??'')?process.env.GITHUB_SHA:'unversioned-local';
   return {date,invocation,revision};
 }
-function writeJson(path,value) { writeFileSync(path,`${JSON.stringify(value,null,2)}\n`,{mode:0o600}); }
-function corpus() {
-  const register = loadJson(join(root,'_corpus','manifest.json'));
-  // Hash actual bytes, including the original line endings.
-  const bytes=readFileSync(join(root,'_corpus',register.file));
-  return {register,bytes};
-}
-// Every preserved reference source must match its registered bytes. None of them is execution authority.
-function verifySources(register,createHash) {
-  const sources=register.sources??[{file:register.file,sha256:register.sha256,received_at:register.received_at}];
-  if(!sources.some(s=>s.file===register.file&&s.sha256===register.sha256&&s.received_at===register.received_at)) throw new Error('corpus_primary_unlisted');
-  if(new Set(sources.map(s=>s.file)).size!==sources.length) throw new Error('corpus_duplicate_source');
-  for(const s of sources) {
-    if(!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(s.file??'')||!/^[a-f0-9]{64}$/.test(s.sha256??'')) throw new Error('corpus_source_invalid');
-    const bytes=readFileSync(join(root,'_corpus',s.file));
-    if((s.bytes!==undefined&&bytes.length!==s.bytes)||createHash('sha256').update(bytes).digest('hex')!==s.sha256) throw new Error(`corpus_integrity_failed:${s.file}`);
-  }
-  return sources.map(s=>({file:s.file,received_at:s.received_at,integrity:'pass'}));
-}
 async function main() {
   const opts=args(process.argv.slice(2));
   const policy=loadJson(opts.policy?resolve(opts.policy):join(root,'config','policy.json'));
   validatePolicy(policy);
-  const {createHash}=await import('node:crypto');
-  const c=corpus();
-  const corpusSha=createHash('sha256').update(c.bytes).digest('hex');
-  if(corpusSha!==c.register.sha256) throw new Error('corpus_integrity_failed');
-  const corpusSources=verifySources(c.register,createHash);
+  const register=loadJson(join(root,'_corpus','manifest.json'));
+  const corpusSources=verifySources(join(root,'_corpus'),register);
+  const corpusSha=register.sha256;
   if(opts.command==='doctor') {
     console.log(JSON.stringify({node:process.version,corpus_integrity:'pass',corpus_sources:corpusSources,policy:'pass',source_review_due:policy.source_review_due,activation:readActivation(join(root,'config','activation.json')),
       campaign_activation:policy.campaign.activated_at??'not activated',receiver:'Control Center growth engine protocol 1.0.0, or 1.12.0 when it serves the Draft press, 1.16.0 for credits spent, 1.20.0 when it serves the engine state',credentials:{control_center_token:Boolean(process.env.CONTROL_CENTER_ENGINE_TOKEN),control_center_url:Boolean(process.env.CONTROL_CENTER_URL),product_api:Boolean(process.env.LEGIBILITY_API_KEY),legibility_export_url:Boolean(process.env.LEGIBILITY_EXPORT_URL),legibility_export_token:Boolean(process.env.LEGIBILITY_EXPORT_TOKEN)}},null,2));
@@ -84,10 +65,7 @@ async function main() {
   const plan=opts.command==='operate'?dispatch():null;
   const output=resolve(opts.out??join(root,'runtime','live'));
   // Private runtime must stay inside this ignored spool. Never permit accidental public output.
-  const runtimeRoot=resolve(root,'runtime');
-  if(output!==runtimeRoot&&!output.startsWith(`${runtimeRoot}\\`)&&!output.startsWith(`${runtimeRoot}/`)) throw new Error('output_must_be_private_runtime');
-  mkdirSync(output,{recursive:true,mode:0o700});
-  const db=new Outbox(join(output,'outbox.sqlite'));
+  const db=new Outbox(prepareSpool(root,output));
   try {
     if(opts.command==='run') {
       if(!opts.snapshot) throw new Error('snapshot_required');
@@ -100,11 +78,12 @@ async function main() {
       let envelope=engineReport(report,{runId:manualRunId(report,policy)});
       // Krish's own hold (Ruling, Krish, 2026-10-29): held, the envelope the outbox keeps carries no proposal, only the one hold.
       if(activation.state!=='active') envelope=heldReport(envelope,{by:['krish_local'],policy});
-      db.put(envelope);
-      writeJson(join(output,`${report.run_id}.json`),report);
-      writeJson(join(output,`${envelope.run_id.replaceAll(':','_')}.envelope.json`),envelope);
       const summary=publicSummary(report);
-      writeJson(join(output,'latest-summary.json'),summary);
+      const files = [[`${report.run_id}.json`,report],[`${envelope.run_id.replaceAll(':','_')}.envelope.json`,envelope],
+        ['latest-summary.json',summary]];
+      for (const [name] of files) privateFile(output,name);
+      db.put(envelope);
+      for (const [name,body] of files) writePrivateJson(output,name,body);
       console.log(JSON.stringify({...summary,control_center_run_id:envelope.run_id},null,2));
     } else if(opts.command==='operate') {
       const {summary,privateReport}=await operate({client,outbox:db,policy,corpusSha,
@@ -115,7 +94,7 @@ async function main() {
         repo:readRepoState(root),
         // The app export is read only when both variables are set; neither set holds exactly as before (attribution_export_missing).
         appExport:opts.snapshot?{state:'absent'}:exportFromEnv(process.env)});
-      if(privateReport) writeJson(join(output,`${privateReport.run_id}.json`),privateReport);
+      if(privateReport) writePrivateJson(output,`${privateReport.run_id}.json`,privateReport);
       console.log(JSON.stringify(summary,null,2));
       if(summary.status!=='succeeded'||summary.journal!=='closed') process.exitCode=1;
     } else if(opts.command==='deliver') {

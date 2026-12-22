@@ -159,3 +159,13 @@ test("the workflow's export default is the app's A4 route on the pinned origin, 
   assert.deepEqual([pinned.url.origin, pinned.local], [EXPORT_ORIGIN, false]);
   assert.match(operateYml, /LEGIBILITY_EXPORT_TOKEN: \$\{\{ secrets\.LEGIBILITY_EXPORT_TOKEN \|\| secrets\.CONTROL_CENTER_ENGINE_TOKEN \}\}/, 'a dedicated secret wins when Krish adds one');
 });
+
+test('public run summaries suppress free-form directive, proposal and buyer revision values', async t => {
+  const directive = { ...DIRECTIVE,directive_id:'legibility:private-canary',
+    next_action:{ ...DIRECTIVE.next_action,proposal_id:'private-canary' },icp:{ ...ICP,revision:'private-canary' } };
+  const { summary } = await run(t,await standIn(t,{ directive,capabilities:SERVES_ICP }));
+  assert.equal(summary.status,'succeeded');
+  assert.deepEqual(summary.directive,{ directive_id:null,has_next_action:true });
+  assert.equal(summary.icp.revision,null);
+  assert.doesNotMatch(JSON.stringify(summary),/private-canary/);
+});

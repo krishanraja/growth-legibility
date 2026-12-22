@@ -276,3 +276,9 @@ test('the state is read from this repository\'s own files: the North Star block,
   const live = stateFields({ repo:REPO, at:new Date().toISOString() });
   assert.ok(live.next_steps?.length > 0 && live.next_steps.every(s => s.when === null || s.when >= today));
 });
+
+test('a completed phase list invents no next work and long lines are safely bounded', () => {
+  assert.equal(firstUnticked('# Plan\n## The phases\n- [x] Done.\n## Later\n- [ ] Out of scope.'),null);
+  assert.equal(fitLine('x'.repeat(80),20),'x'.repeat(17) + '...');
+  assert.equal(fitLine('First verified step without a pause',20),'First verified...');
+});

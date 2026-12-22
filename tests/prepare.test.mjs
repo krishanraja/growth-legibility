@@ -134,6 +134,7 @@ test('rejects missing company/project and stale, future, or invalid signal evide
     { current_signal: { text: 'Launch', url: 'https://example.com/launch', observed_at: '2026-09-17T12:00:00.000Z' } },
     { current_signal: { text: 'Launch', url: 'https://example.com/launch', observed_at: '2026-10-18T12:00:00.001Z' } },
     { current_signal: { text: 'Launch', url: 'javascript:alert(1)', observed_at: AT } },
+    { current_signal: { text: 'Launch', url: 'https://[', observed_at: AT } },
     { current_signal: { text: '', url: 'https://example.com/launch', observed_at: AT } },
   ]) {
     const result = prepare(snapshot({ candidates: [candidate('incomplete', overrides)] }), AT);
@@ -320,7 +321,7 @@ test('an absent or unknown Mindmake record holds the invitation as mindmake_hist
   const missingKey = { ...NONE };
   delete missingKey.by;
   for (const prior of [undefined, null, [], 'none', { ...NONE, state: 'unknown', record_url: null }, { ...NONE, state: 'unknown' }, { ...NONE, by: 7 }, missingKey, { ...NONE, state: 'pending' },
-    { ...NONE, record_url: 'http://example.com/cc/person/builder-1' }, { ...NONE, record_url: 'https://example.com/cc person' }, { ...NONE, record_url: 'https://user:pass@example.com/cc/person/builder-1' }, { ...NONE, state_at: '2026-09-10T09:00:00.000Z' },
+    { ...NONE, record_url: 'https://[' }, { ...NONE, record_url: 'http://example.com/cc/person/builder-1' }, { ...NONE, record_url: 'https://example.com/cc person' }, { ...NONE, record_url: 'https://user:pass@example.com/cc/person/builder-1' }, { ...NONE, state_at: '2026-09-10T09:00:00.000Z' },
     touched('sent', null), touched('met', 'other'), touched('drafted', 'krish'), touched('sent', 'krish', '2026-10-19T00:00:00.000Z', '2026-10-19T00:00:00.000Z'),
     touched('sent', 'krish', '2026-09-12T09:00:00.000Z', '2026-09-10T09:00:00.000Z'), touched('sent', 'krish', null, null), { ...touched('open', null), state_at: 'not a date' }]) {
     const contact = { status: 'clear', last_sent_at: null, followups: 0 };

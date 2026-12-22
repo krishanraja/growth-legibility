@@ -346,3 +346,17 @@ test('a newer directive can withdraw attribution before the export without suppr
     assert.equal(result.privateReport.scorecard.metrics.weekly_builders.value, 1);
   }
 });
+
+test('a disconnected export stops after one request and malformed meter counts stay unusable', async () => {
+  let calls = 0;
+  const source = exportClient({ url:EXPORT_ORIGIN + '/fixture',token:EXPORT_TOKEN,fetcher:async () => {
+    calls++; throw Error('private-canary');
+  } });
+  assert.equal(await codeOf(source.fetchExport(WINDOW)),'export_transport_failed');
+  assert.equal(calls,1);
+  for (const patch of [{reads_metered:-1},{reads_exported:2.5},{reads_metered:'3'},{extra:0}]) {
+    const body = syntheticExport(WINDOW);
+    Object.assign(body.reconciliation,patch);
+    assert.throws(() => composeSnapshot(body,{testMode:true}), e => e.code === 'export_shape_refused' && e.detail === 'reconciliation');
+  }
+});

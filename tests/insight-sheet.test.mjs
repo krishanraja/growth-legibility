@@ -96,11 +96,12 @@ test('a held engine puts no ask on the list', () => {
   assert.equal(sheetMayAsk(['control_center']), false);
   assert.equal(sheetMayAsk(undefined), false);
   assert.equal(sheetMayAsk([]), true);
-  // The engine as it stands in this checkout: held unless config/activation.json says active, and then no ask.
+  // An offline check can confirm the local flag only. It cannot clear the other switch.
   const held = heldBy({ local: readActivation(join(root, 'config/activation.json')) });
   const activation = JSON.parse(readFileSync(join(root, 'config/activation.json'), 'utf8'));
   assert.equal(held.includes('krish_local'), activation.state !== 'active');
-  assert.equal(sheetMayAsk(held), activation.state === 'active');
+  assert.equal(sheetMayAsk(held), false);
+  assert.equal(sheetMayAsk(heldBy({ local:activation, activation:'active' })), activation.state === 'active');
 });
 
 test('a sheet for another engine or venture is refused; the adapter must name this one', () => {

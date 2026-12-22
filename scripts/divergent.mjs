@@ -36,6 +36,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { heldBy, modelAllowed, readActivation } from '../src/lib/hold.mjs';
 import { APPROVED_ORIGIN, controlCenter } from '../src/transport.mjs';
 
 export const NAMESPACE = 'growth-legibility';
@@ -124,7 +125,7 @@ export function failureReason(e) {
  * One consult. Returns the exit code; writes the answer to `out` and every reason to `err`.
  * `makeClient` and `read` are injectable so a test can stub Control Center and the files.
  */
-export async function run(argv, { env = process.env, makeClient = engineClient, read = p => readFile(resolve(p), 'utf8'), out = s => process.stdout.write(s), err = s => process.stderr.write(s) } = {}) {
+export async function run(argv, { env = process.env, local = readActivation, makeClient = engineClient, read = p => readFile(resolve(p), 'utf8'), out = s => process.stdout.write(s), err = s => process.stderr.write(s) } = {}) {
   let op, o, body;
   try { ({ op, o } = parseArgs(argv)); }
   catch (e) { if (!(e instanceof Usage)) throw e; err(`${e.message}\n${USAGE}\n`); return 2; }
@@ -137,7 +138,9 @@ export async function run(argv, { env = process.env, makeClient = engineClient, 
   try { capabilities = await cc.capabilities(); }
   catch (e) { err(`${failureReason(e)} Its capabilities could not be read, so nothing was asked.\n`); return 2; }
   if (capabilities?.features?.divergent !== true) { err('Divergent: not served. Control Center does not say features.divergent, so no call was made.\n'); return 2; }
-  if (GENERATING.has(op) && ['held', 'paused'].includes(capabilities?.activation)) { err(`Divergent: not asked. Control Center holds this engine, and ${op} asks a model.\n`); return 2; }
+  if (GENERATING.has(op) && (heldBy({ local, activation:capabilities.activation }).length || !await modelAllowed(cc, 'divergent', local))) {
+    err(`Divergent: not asked. ${op} needs both switches active and a current directive that permits it.\n`); return 2;
+  }
   let value;
   try { value = await cc.divergent(body); }
   catch (e) { err(`${failureReason(e)} Nothing is retried.\n`); return 2; }

@@ -44,7 +44,7 @@ export function dropPriorMindmake(raw) {
  * Read the Mindmake record for every candidate with a contact id and copy it into contact.prior_mindmake.
  * Returns a new snapshot (the input is not changed) and a summary of counts and codes.
  */
-export async function readPriorMindmake(client, raw) {
+export async function readPriorMindmake(client, raw, canRead = state => state === 'active') {
   const { snapshot, contacts } = dropPriorMindmake(raw);
   const linked = contacts.filter(c => isContactId(c.contact_id));
   const ids = [...new Set(linked.map(c => c.contact_id))].sort();
@@ -52,19 +52,30 @@ export async function readPriorMindmake(client, raw) {
   const done = (state, reason = null) => ({ snapshot, summary:Object.assign(summary, { state, reason }) });
   if (!ids.length) return done(contacts.length ? 'unlinked' : 'not_needed', contacts.length ? 'contact_id_missing' : null);
 
-  let features;
-  try { ({ features } = await client.capabilities()); }
-  catch (e) { return done('unavailable', codeOf(e)); }
-  if (features?.prior_outreach !== true) return done('unavailable', 'prior_outreach_not_served');
-
   const before = utcInstant(snapshot.captured_at) ? capturedBy(snapshot.captured_at) : () => false;
   const records = new Map();
   let reason = ids.length > MAX_PRIOR_OUTREACH_CONTACTS * MAX_PRIOR_OUTREACH_BATCHES ? 'prior_outreach_batch_cap' : null;
   for (let i = 0; i < Math.min(ids.length, MAX_PRIOR_OUTREACH_CONTACTS * MAX_PRIOR_OUTREACH_BATCHES); i += MAX_PRIOR_OUTREACH_CONTACTS) {
+    // Check permission before sending each batch. Never copy earlier records after a hold.
+    let cap;
+    try { cap = await client.capabilities(); }
+    catch (e) {
+      if (codeOf(e) === 'receiver_unauthorized') throw e;
+      canRead(null);
+      return done('unavailable', codeOf(e));
+    }
+    if (!canRead(cap?.activation)) return done('unavailable', 'engine_held');
+    if (cap?.features?.prior_outreach !== true) return done('unavailable', 'prior_outreach_not_served');
     const batch = ids.slice(i, i + MAX_PRIOR_OUTREACH_CONTACTS);
     let answer;
     try { answer = await client.priorOutreach(batch); }
-    catch (e) { reason ??= codeOf(e); continue; }
+    catch (e) {
+      if (codeOf(e) === 'receiver_unauthorized') throw e;
+      if (codeOf(e) === 'receiver_rate_limited') return done('unavailable', codeOf(e));
+      reason ??= codeOf(e);
+      continue;
+    }
+    if (!canRead(cap?.activation)) return done('unavailable', 'engine_held');
     for (const id of batch) {
       if (!Object.hasOwn(answer, id)) continue;
       if (acceptableRecord(id, answer[id], before)) records.set(id, answer[id]);

@@ -250,5 +250,5 @@ export async function standIn(t, options = {}) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
-  return { base:`http://127.0.0.1:${server.address().port}`, testMode:true, token:TOKEN, posts:() => posts, reports, attempts, log, priorOutreachReads };
+  return { activation:{ state:'active' }, base:`http://127.0.0.1:${server.address().port}`, testMode:true, token:TOKEN, posts:() => posts, reports, attempts, log, priorOutreachReads };
 }

@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 import { PLAIN_SHA256, PLAIN_SYSTEM, HUMOUR_DAILY_CAP, analysisSchema, findings, guard, humourCall, namespaceOf, sha256 } from '../src/lib/humour.mjs';
 import { parseArgs, run } from '../scripts/humour.mjs';
 import { controlCenter } from '../src/transport.mjs';
+import { DIRECTIVE } from './standin.mjs';
 
 // A stand-in Control Center: synthetic only, nothing leaves this process.
+const local = { state:'active' };
 const served = { activation: 'active', features: { humour: true } };
-const client = (payload, capabilities = served) => ({ calls: [], async humour(c) { this.calls.push(c); return { ok: true, payload }; }, async capabilities() { return capabilities; } });
-const quiet = { out: () => {}, err: () => {}, read: async () => 'A synthetic joke.' };
+const client = (payload, capabilities = served) => ({ calls: [], async directive() { return { directive:DIRECTIVE }; }, async humour(c) { this.calls.push(c); return { ok: true, payload }; }, async capabilities() { return capabilities; } });
+const quiet = { local, out: () => {}, err: () => {}, read: async () => 'A synthetic joke.' };
 const joke = { comic_reading: 'supported', humour_attempt: { status: 'reported' } };
 
 // The hash Control Center accepts for comprehension-v1:plain (control-center api/_humour.ts HUMOUR_PROMPTS at dcf1919),
@@ -41,29 +43,29 @@ test('a joke on Legibility is flagged, a forced one noted, a plain line passes',
   assert.equal(findings(joke).rules.length, 1);
   assert.match(findings(joke).rules[0], /^legibility_humour:/);
   assert.equal(findings({ comic_reading: 'not_supported', humour_attempt: { status: 'supported_inference' } }).notes.length, 1);
-  const plain = await guard(['A synthetic line.'], { cc: client({ comic_reading: 'not_supported', humour_attempt: { status: 'none' } }), capabilities: served, lane: 'copy' });
+  const plain = await guard(['A synthetic line.'], { local, cc: client({ comic_reading: 'not_supported', humour_attempt: { status: 'none' } }), capabilities: served, lane: 'copy' });
   assert.equal(plain.status, 'pass');
   assert.equal(plain.namespace, 'growth-legibility:copy');
   assert.ok(!JSON.stringify(plain).includes('synthetic line'));
-  const flagged = await guard(['A synthetic joke.'], { cc: client(joke), capabilities: served });
+  const flagged = await guard(['A synthetic joke.'], { local, cc: client(joke), capabilities: served });
   assert.equal(flagged.status, 'flagged');
   assert.equal(flagged.namespace, 'growth-legibility');
 });
 
 test('unserved, held, paused, capped, empty or unanswered is unavailable, never a pass, and no call is made where none may be', async () => {
   const cc = client({ comic_reading: 'not_supported' });
-  assert.equal((await guard(['x'], { cc, capabilities: { activation: 'active', features: {} } })).status, 'unavailable');
-  assert.equal((await guard(['x'], { cc, capabilities: { activation: 'held', features: { humour: true } } })).status, 'unavailable');
-  assert.equal((await guard(['x'], { cc, capabilities: { activation: 'paused', features: { humour: true } } })).status, 'unavailable');
-  assert.equal((await guard(['  '], { cc, capabilities: served })).status, 'unavailable');
-  assert.equal((await guard(['x'], { cc, capabilities: served, lane: 'Not A Lane' })).status, 'unavailable');
+  assert.equal((await guard(['x'], { local, cc, capabilities: { activation: 'active', features: {} } })).status, 'unavailable');
+  assert.equal((await guard(['x'], { local, cc, capabilities: { activation: 'held', features: { humour: true } } })).status, 'unavailable');
+  assert.equal((await guard(['x'], { local, cc, capabilities: { activation: 'paused', features: { humour: true } } })).status, 'unavailable');
+  assert.equal((await guard(['  '], { local, cc, capabilities: served })).status, 'unavailable');
+  assert.equal((await guard(['x'], { local, cc, capabilities: served, lane: 'Not A Lane' })).status, 'unavailable');
   assert.equal(cc.calls.length, 0);
-  const capped = { async humour() { throw Object.assign(new Error('humour_refused'), { status: 429, answer: 'daily_humour_cap_reached' }); } };
-  const r = await guard(['x'], { cc: capped, capabilities: served });
+  const capped = { ...client({}), async humour() { throw Object.assign(new Error('humour_refused'), { status: 429, answer: 'daily_humour_cap_reached' }); } };
+  const r = await guard(['x'], { local, cc: capped, capabilities: served });
   assert.equal(r.status, 'unavailable');
   assert.match(r.reason, new RegExp(`cap of ${HUMOUR_DAILY_CAP}`));
   assert.match(r.reason, /daily_humour_cap_reached/);
-  assert.equal((await guard(['x'], { cc: client({}), capabilities: served })).status, 'unavailable');
+  assert.equal((await guard(['x'], { local, cc: client({}), capabilities: served })).status, 'unavailable');
 });
 
 test('the CLI exits 2 with no bearer, not served or held, and 1 when flagged', async () => {
@@ -104,4 +106,29 @@ test('the transport posts to this engine\'s humour route and surfaces a refusal 
   status = 404;
   await assert.rejects(cc.humour(call), e => e.code === 'humour_not_supported' && e.status === 404);
   assert.equal(calls.length, 3);
+});
+
+test('a humour model call needs explicit local and remote activation', async () => {
+  const cc = client(joke);
+  for (const activation of [null, 'unknown', 'inactive', 'held', 'paused']) {
+    assert.equal((await guard(['x'], { local, cc, capabilities:{ ...served, activation } })).status, 'unavailable');
+  }
+  assert.equal((await guard(['x'], { cc, capabilities:served })).status, 'unavailable');
+  assert.equal(await run(['--file', 'x'], { ...quiet, local:{state:'held'}, makeClient:() => cc }), 2);
+  assert.equal(cc.calls.length, 0);
+});
+
+test('a held or unreadable current directive and a late capability change each block a humour reading', async () => {
+  for (const override of [
+    { directive:async () => ({ directive:{ ...DIRECTIVE, next_action:{ ...DIRECTIVE.next_action, instruction:'Krish has held this engine until it is ready.' } } }) },
+    { directive:async () => { throw Error('private'); } },
+    { capabilities:async () => ({ ...served, activation:'held' }) },
+    { capabilities:async () => ({ ...served, features:{} }) },
+  ]) {
+    const cc = { ...client(joke), ...override };
+    const reading = await guard(['line'], { local, cc, capabilities:served });
+    assert.equal(reading.status, 'unavailable');
+    assert.doesNotMatch(JSON.stringify(reading), /private/);
+    assert.equal(cc.calls.length, 0);
+  }
 });

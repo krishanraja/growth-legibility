@@ -95,7 +95,7 @@ test('the validator refuses unknown fields, walled proposals without their paylo
 async function run(t, env, extra = {}) {
   const outbox = new Outbox(journal()); t.after(() => outbox.close());
   const lines = [];
-  const result = await operate({ client:controlCenter(env), outbox, policy:policy(), corpusSha:'a'.repeat(64), at:'2026-10-19T05:10:00Z',
+  const result = await operate({ activation:{state:'active'}, client:controlCenter(env), outbox, policy:policy(), corpusSha:'a'.repeat(64), at:'2026-10-19T05:10:00Z',
     invocation:'local0test', synthetic:true, revision:'f'.repeat(40), clock:() => '2026-10-19T05:11:00Z', ...extra });
   lines.push(JSON.stringify(result.summary));
   return { ...result, outbox, lines };
@@ -158,7 +158,9 @@ test('a missing directive degrades the run but still reports and closes the atte
   const env = await standIn(t, { directiveStatus:503 });
   const { summary } = await run(t, env);
   assert.equal(summary.status, 'succeeded');
-  assert.ok(summary.report.holds.includes('directive_unavailable'));
+  assert.deepEqual(summary.report.holds, ['engine_held']);
+  assert.match(env.reports.get(summary.run_id).holds[0].detail, /directive_unavailable/);
+  assert.equal(summary.report.proposals, 0);
 });
 
 test('a 401 surfaces as a failed attempt with a lower_snake code, and the bearer never reaches any output', async t => {

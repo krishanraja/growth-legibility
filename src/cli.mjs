@@ -110,7 +110,7 @@ async function main() {
       const {summary,privateReport}=await operate({client,outbox:db,policy,corpusSha,
         loadSnapshot:opts.snapshot?()=>loadJson(resolve(opts.snapshot)):null,invocation:plan.invocation,revision:plan.revision,directiveDate:plan.date,
         // Krish's own hold (Ruling, Krish, 2026-10-29): a missing or unreadable file reads as held.
-        activation:readActivation(join(root,'config','activation.json')),
+        activation:readActivation,
         // 1.20.0: the engine's priorities, obsessions and next steps, from this repository's own files (never a model).
         repo:readRepoState(root),
         // The app export is read only when both variables are set; neither set holds exactly as before (attribution_export_missing).
@@ -121,7 +121,7 @@ async function main() {
     } else if(opts.command==='deliver') {
       if(!opts['run-id']) throw new Error('run_id_required');
       // Held by the local flag or by Control Center, a row with proposals is refused before anything is posted.
-      console.log(JSON.stringify(await deliver(db,opts['run-id'],{client,activation:readActivation(join(root,'config','activation.json'))}),null,2));
+      console.log(JSON.stringify(await deliver(db,opts['run-id'],{client,activation:readActivation}),null,2));
     } else {
       const row=db.get(opts['run-id']??'');
       if(!row) throw new Error('outbox_report_missing');

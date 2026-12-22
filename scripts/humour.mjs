@@ -8,7 +8,7 @@
  *
  * The file holds the lines to read, one a line. `--lane` labels the reading growth-legibility:<lane> instead of
  * growth-legibility; the label is printed, never sent. Capabilities are read first: nothing is asked unless
- * Control Center says features.humour, and nothing while it holds or pauses this engine. Control Center caps
+ * Control Center serves humour, the current directive permits it and both switches explicitly say active. Control Center caps
  * this engine at 200 readings a day; a 429 is final for the day and nothing is retried.
  *
  * It prints counts and codes, never the words. Exit 0 pass, 1 flagged, 2 unavailable (no bearer, not served,
@@ -39,7 +39,7 @@ export function parseArgs(argv) {
   return o.file ? o : null;
 }
 
-export async function run(argv, { env = process.env, makeClient = engineClient, read = p => readFile(resolve(p), 'utf8'), out = s => process.stdout.write(s), err = s => process.stderr.write(s) } = {}) {
+export async function run(argv, { env = process.env, local, makeClient = engineClient, read = p => readFile(resolve(p), 'utf8'), out = s => process.stdout.write(s), err = s => process.stderr.write(s) } = {}) {
   const o = parseArgs(argv);
   if (!o) { err(`${USAGE}\n`); return EXIT.unavailable; }
   let lines;
@@ -52,8 +52,8 @@ export async function run(argv, { env = process.env, makeClient = engineClient, 
   try { capabilities = await cc.capabilities(); }
   catch { err('Humour: Control Center\'s capabilities could not be read, so nothing was asked.\n'); return EXIT.unavailable; }
   if (!humourServed(capabilities)) { err('Humour: not served. Control Center does not say features.humour, so no call was made. Unavailable is never a pass.\n'); return EXIT.unavailable; }
-  if (engineHeld(capabilities)) { err('Humour: not asked. Control Center holds this engine, and a reading asks a model. Unavailable is never a pass.\n'); return EXIT.unavailable; }
-  const result = await guard(lines, { cc, surface: o.surface, capabilities, lane: o.lane });
+  if (engineHeld(capabilities, local)) { err('Humour: not asked. A model reading needs both switches active. Unavailable is never a pass.\n'); return EXIT.unavailable; }
+  const result = await guard(lines, { cc, surface: o.surface, capabilities, lane: o.lane, local });
   out(`${JSON.stringify(result, null, 2)}\n`);
   if (result.status === 'unavailable') err(`Humour: unavailable, ${result.reason}. Unavailable is never a pass.\n`);
   return EXIT[result.status];

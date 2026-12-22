@@ -30,4 +30,4 @@ if (errors.length) { for (const e of errors) console.log(`INVALID  ${e}`); proce
 const held = heldBy({ local: readActivation(join(root, 'config/activation.json')) });
 console.log(`VALID ${sheet.schema}: ${sheet.ideas.length} idea(s), lead ${sheet.lead ?? 'none'}; reader angles ${sheetAngles(sheet, { methods }).join(', ')}.`);
 console.log(methods ? `Methods checked against the local ai-harness skill (${methods.size} methods).` : 'Methods checked only as named: no local ai-harness checkout of the skill was found.');
-console.log(sheetMayAsk(held) ? 'The engine is active: the sheet may go to Krish as stage plan behind strategy.' : `The engine is held (${held.join(', ')}): the sheet stays local and puts no ask on Krish's list.`);
+console.log(sheetMayAsk(held) ? 'The sheet may go to Krish as stage plan behind strategy.' : 'This offline check cannot confirm activation. The sheet stays local and puts no ask on Krish\'s list.');

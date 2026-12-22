@@ -1,4 +1,5 @@
 import { atLeast, CREDITS_VERSION, DRAFT_PRESS_VERSION, ENGINE_STATE_VERSION, isContactId, PROTOCOL, receiverTakes, SERVED, VERSION, validateAttempt, validateDecision, validateDirective, validateEngineReport } from './guards/wire.mjs';
+import { activationState, directiveHolds, HOLD_REASON, localFlag } from './lib/hold.mjs';
 
 // The one Control Center client for this engine (ADR-038, docs/control-center/ENGINE-PROTOCOL.md). It sends protocol
 // 1.0.0 reports, or 1.12.0 when an invitation travels as a version 2 email action for the Draft press, 1.16.0 for
@@ -76,7 +77,12 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     // 1.20.0: the engine's state and Krish's instruction. Counts only when the receiver serves 1.20.0 or later and takes a
     // 1.20.0 report, so a report carrying them is never sent to a receiver that would refuse it.
     const engineState = cap.features?.engine_state === true && atLeast(cap.schema_version, ENGINE_STATE_VERSION) && receiverTakes(cap, ENGINE_STATE_VERSION);
-    return { activation:cap.activation?.state ?? null, features:{ prior_outreach:cap.features?.prior_outreach === true, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits, engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true }, research };
+    const bundle = cap.protocol_bundle;
+    const verifiedShape = typeof bundle?.version === 'string' && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(bundle.version)
+      && typeof bundle.bundle_sha256 === 'string' && /^[0-9a-f]{64}$/.test(bundle.bundle_sha256);
+    return { activation:activationState(cap.activation?.state),
+      ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
+      features:{ prior_outreach:cap.features?.prior_outreach === true, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits, engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true }, research };
   }
 
   // 1.11.0: each person's Mindmake record, for 1 to 50 distinct contact ids. Only the asked ids leave this function, each
@@ -210,18 +216,29 @@ export async function deliver(outbox, runId, options = {}) {
   const report = validateEngineReport(JSON.parse(row.payload));
   if (report.mode !== 'live' && !client.local) throw fault('synthetic_delivery_prohibited');
   // Held (Ruling, Krish, 2026-10-29): no ask reaches his list while the engine is held, by this repository's own flag
-  // (options.activation, readActivation's answer; the CLI always passes it) or by Control Center's activation state. A row
-  // with proposals is refused before anything is posted; a held report, which carries none, still goes.
-  const localHeld = options.activation !== undefined && options.activation?.state !== 'active';
-  if (localHeld && report.proposals.length) throw fault('engine_held_proposals_refused');
-  const cap = await client.capabilities({ version:report.schema_version });
-  if (cap?.activation === 'held' && report.proposals.length) throw fault('engine_held_proposals_refused');
+  // (the CLI supplies readActivation) or by Control Center. Only a measurement with one engine_held hold is exempt.
+  const measurementOnly = report.status === 'held' && report.holds.length === 1 && report.holds[0].reason === HOLD_REASON
+    && !report.proposals.length && !report.events.length && !report.credits_spent?.length;
+  const confirmActivation = async () => {
+    if (!measurementOnly && localFlag(options.activation) !== 'active') throw fault('engine_held_proposals_refused');
+    const cap = await client.capabilities({ version:report.schema_version });
+    if (!measurementOnly && (cap?.activation !== 'active' || localFlag(options.activation) !== 'active')) throw fault('engine_held_proposals_refused');
+    if (cap?.activation !== 'active' && cap?.activation !== 'held') throw fault('receiver_activation_unconfirmed');
+  };
+  await confirmActivation();
   const ours = (receipt) => receipt?.payload_sha256 === report.payload_sha256;
   // Reconcile before any POST, especially after an ambiguous response or a restart.
   const existing = await client.readReport(runId);
   if (existing && !ours(existing)) throw fault('receiver_readback_mismatch');
   if (existing) { outbox.delivered(runId, existing); return { ...existing, replayed:true }; }
   if (row.status === 'delivered') throw fault('receiver_lost_delivered_report');
+  // The preceding readback can take 20 seconds. Do not reserve or POST under an earlier permission.
+  if (!measurementOnly) {
+    // An old outbox row is not permission to ignore today's held directive.
+    const current = await client.directive();
+    if (!current?.directive || directiveHolds(current.directive)) throw fault('engine_held_proposals_refused');
+  }
+  await confirmActivation();
   const generation = outbox.reserve(runId);
   try {
     const res = await client.postReport(runId, row.payload);
@@ -247,8 +264,11 @@ export async function deliver(outbox, runId, options = {}) {
     return { ...receipt, replayed };
   } catch (e) {
     // No response body, URL, credential or private payload is logged; the journal keeps a code only.
-    const code = /^receiver_[a-z_]+$/.test(e.code ?? '') ? e.code : 'receiver_transport_uncertain';
-    outbox.error(runId, code, generation);
-    throw new ControlCenterError('delivery_unverified_reconcile_before_retry', code);
+    const code = /^receiver_[a-z_]+$/.test(e?.code ?? '') ? e.code : 'receiver_transport_uncertain';
+    const failure = Object.assign(new ControlCenterError('delivery_unverified_reconcile_before_retry', code), { postAttempted:true });
+    // Even a failed journal write cannot make a lost POST safe to repeat.
+    try { outbox.error(runId, code, generation); }
+    catch { failure.journalUncertain = true; }
+    throw failure;
   }
 }

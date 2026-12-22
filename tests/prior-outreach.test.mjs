@@ -30,7 +30,7 @@ function outbox(t) {
 }
 const client = env => controlCenter({ token:env.token, base:env.base, testMode:true });
 async function run(t, env, snapshot = fixture()) {
-  return operate({ client:client(env), outbox:outbox(t), policy:policy(), corpusSha:'a'.repeat(64), at:'2026-10-19T05:10:00Z',
+  return operate({ activation:{state:'active'}, client:client(env), outbox:outbox(t), policy:policy(), corpusSha:'a'.repeat(64), at:'2026-10-19T05:10:00Z',
     invocation:'local0prior', revision:'f'.repeat(40), clock:() => '2026-10-19T05:11:00Z', loadSnapshot:() => snapshot });
 }
 // A snapshot of n candidates, each the fixture's candidate under its own id and contact id, citing its own record.
@@ -194,4 +194,30 @@ test('the contact id is a lowercase uuid or absent, never a name, an address, an
     const c = structuredClone(base); c.contact.contact_id = value;
     assert.throws(() => validateCandidate(c, before), /invalid_contract:candidate_contact_id/, String(value));
   }
+});
+
+test('a hold between batches discards every earlier record and stops later reads', async t => {
+  const records = Object.fromEntries(Array.from({ length:110 }, (_, i) => [contactId(i + 1), NONE(contactId(i + 1))]));
+  let checks = 0;
+  const env = await standIn(t, { priorOutreach:records, capabilities:c => ++checks === 2 ? { ...c, activation:{ state:'held' } } : c });
+  const { snapshot, summary } = await readPriorMindmake(client(env), many(110));
+  assert.equal(summary.reason, 'engine_held');
+  assert.equal(summary.copied, 0);
+  assert.equal(summary.unread, 110);
+  assert.deepEqual(env.priorOutreachReads.map(b => b.length), [50]);
+  assert.ok(snapshot.candidates.every(c => !Object.hasOwn(c.contact, 'prior_mindmake')));
+});
+
+test('a rejected bearer or a rate limit stops the batch loop at the first refusal', async t => {
+  const limited = await standIn(t, { priorOutreach:{}, priorOutreachStatus:429 });
+  const { summary } = await readPriorMindmake(client(limited), many(110));
+  assert.equal(summary.reason, 'receiver_rate_limited');
+  assert.equal(limited.priorOutreachReads.length, 1);
+  const unauthorized = await standIn(t, { priorOutreach:{}, priorOutreachStatus:401 });
+  const result = await run(t, unauthorized, many(110));
+  assert.equal(result.summary.error_code, 'receiver_unauthorized');
+  assert.equal(result.summary.phase, 'prior_outreach');
+  assert.equal(result.summary.journal, 'closed');
+  assert.equal(unauthorized.priorOutreachReads.length, 1);
+  assert.equal(unauthorized.posts(), 0);
 });

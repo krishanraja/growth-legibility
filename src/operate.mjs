@@ -7,7 +7,7 @@ import { captureExport, exportHold } from './lib/export-client.mjs';
 import { dropPriorMindmake, readPriorMindmake } from './lib/prior-outreach.mjs';
 import { emailAction, templateRevision } from './lib/draft-press.mjs';
 import { applyIcp, readCredits, readIcp, researchAvailability } from './lib/cc-signals.mjs';
-import { heldBy, heldReport } from './lib/hold.mjs';
+import { activationState, heldBy, heldReport, localFlag } from './lib/hold.mjs';
 import { sourceReviewHold } from './lib/review-due.mjs';
 import { instructionAcks, instructionSummary, readInstruction, servesEngineState } from './lib/engine-state.mjs';
 
@@ -52,7 +52,7 @@ export function matchDecisions(decisions, envelope) {
 // (Ruling, Krish, 2026-11-11). His words never reach the summary, which is printed: only the id and a digest do.
 export async function operate({ client, outbox, policy, corpusSha, at = new Date().toISOString(), loadSnapshot = null, invocation,
   synthetic = false, revision = 'unversioned-local', directiveDate = null, clock = () => new Date().toISOString(), appExport = { state:'absent' },
-  sourceRevision = templateRevision, activation = { state:'active', reason:null }, repo = null }) {
+  sourceRevision = templateRevision, activation, repo = null }) {
   const command = 'operate';
   const runId = protocolRunId(command, at, invocation);
   const attempt = { attempt_id:runId, command, run_id:runId, status:'started', phase:'start', error_code:null, started_at:new Date(at).toISOString() };
@@ -61,7 +61,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
   try { await client.postAttempt(attempt); }
   catch (e) { return { summary:{ ...summary, error_code:errorCode(e), journal:'not_started' }, privateReport:null }; }
 
-  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null;
+  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null;
   try {
     let directive = null, directiveHold = null;
     try { directive = (await client.directive(directiveDate)).directive; }
@@ -79,7 +79,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     let ccActivation = null, ccFeatures = null, ccBundle = null;
     try {
       const cap = await client.capabilities();
-      ccActivation = cap.activation ?? null;
+      ccActivation = activationState(cap.activation);
       ccFeatures = cap.features ?? null;
       ccBundle = cap.protocol_bundle ?? null;
       served = readIcp(directive, cap.features, attempt.started_at);
@@ -88,6 +88,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       summary.research = researchAvailability(cap.features, cap.research);
     } catch (e) {
       if (errorCode(e) === 'receiver_unauthorized') throw e;
+      ccActivation = null;
       served = { icp:null, state:'unavailable', reason:errorCode(e) };
       creditsRead = { credits:null, state:'unavailable', reason:errorCode(e) };
       summary.research = { state:'unavailable', kinds:[], per_day:{} };
@@ -95,9 +96,22 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     // Whether docs/control-center/ is the bundle Control Center serves today. Said, never a hold.
     summary.protocol_copy = bundleLine(verifyBundle(), ccBundle);
     summary.icp = { state:served.state, reason:served.reason, revision:served.icp?.revision ?? null };
-    const by = heldBy({ local:activation, activation:ccActivation, directive });
-    summary.activation = { state:by.length ? 'held' : 'active', by, local:activation?.state === 'active' ? 'active' : 'held', control_center:ccActivation };
+    const local = localFlag(activation);
+    const by = heldBy({ local:{ state:local }, activation:ccActivation, directive });
+    if (!directive && !by.includes('control_center')) by.push('control_center');
+    summary.activation = { state:by.length ? 'held' : 'active', by, local, control_center:ccActivation };
     const credits = { read:creditsRead, held:by.length > 0, spent:[] };
+    // A later hold sticks for the entire cycle, even if the receiver recovers before delivery.
+    const mayContinue = remote => {
+      if (by.length) return false;
+      ccActivation = activationState(remote);
+      const local = localFlag(activation);
+      by.push(...heldBy({ local:{ state:local }, activation:ccActivation, directive }));
+      if (!by.length) return true;
+      credits.held = true;
+      summary.activation = { state:'held', by, local, control_center:ccActivation };
+      return false;
+    };
     summary.credits = { state:creditsRead.state, reason:creditsRead.reason, pools:creditsRead.credits?.pools.length ?? 0, spent:0 };
     // 1.20.0: Krish's instruction and the engine's state, only when the directive and the capabilities both serve them.
     const instructionRead = readInstruction(directive);
@@ -143,29 +157,38 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       // Synthetic fixtures never count as live: they may only travel to a local stand-in.
       if (snapshot.mode !== 'live' && !client.local) throw Object.assign(new Error('synthetic_snapshot_refused'), { code:'synthetic_snapshot_refused' });
       // Each person's Mindmake record, from Control Center's reader only (1.11.0). A failed or partial read leaves the
-      // record absent, which prepare holds as unknown; it never stops the run.
+      // record absent, which prepare holds as unknown. A rejected bearer stops the run.
       // Held, nothing is proposed, so no one's record is read; a record the snapshot brought is still dropped, so every
       // person holds as mindmake_history_unknown and the one hold names it among what readiness needs.
       phase = 'prior_outreach';
-      if (by.length) ({ snapshot } = dropPriorMindmake(snapshot));
+      if (!mayContinue(ccActivation)) ({ snapshot } = dropPriorMindmake(snapshot));
       else {
         let read;
-        ({ snapshot, summary:read } = await readPriorMindmake(client, snapshot));
+        ({ snapshot, summary:read } = await readPriorMindmake(client, snapshot, mayContinue));
         summary.prior_outreach = read;
       }
       phase = 'plan';
       privateReport = buildReport(snapshot, policy, observedAt, corpusSha);
+      // A later hold must also remove the copied records from the CLI's private report.
+      if (summary.prior_outreach?.copied) withoutHistory = () => buildReport(dropPriorMindmake(snapshot).snapshot, policy, observedAt, corpusSha);
       // 1.12.0: an invitation that can be a version 2 email action travels as one only when Control Center serves the Draft
-      // press. Any doubt (no such invitation, the feature or the version not served, a failed read, an unreadable template)
-      // sends 1.0.0 exactly as before; it never stops the run.
+      // press. A missing feature or template falls back to a plain report. An unconfirmed activation holds
+      // the run, and a rejected bearer stops it.
       phase = 'draft_press';
       let draftPress = null;
       const draftable = by.length ? 0 : privateReport.actions.filter(a => emailAction(a).ok).length;
       summary.draft_press = { state:'not_needed', reason:null, actions:draftable };
       if (draftable) {
         let features = null;
-        try { ({ features } = await client.capabilities()); }
-        catch (e) { Object.assign(summary.draft_press, { state:'unavailable', reason:errorCode(e) }); }
+        try {
+          const cap = await client.capabilities();
+          if (mayContinue(cap.activation)) features = cap.features;
+          else Object.assign(summary.draft_press, { state:'unavailable', reason:'engine_held' });
+        } catch (e) {
+          if (errorCode(e) === 'receiver_unauthorized') throw e;
+          mayContinue(null);
+          Object.assign(summary.draft_press, { state:'unavailable', reason:errorCode(e) });
+        }
         if (features && features.draft_press !== true) Object.assign(summary.draft_press, { state:'not_served', reason:'draft_press_not_served' });
         if (features?.draft_press === true) {
           try {
@@ -175,6 +198,11 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         }
       }
       phase = 'plan';
+      if (by.length && withoutHistory) {
+        privateReport = withoutHistory();
+        withoutHistory = null;
+        summary.draft_press.actions = 0;
+      }
       envelope = engineReport(privateReport, { runId, directive, directiveHold, draftPress, credits, state });
     } else {
       envelope = heldEngineReport({ runId, at:attempt.started_at, revision, mode:synthetic ? 'synthetic' : 'live', policy, directive, directiveHold, extraHolds, icp:served.icp, credits, state });
@@ -187,7 +215,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       envelope = seal({ ...body, holds:[...body.holds, reviewHold].slice(0, 40),
         activity:[...body.activity.slice(0, 39), { line:reviewHold.detail.slice(0, 500), evidence_url:null }] });
     }
-    if (by.length) envelope = heldReport(envelope, { by, policy });
+    if (by.length) envelope = heldReport(envelope, { by, policy, unconfirmed:!directive || !['active','held'].includes(ccActivation) });
     outbox.put(envelope);
     summary.report = { status:envelope.status, mode:envelope.mode, schema_version:envelope.schema_version, payload_sha256:envelope.payload_sha256,
       objectives:envelope.objectives.map(o => ({ key:o.key, availability:o.availability })), proposals:envelope.proposals.length, holds:envelope.holds.map(h => h.reason),
@@ -202,7 +230,11 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     phase = 'done';
   } catch (e) {
     error_code = errorCode(e);
-    status = UNCERTAIN.has(error_code) ? 'unknown' : 'failed';
+    const stopped = phase === 'report' && !e?.postAttempted;
+    if (stopped) summary.report.delivery = 'stopped_before_post';
+    if (phase === 'report' && e?.journalUncertain) summary.report.delivery = 'reconcile_outbox';
+    if ((stopped || phase === 'draft_press') && withoutHistory) privateReport = withoutHistory();
+    status = !stopped && UNCERTAIN.has(error_code) ? 'unknown' : 'failed';
   }
   const terminal = { ...attempt, status, phase, error_code, finished_at:new Date(Math.max(Date.parse(clock()), Date.parse(attempt.started_at))).toISOString() };
   Object.assign(summary, { status, phase, error_code });

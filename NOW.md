@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. A run now checks the entire attempt record and keeps a verified report receipt if the final journal entry fails. Offline recovery and coverage checks add no live builder result. (2026-12-22)
 - Private output and public summaries are guarded. Local and CI tests require at least 85 percent line, branch and function coverage in every engine module. Both holds remain and no live result follows from these tests. (2026-12-22)
 - The synthetic two-week check now separates builder accounts, people, keys, deployments, meters, retries, payments and trusted returns. The proposed comparison is inconclusive. Both holds remain. (2026-12-22)
 - Held. Phase 1B accepts optional attribution and counts linked keys separately from builder accounts. The generated app examples passed the offline contract checks. A trusted live read from the builder's own input remains unverified. (2026-12-22)

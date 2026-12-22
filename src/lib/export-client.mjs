@@ -1,4 +1,4 @@
-import { validateSnapshot, utcInstant } from '../guards/wire.mjs';
+import { hasAttribution, validateSnapshot, utcInstant } from '../guards/wire.mjs';
 import { isoWeek } from '../stages/measure.mjs';
 
 // The one reader of the Legibility app's row-level export (docs/handoff/APP-PHASE-1.md, A4). It reads; it never
@@ -57,10 +57,11 @@ export function exportClient({ url, token, fetcher = fetch, testMode = false, ti
   }
 
   // GET the export for [start, end). Only codes leave this function, never a body, a URL or the bearer.
-  async function fetchExport({ start, end }) {
+  async function fetchExport({ start, end, attribution = false }) {
     if (!utcInstant(start) || !utcInstant(end) || Date.parse(start) >= Date.parse(end)) throw fault('export_window_invalid');
     const target = new URL(pinned.url);
     target.search = new URLSearchParams({ start, end }).toString();
+    if (attribution === true) target.searchParams.set('fields', 'attribution');
     try {
       const response = await fetcher(target.href, {
         method:'GET', redirect:'error', signal:AbortSignal.timeout(timeoutMs),
@@ -114,7 +115,9 @@ export function composeSnapshot(e, { testMode = false } = {}) {
     throw fault('export_shape_refused', 'reconciliation');
   }
   // Metering is best effort: when the counts disagree the reads are not complete, whatever the app's flag says.
-  const reconciled = e.reconciliation.reads_metered === e.reconciliation.reads_exported;
+  const reconciled = e.reconciliation.reads_metered === e.reconciliation.reads_exported
+    && Array.isArray(e.reads) && e.reads.length === e.reconciliation.reads_exported
+    && new Set(e.reads.map(r => r?.id)).size === e.reads.length;
   return {
     schema_version:'1.0.0', snapshot_id:`app-export-${e.captured_at}`, mode:e.mode,
     captured_at:e.captured_at, app_revision:e.app_revision, window:e.window,
@@ -127,9 +130,9 @@ export function composeSnapshot(e, { testMode = false } = {}) {
 
 // Fetch, compose and validate. Returns the snapshot and the clock to measure it at: the later of the run clock and the
 // app's capture time, so a capture a moment after the run started is not refused as future.
-export async function captureExport(client, { at, policy, clock = () => new Date().toISOString() }) {
+export async function captureExport(client, { at, policy, clock = () => new Date().toISOString(), attribution = false }) {
   const window = exportWindow(at, policy);
-  const body = await client.fetchExport(window);
+  const body = await client.fetchExport({ ...window, attribution:attribution === true });
   const snapshot = composeSnapshot(body, { testMode:client.local });
   const captured = Date.parse(snapshot.captured_at);
   const now = Date.parse(clock());
@@ -141,7 +144,18 @@ export async function captureExport(client, { at, policy, clock = () => new Date
     const label = /^invalid_contract:[a-z0-9_]+$/.test(e?.message ?? '') ? e.message : 'invalid_contract';
     throw fault('export_contract_refused', label);
   }
-  return { snapshot, at:measuredAt };
+  if (['start','end'].some(k => Date.parse(snapshot.window[k]) !== Date.parse(window[k]))) {
+    throw fault('export_contract_refused', 'invalid_contract:export_window_mismatch');
+  }
+  const start = Date.parse(window.start), end = Date.parse(window.end);
+  if (snapshot.reads.some(r => Date.parse(r.occurred_at) < start || Date.parse(r.occurred_at) >= end)) {
+    throw fault('export_contract_refused', 'invalid_contract:export_read_window');
+  }
+  const received = hasAttribution(snapshot);
+  if (received && attribution !== true) throw fault('export_contract_refused', 'invalid_contract:unsolicited_attribution');
+  const state = attribution !== true ? 'not_requested' : received ? 'read'
+    : snapshot.accounts.length || snapshot.reads.length ? 'not_returned' : 'empty';
+  return { snapshot, at:measuredAt, attribution:state };
 }
 
 // What the runtime environment says about the export: absent (neither variable, the run holds exactly as before this

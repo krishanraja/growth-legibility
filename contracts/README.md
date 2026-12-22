@@ -9,7 +9,7 @@ Approved ICP objects bind product_slug=legibility and source=control-center:prod
 All timestamps are explicit UTC (Z) with real calendar instants; windows are half-open [start,end). Returns have a separate mature seven-day cohort. Campaign activation is explicit, never inferred from this repository's creation date. Campaign cohorts are bounded to exactly 30 days, while weekly usage remains a trailing-seven-day measure.
 
 Reports are private. Only publicSummary() is designed for presentation outside the private consumer; aggregate publication still needs approval.
-payload_sha256 hashes canonical sorted JSON excluding that field. run_id binds normalized source, policy, clock and corpus revision.
+payload_sha256 hashes canonical sorted JSON excluding that field. The private run ID binds the normalized source, policy, clock, corpus revision and scorecard revision. A hand simulation keeps its own report for each calculation revision. Live hand delivery keeps the original observation key, so a changed calculation cannot reset a delivery budget. An `operate` delivery keeps its invocation ID.
 Idempotent delivery uses the same immutable report. A changed clock produces a new observation/run, never a second copy of the same frozen report.
 
 What travels to Control Center is the protocol 1.0.0 envelope, raised only for a field it carries: 1.12.0 for a version 2 email action when Control Center serves the Draft press, 1.16.0 for prepaid credits the run spent, and 1.20.0 for the engine's state and its acks of Krish's instruction when the directive serves them, each below (docs/control-center/engine-report.schema.json), built by engineReport() in src/orchestrator.mjs and checked by validateEngineReport() in src/guards/wire.mjs. contracts/example-engine-report.json is the frozen envelope for the synthetic fixture; npm run check rebuilds both examples and fails on drift. The private report above never leaves the runtime spool. Existing growth/packs and attribution routes are incompatible.
@@ -44,11 +44,32 @@ The wire refuses a broken record before the capture digest, and the whole snapsh
 
 ## The app export (Phase 1B, 27 October 2026)
 
-`src/lib/export-client.mjs` reads the app's row-level export (docs/handoff/APP-PHASE-1.md, A4) and composes the snapshot above from it, exactly as the brief's acceptance test does: the app-owned sections (`accounts`, `reads`, `events`, `settlements`) pass through unchanged, every other section is empty with its coverage false, and `icp.status` is `missing`. The composed snapshot then runs through `validateSnapshot` and the same capture and measure as any other, so every guard here still applies. The export envelope is closed too: exactly `export_version` (`1.0.0`), `mode`, `captured_at`, `app_revision`, `window`, `coverage` (`accounts`, `reads`, `events`, `settlements`), `reconciliation` (`reads_metered`, `reads_exported`) and the four row sections. When the two reconciliation counts differ, read coverage is false whatever the app's flag says.
+`src/lib/export-client.mjs` reads the app's row-level export (docs/handoff/APP-PHASE-1.md, A4) and composes the snapshot above from it, exactly as the brief's acceptance test does: the app-owned sections (`accounts`, `reads`, `events`, `settlements`) pass through unchanged, every other section is empty with its coverage false, and `icp.status` is `missing`. The composed snapshot then runs through `validateSnapshot` and the same capture and measure as any other, so every guard here still applies. The export envelope is closed too: exactly `export_version` (`1.0.0`), `mode`, `captured_at`, `app_revision`, `window`, `coverage` (`accounts`, `reads`, `events`, `settlements`), `reconciliation` (`reads_metered`, `reads_exported`) and the four row sections. The receiver compares both declared meter counts with the actual number of rows and distinct read IDs. A mismatch disables read coverage, even when both numbers agree with each other. Conflicting duplicate IDs are refused.
 
-The client takes `LEGIBILITY_EXPORT_URL` (an Actions variable: a route on `https://legibility.io`, the only origin it calls) and `LEGIBILITY_EXPORT_TOKEN` (an Actions secret, never printed). It sends a bearer GET with `start` and `end` as UTC instants, refuses redirects, stops at 20 seconds and 20 MB, and takes JSON only. Only a `live` export is read from the app's origin. The attribution fields (`fields=attribution`) are not accepted yet: the validator still refuses them, and the client never asks for them.
+The client accepts one bearer GET to `LEGIBILITY_EXPORT_URL` on `https://legibility.io`. It sends UTC `start` and `end`, requires the same half-open interval back, and refuses a read outside it. Only live JSON may come from that origin. Redirects are refused. The bounds are 20 seconds and 20 MB. A rejected response gets no fallback request.
 
-The scorecard also carries `weekly_builders`, the engine's North Star number: builders with at least one trusted read in the ISO week to date, internal accounts excluded, counted per account until the export carries key ids. It always travels in the protocol envelope as an activity line, and also as an objective when the directive registers it (protocol 1.13.0, below; FAILURES F43). manifest.json was refrozen for `src/stages/measure.mjs` and both examples, which gained that metric and line; the fixture and every other pinned file are unchanged.
+### Optional attribution
+
+After both switches explicitly say active and the current directive permits it, the runner adds `fields=attribution`. Held runs keep the base request. An unsolicited field set or a partial one fails validation. If an older exporter returns the complete base shape instead, the account series is still usable and key attribution stays unknown.
+
+| Location | Accepted information |
+|---|---|
+| `accounts[].attribution` | A closed object with `enrolment` and `first_key`. Each is null or a touch. A non-null first-key touch requires a recorded key creation. |
+| A touch | Exactly `invitation_id`, `utm_source`, `utm_medium`, `utm_campaign`, `referrer_host`, `directory`, `client` and `touched_at`. All except the UTC timestamp are nullable. A landing may predate enrolment and be reused for a key. It cannot be later than capture. |
+| Source labels | A bounded `legibility:` invitation ID, lower-case campaign tokens, a bare host and a supported directory. Only the first-key touch may have a short client label. Reject contact details, IP literals, credential patterns and full URLs. The exporter still owns privacy screening. |
+| `reads[].key_id` | Null for a missing key or `key_` followed by 64 lower-case hexadecimal characters. One key can belong to only one canonical account. A session never repairs a missing key. |
+
+The snapshot seal covers raw touches and key IDs. Those objects and IDs stay in the source. The private scorecard retains the existing channel label from `acquisition_source`, which may repeat a campaign token or host. Its channel table stays out of the public summary and Control Center envelope. A touch can suggest a source. It cannot prove consent, experiment assignment, identity or incremental lift.
+
+### One week, different units
+
+A trusted read requires an external API or MCP call, a product, finite confidence at least 0.70 and a nonblank calibration version. A failure reason alongside all the success fields is contradictory. Reject that snapshot for reconciliation. A billable flag alone is insufficient.
+
+- `weekly_builders` counts distinct canonical accounts with a trusted read from Monday 00:00 UTC to the export end, exclusive. It remains the registered growth objective. A source-owned alias may merge accounts. A key or channel hint cannot.
+- `weekly_trusted_keys` counts distinct linked keys on those reads, a separate product proxy. It is null if the optional fields are absent, coverage is incomplete or any eligible read lacks its key. The product owner can still count known non-null keys in its own tables. Compare only complete, like-for-like windows.
+- `production_agents_weekly` counts canonical accounts flagged by the owner and active on a trusted read in the trailing seven days. It cannot count distinct deployments. Neither a false default in A4 nor the number of keys proves how many agents a builder runs.
+
+The measurement change on 22 December 2026 refroze the validator, measure stage and both examples in `manifest.json`. The original input fixture, policy, source lock, campaign clock and protocol version are unchanged. See [the offline proof](../docs/VERIFICATION.md#offline-contract-checks).
 
 ## The Mindmake record, read by the runner (protocol 1.11.0, 27 October 2026)
 

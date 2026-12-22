@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildReport, publicSummary } from '../src/orchestrator.mjs';
+import { buildReport, manualRunId, protocolRunId, publicSummary } from '../src/orchestrator.mjs';
 import { validateSnapshot, validateReport, sha256 } from '../src/guards/wire.mjs';
 import { checkInvitations } from '../scripts/check-invitation.mjs';
 import { MINDMAKE_COPY } from '../src/stages/prepare.mjs';
@@ -27,6 +27,19 @@ test('source replay with exact duplicate records does not double count',()=>{
   f.accounts.push(structuredClone(f.accounts[0])); f.reads.push(structuredClone(f.reads[0]));
   const replay=buildReport(f,policy(),at,corpus);
   assert.deepEqual(replay,base);
+});
+test('a scorecard revision can coexist locally and cannot mint a second live delivery key',()=>{
+  const f = fixture(), p = policy();
+  for (const mode of ['synthetic','live']) {
+    f.mode = mode;
+    const r = buildReport(f,p,at,corpus);
+    const old = sha256({ snapshot:r.source.snapshot_sha256, policy:p, at, corpusSha:corpus });
+    const legacy = protocolRunId('run',at,old.slice(0,16));
+    assert.notEqual(r.run_id, 'gl_' + old);
+    const id = manualRunId(r,p);
+    assert.equal(id === legacy, mode === 'live');
+    assert.equal(manualRunId(buildReport(f,p,at,corpus),p), id);
+  }
 });
 test('conflicting duplicate source IDs fail instead of silently choosing a winner',()=>{
   const f=fixture(); f.reads.push({...f.reads[0],confidence:0});

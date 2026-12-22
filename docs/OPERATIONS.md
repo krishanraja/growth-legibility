@@ -47,7 +47,7 @@ Control Center sends a `cc-growth-directive` repository dispatch at about 05:10 
 | 1 | `POST attempts` | Journals `started` with its attempt and run id, before reading any source. Without a journaled start, nothing else runs |
 | 2 | `GET directive` | Pulls the next action, objectives and recent decisions; from protocol 1.13.0 the buyer and legibility.io's readings; from 1.16.0 the prepaid credits; from 1.20.0 Krish's instruction (`krish_instruction`, read by `readInstruction`) and `features`, which says whether the engine's state is served. If it cannot be read, the run continues inside the walls and holds `directive_unavailable` |
 | 3 | `GET capabilities` | Reads which features Control Center serves and whether it holds the engine (`activation`). With `features.icp` it takes the directive's buyer (`readIcp`); with `features.credits` it reads this engine's share of the credits (`readCredits`) and spends none; it records whether the research desk is open (`research`), and asks it nothing before Phase 2. With `features.engine_state` here and in the directive (`servesEngineState`), the report carries the engine's state and its acks of his instruction (contracts/README.md) |
-| 4 | `GET` the app export, `LEGIBILITY_EXPORT_URL` on `https://legibility.io` | Skipped when a `--snapshot` file is given. Otherwise reads the export (`src/lib/export-client.mjs`) and composes the snapshot; a failure holds with its code |
+| 4 | Conditional `GET directive` and `GET capabilities`, then one app export GET | Skip when supplied a snapshot. Add `fields=attribution` only after fresh release checks. Otherwise request the base measurement. A refused export holds with its code. |
 | 5 | none | A served buyer replaces the snapshot's (`applyIcp`) |
 | 6 | `GET capabilities`, `GET prior-outreach?contacts=` | Check both switches and the feature before each batch of up to 50 linked contacts, at most four batches. Stop on a hold, a rejected bearer or a rate limit. A hold discards any earlier copies. |
 | 7 | `GET capabilities` | Only when a prepared invitation could be a version 2 email action: asks whether the Draft press is served (`features.draft_press` at 1.12.0) |
@@ -94,6 +94,12 @@ Every value is read at run time and never printed or written. `.env.example` lis
 
 With neither export variable set, the run is unchanged and its summary names `attribution_export_missing`; with one set alone it holds as `attribution_export_incomplete`.
 
+### Checking a future export
+
+Check the requested and returned window, then both meter totals against unique rows. Wrong interval, conflicting success evidence, malformed touches or a key linked to different canonical accounts stop that capture with `export_contract_refused`. Mismatched meter counts make read metrics unknown. Keep the last verified observation with its original date. Never fill the gap with it, retry a different window, or request private fields by hand.
+
+Use [the table of units](../contracts/README.md#one-week-different-units) before comparing builder and key counts. Review the optional fields only in the private source system. The private channel table can still contain source labels. Record only the coverage state and counts without identifiers. No business decision follows from a synthetic pass.
+
 ### What a dispatch measures today (checked 21 December 2026)
 
 This paragraph is the one home for what a live run reports; other documents link here. Re-date it when a run changes it.
@@ -132,6 +138,7 @@ Held, a run proposes nothing, so these wait for the release; each is checked bef
 | `icp` | `state`: `not_served`, `unread`, `refused`, `approved`, `missing`, `unavailable`; `reason`; `revision` | The buyer from the directive (`readIcp`). Never its words |
 | `research` | `state`: `served`, `not_served`, `unavailable`; `kinds`; `per_day` | Whether the research desk is open to this engine. Recorded only |
 | `export` | `state`: `read`, `held`, `absent`; `reason` | The app export. Absent when no `--snapshot` was given and neither export variable is set |
+| `attribution` | `not_requested`, `not_returned`, `empty`, `read` | Only after an export read. Reports whether the optional shape was supplied. Key completeness is a separate scorecard check. |
 | `prior_outreach` | `state`: `read`, `partial`, `unavailable`, `unlinked`, `not_needed`; counts | The Mindmake records read (contracts/README.md) |
 | `activation` | `state`: `held`, `active`; `by`: `krish_local`, `control_center`; `local`; `control_center` | Who holds the engine this run (`src/lib/hold.mjs`). Held, the report carries only the `engine_held` hold and no proposal |
 | `protocol_copy` | one line: `current`, `differs` or `unknown`, with the versions | Whether `docs/control-center/` is the protocol bundle Control Center serves (`src/lib/protocol-bundle.mjs`). Said, never a hold |

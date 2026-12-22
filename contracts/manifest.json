@@ -4,11 +4,11 @@
   "artifacts": [
     {
       "path": "src/guards/wire.mjs",
-      "sha256": "515ba73b83dab4b97f17d6b4320cfa8f6a3f5441706dcec1ab60b070f077d7a0"
+      "sha256": "2aedac639c7331503b6b2211e948c244fef6a8c0357f122104027ca958f242e0"
     },
     {
       "path": "src/stages/measure.mjs",
-      "sha256": "da31eff9e6d3cf36a40474f0bc3c79fd0bf4065b4edd1152d5dd3e605320ab07"
+      "sha256": "51e3e37b5de97772d2cb0338f9ab863bb3438c23b37588ed04769daa765e4210"
     },
     {
       "path": "src/stages/prepare.mjs",
@@ -24,11 +24,11 @@
     },
     {
       "path": "contracts/example-report.json",
-      "sha256": "de29ab508810106f16fc0c57f289f6677b49615a35dfaa62a082bebfde22680d"
+      "sha256": "69d4be887de5fc6dc3fb2eb8e87427eb94e98a236ed510d642ab16bc2c8ece5d"
     },
     {
       "path": "contracts/example-engine-report.json",
-      "sha256": "de4bff65f045c2acda52337379de8b97205c08dc79b0ed05afc5ad6b705d5e22"
+      "sha256": "b9080121c610152de0b2de04770a19ae69758370bd2f170648cf285961316dc8"
     }
   ]
 }

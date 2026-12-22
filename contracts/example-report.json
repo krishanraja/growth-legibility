@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "engine_id": "growth-legibility",
   "product_slug": "legibility",
-  "run_id": "gl_df0140cbc46be5309d8c3be96b5fc71865339485bac8143dcef3bdda572d235f",
+  "run_id": "gl_638f0c4d47de2fc4e27665ec37711efeb52857d99e1194b67a787a5470ce4574",
   "mode": "synthetic",
   "observed_at": "2026-10-18T12:00:00Z",
   "source": {
@@ -218,6 +218,11 @@
       "weekly_builders": {
         "value": 1,
         "unit": "builders"
+      },
+      "weekly_trusted_keys": {
+        "value": null,
+        "unit": "keys",
+        "reason": "Optional key identifiers not provided"
       },
       "campaign_days_remaining": {
         "value": null,
@@ -446,5 +451,5 @@
       "visibility": "private"
     }
   ],
-  "payload_sha256": "a0d9dd793808fcabe8b5dcfe3d975edf9a39b8726c9796233d07cb1c39e2f403"
+  "payload_sha256": "5f8b1404a094696a8f12a1e5a05e2ebbb36fa4e1c93cf747f0df11ceefa25eb0"
 }

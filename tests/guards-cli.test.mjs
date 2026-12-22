@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadJson } from '../src/orchestrator.mjs';
 
@@ -45,6 +46,23 @@ function refused(r, code, label) {
   assert.equal(r.stdout, '', label);
   assert.ok(!`${r.stdout}${r.stderr}`.includes(FAKE_TOKEN), label);
 }
+
+test('a conflicting outbox row is refused before replacing a previous private report', t => {
+  const s = sandbox(t);
+  const args = ['run', ...SNAPSHOT, '--out', 'runtime/compare'];
+  const first = s.cli(args), same = s.cli(args);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(same.stdout, first.stdout);
+  const dir = join(s.runtime, 'compare');
+  const path = join(dir, JSON.parse(first.stdout).run_id + '.json');
+  const db = new DatabaseSync(join(dir, 'outbox.sqlite'));
+  try { db.prepare('UPDATE reports SET digest=?').run('a'.repeat(64)); } finally { db.close(); }
+  const previous = 'earlier synthetic receipt';
+  writeFileSync(path,previous);
+  refused(s.cli(args),'outbox_identity_conflict','conflict');
+  assert.equal(readFileSync(path,'utf8'), previous);
+  assert.equal(s.calls(), 0);
+});
 
 // src/cli.mjs:81-84: the output path is resolved and must be runtime/ itself or a path under runtime/ followed by a
 // separator; anything else throws output_must_be_private_runtime before mkdirSync on src/cli.mjs:85.

@@ -218,13 +218,18 @@ export function measure(snapshot, at, policy) {
   metrics.production_agents_weekly = weekMetric(new Set(weekReads.filter((read) => trusted(read) && index.byCanonical.get(read.canonical).productionAgent).map((read) => read.canonical)).size);
 
   // The engine's North Star number: builders with at least one trusted read in the ISO week to date, as of the
-  // window's end, internal accounts excluded. Counted per account until the export carries key ids. Not tied to the
-  // campaign clock: the number runs on its own weekly ladder.
+  // window's end, internal accounts excluded. Honor the account series even when keys are available.
   const asOf = Math.min(now, end);
   const builderWeek = isoWeek(asOf);
   const buildersMissing = missing('accounts', 'reads') ?? (start > builderWeek.start ? 'Reporting window does not cover the ISO week to date' : null);
+  const trustedThisWeek = apiReads.filter(read => trusted(read) && Date.parse(read.occurred_at) >= builderWeek.start);
   metrics.weekly_builders = buildersMissing ? metric(null, 'builders', buildersMissing)
-    : metric(new Set(apiReads.filter((read) => trusted(read) && Date.parse(read.occurred_at) >= builderWeek.start).map((read) => read.canonical)).size, 'builders');
+    : metric(new Set(trustedThisWeek.map(read => read.canonical)).size, 'builders');
+  // Separate product proxy. A deleted key stays unknown even if the account and session survived.
+  const keysMissing = buildersMissing ?? (!snapshot.accounts.some(a => a.attribution) ? 'Optional key identifiers not provided'
+    : trustedThisWeek.some(read => !read.key_id) ? 'Missing key on a trusted read' : null);
+  metrics.weekly_trusted_keys = keysMissing ? metric(null, 'keys', keysMissing)
+    : metric(new Set(trustedThisWeek.map(read => read.key_id)).size, 'keys');
 
   const remaining = activated === null ? null : Math.max(0, policy.campaign.duration_days - Math.max(0, (now - activated) / DAY));
   metrics.campaign_days_remaining = remaining === null ? metric(null, 'days', 'Campaign has not been activated') : metric(round(remaining), 'days');

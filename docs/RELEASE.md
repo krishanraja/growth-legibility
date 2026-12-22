@@ -2,6 +2,25 @@
 
 Built 18 October 2026 for the explicitly requested growth-legibility repository.
 
+## December 2026 preparation
+
+**22 December. The engine stays held.** The [starting revision](https://github.com/krishanraja/growth-legibility/tree/f345a639831e6fab1dbdad867bcd3169c3dcf347) and the repository history preserve the before and after for each change. This work adds no dispatch, campaign start, credential or deployment.
+
+| Change | Operator consequence |
+|---|---|
+| [Hold checks](https://github.com/krishanraja/growth-legibility/pull/73) | Check both switches and the current directive. A later hold stops a prepared action. An unconfirmed receiver can leave a row local. |
+| [Attribution](https://github.com/krishanraja/growth-legibility/pull/74) | Keep the account series separate from the optional key count. Ask for the additional fields only with permission. Preserve the previous private scorecard and delivery identity. |
+| [Trusted return](https://github.com/krishanraja/growth-legibility/pull/75) | Run the fictional two-week comparison locally. Missing identity or an incomplete week prevents a conclusion. |
+| [Private CLI and coverage](https://github.com/krishanraja/growth-legibility/pull/76) | Use a private destination. Read `directive.has_next_action` for presence. Use Control Center for the private reference. The test gate covers all engine modules. |
+| [Attempt confirmation](OPERATIONS.md#attempt-recovery) | Confirm each timestamp and field. Preserve a matched report if the terminal record conflicts. The CLI exits nonzero until both stages succeed. |
+
+### Rollback
+
+1. Leave both holds and the campaign clock untouched. Preserve the last verified files and original outbox. Identify the affected squash commit from the merged pull request. Keep its parent, tested revision and any later dependent commits in view.
+2. On a separate branch from current main, revert the affected squash commit with `git revert`. Handle dependent changes newest first. If reverting would restore unsafe behaviour or lose evidence, keep the engine held and prepare a forward fix. Never roll back the journal to reuse a delivery ID.
+3. Resolve any folded closeout note with a fresh dated note. Leave `NOW.md` to the existing fold job. Compare affected files with their expected prior revision, then repeat the [offline checks](VERIFICATION.md#offline-contract-checks), including the demo twice against the same outbox. Confirm the digests repeat. Obtain independent review before merging.
+4. Check the merged files, Linux and Windows results and folded note. Use the [operating guide](OPERATIONS.md#recovery-without-a-duplicate) to reconcile any outstanding report with its owner. A code rollback cannot undo a remote write or grant permission to run.
+
 ## Verified locally
 
 The release is accepted only after check, all focused/integration tests, conveyor topology validation and the full synthetic CLI demonstration pass. Tests exercise actual loopback HTTP receiver persistence and independent readback, ambiguous-response recovery and restart-persistent retry limits. Corpus bytes are compared to the supplied attachment and the manifest.

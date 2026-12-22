@@ -238,3 +238,136 @@ test('a report the journal marks delivered but the receiver no longer holds is n
   assert.deepEqual(steps(lost.log), ['GET /capabilities', 'GET /reports/:id']);
   assert.deepEqual({ ...db.get(r.run_id) }, kept);
 });
+
+test('same id and status with a different phase or timestamp cannot close the attempt journal', async t => {
+  const end = finished('succeeded');
+  for (const patch of [{ phase:'other' },{ started_at:'2026-10-19T05:10:01Z' },{ finished_at:'2026-10-19T05:11:01Z' }]) {
+    const env = await scripted(t,() => ({status:200,body:{ok:true,attempt:{...end,...patch}}}));
+    assert.equal(await codeOf(client(env).postAttempt(end)),'attempt_conflict');
+    assert.deepEqual(steps(env.log),['POST /attempts','GET /attempts/:id']);
+  }
+});
+
+test('a malformed or foreign attempt readback never authorises a second write', async t => {
+  for (const body of [
+    {ok:false},{ok:true,attempt:null},{ok:true,attempt:[]},
+    {ok:true,attempt:{attempt_id:ATTEMPT_ID,status:'started'}},
+    {ok:true,attempt:{...started(),attempt_id:'other'}},
+    {ok:true,attempt:{...started(),untrusted:'private-canary'}},
+  ]) {
+    const env = await scripted(t,({method}) => method === 'POST' ? {status:503} : {status:200,body});
+    assert.equal(await codeOf(client(env).postAttempt(started())),'attempt_readback_invalid');
+    assert.deepEqual(steps(env.log),['POST /attempts','GET /attempts/:id']);
+  }
+});
+
+test('an incomplete attempt acknowledgment is recovered only from a complete, matching readback', async t => {
+  const end = finished('failed');
+  const reversed = Object.fromEntries(Object.entries(end).reverse());
+  const env = await scripted(t,({method}) => ({ status:200,body:{ ok:true,
+    attempt:method === 'POST' ? { attempt_id:end.attempt_id,status:end.status } : reversed } }));
+  assert.deepEqual(await client(env).postAttempt(end),{ replayed:true });
+  assert.deepEqual(steps(env.log),['POST /attempts','GET /attempts/:id']);
+});
+
+test('an interrupted terminal write may finish its own start exactly once and no other start', async t => {
+  const end = finished('succeeded');
+  for (const [patch,canRetry] of [[{},true],[{command:'other'},false],[{started_at:'2026-10-19T05:01:00Z'},false],
+    [{run_id:'foreign'},false],[{run_id:undefined},false],[{phase:'capture'},false],[{error_code:'not_ours'},false]]) {
+    let writes = 0;
+    const env = await scripted(t,({method}) => {
+      if (method === 'GET') return {status:200,body:{ok:true,attempt:{...started(),...patch}}};
+      return ++writes === 1 ? {status:503} : {status:200,body:{ok:true,attempt:end}};
+    });
+    assert.equal(await codeOf(client(env).postAttempt(end)),canRetry ? 'resolved' : 'attempt_conflict');
+    assert.equal(writes,canRetry ? 2 : 1);
+  }
+});
+
+test('a permanent refusal or rate limit stops the attempt immediately, and failed reconciliation cannot restart it', async t => {
+  for (const [status,reason] of [[400,'attempt_rejected'],[403,'attempt_rejected'],[404,'attempt_rejected'],[429,'receiver_rate_limited']]) {
+    const env = await scripted(t,() => ({status,body:{reason:'private-canary'}}));
+    assert.equal(await codeOf(client(env).postAttempt(started())),reason);
+    assert.deepEqual(steps(env.log),['POST /attempts']);
+  }
+  for (const [status,reason] of [[503,'attempt_readback_unavailable'],[429,'receiver_rate_limited']]) {
+    const env = await scripted(t,({method}) => ({status:method === 'POST' ? 503 : status}));
+    assert.equal(await codeOf(client(env).postAttempt(started())),reason);
+    assert.deepEqual(steps(env.log),['POST /attempts','GET /attempts/:id']);
+  }
+});
+
+test('non-authoritative reads expose a fixed code and never turn denial into an empty result', async () => {
+  for (const [method,args,status,reply,expected] of [
+    ['capabilities',[],503,{},'receiver_not_ready'],
+    ['directive',[],200,{ok:true,chosen_by:'rule',directive:{engine_id:'elsewhere'}},'directive_invalid'],
+    ['decisions',[AT],503,{},'decisions_unavailable'],
+    ['decisions',[AT],200,{ok:true},'decisions_invalid'],
+    ['decisions',[AT],200,{ok:true,decisions:[null]},'decisions_invalid'],
+    ['readReport',[ATTEMPT_ID],403,{},'receiver_readback_unavailable'],
+    ['readReport',[ATTEMPT_ID],200,{accepted:true,run_id:'other'},'receiver_readback_invalid'],
+  ]) {
+    let requests = 0;
+    const receiver = controlCenter({ token:TOKEN,fetcher:async () => {
+      requests++; return Response.json({...reply,extra:'private-canary'},{status});
+    } });
+    await assert.rejects(receiver[method](...args), e => e.code === expected && !String(e).includes('private-canary'));
+    assert.equal(requests,1);
+  }
+});
+
+test('the second allowed attempt is the last even when it returns another conflict or a rate limit', async t => {
+  for (const [status,reason] of [[409,'attempt_conflict'],[429,'receiver_rate_limited'],[500,'attempt_unconfirmed']]) {
+    let posts = 0;
+    const env = await scripted(t,({method}) => {
+      if (method === 'GET') return {status:404};
+      return {status:++posts === 1 ? 503 : status};
+    });
+    assert.equal(await codeOf(client(env).postAttempt(started())),reason);
+    assert.deepEqual(steps(env.log),['POST /attempts','GET /attempts/:id','POST /attempts']);
+  }
+});
+
+test('the declared byte limit rejects a reply before reading its body', async () => {
+  let cancelled = false;
+  const body = new ReadableStream({start(ctrl) { ctrl.enqueue(new TextEncoder().encode(JSON.stringify(CAPABILITIES))); },
+    cancel() { cancelled = true; }, pull(ctrl) { ctrl.close(); }},{highWaterMark:0});
+  const receiver = controlCenter({token:TOKEN,fetcher:async () => new Response(body,{headers:{'content-length':String(CAP + 1)}})});
+  assert.equal(await codeOf(receiver.capabilities()),'receiver_response_too_large');
+  assert.equal(cancelled,true);
+});
+
+test('the stream limit counts UTF-8 bytes and cancels an oversized reply at the first excess chunk', async () => {
+  const block = new TextEncoder().encode('é'.repeat(32 * 1024));
+  let remaining = CAP / block.byteLength, cancelled = false;
+  const stream = new ReadableStream({
+    pull(ctrl) {
+      if (remaining-- >= 0) ctrl.enqueue(block);
+      else ctrl.close();
+    },
+    cancel() { cancelled = true; },
+  },{highWaterMark:0});
+  const receiver = controlCenter({token:TOKEN,fetcher:async () => new Response(stream)});
+  assert.equal(await codeOf(receiver.capabilities()),'receiver_response_too_large');
+  assert.equal(cancelled,true);
+});
+
+test('a broken readback stream is uncertain and cannot leak a private reason or authorise a write', async () => {
+  const requests = [];
+  const receiver = controlCenter({ token:TOKEN,fetcher:async (_,init) => {
+    requests.push(init.method);
+    if (init.method === 'POST') return new Response(null,{status:503});
+    return new Response(new ReadableStream({ start(ctrl) { ctrl.error(new Error('private_canary')); } }));
+  }});
+  await assert.rejects(receiver.postAttempt(started()),e => e.code === 'receiver_transport_uncertain' && !String(e).includes('private_canary'));
+  assert.deepEqual(requests,['POST','GET']);
+});
+
+test('an empty confirmation or invalid UTF-8 in valid-looking JSON cannot be accepted as a receipt', async () => {
+  const bad = Buffer.from(JSON.stringify({ok:true,attempt:started(),extra:'?'}));
+  bad[bad.indexOf('?')] = 0xff;
+  for (const reply of [new Response(null,{status:204}),new Response(bad)]) {
+    const receiver = controlCenter({token:TOKEN, fetcher:async () => reply});
+    assert.equal(await codeOf(receiver.readAttempt(ATTEMPT_ID)),'receiver_non_json');
+  }
+});

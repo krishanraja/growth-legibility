@@ -22,6 +22,11 @@ Node checks the aggregate floors. [The second reporter](../scripts/coverage-floo
 | [Summary privacy](../tests/cc-signals.test.mjs) | The summary carries a dated directive ID and proposal presence only. Free-form revision strings stay private. |
 | [AEO](../tests/ai-answers.test.mjs) and [library](../tests/librarian.test.mjs) | A foreign standing, missing capability, partial inventory, malformed count or unavailable permission cannot become a valid reading or authorise work. |
 | [Previous contact](../tests/prior-outreach.test.mjs) | Losing permission between batches discards prior records. A refused credential stops further reads. Existing consent and suppression checks still apply. |
+| [Attempt journal](../tests/guards-transport.test.mjs) | ID and status alone cannot confirm a write. A wrong phase, altered time, malformed readback or 429 stops the retry. A lost reply with a matching stored record needs no second POST. The final allowed write exhausts the bound. |
+| [Dispatch recovery](../tests/protocol.test.mjs) | A conflicting start prevents source reads. An unconfirmed finish preserves the independent delivery receipt. A later clean cycle closes under its own ID. A truncated reporting interval stays missing. A fully covered old campaign remains dated. |
+| [Response limits](../tests/guards-transport.test.mjs) | Declared and streamed bodies stop above 20 MiB, including multibyte text. Invalid UTF-8 and a failed stream cannot confirm a receipt or print the remote failure message. |
+
+For the [attempt recovery](OPERATIONS.md#attempt-recovery) checks alone, run `node --test tests/guards-transport.test.mjs tests/protocol.test.mjs tests/public-cli.test.mjs`. The CLI must exit nonzero when a closing record conflicts, even with a matched report. A separate local replay then confirms exactly one report POST.
 
 For the cross-repository check, point the following command at an existing local Legibility app checkout. The example assumes it is named `product` beside this checkout.
 

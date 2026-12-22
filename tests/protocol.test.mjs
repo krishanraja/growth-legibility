@@ -146,8 +146,8 @@ test('a dispatch with a synthetic snapshot reports the measured envelope and mat
 });
 
 test('a synthetic snapshot can never reach the live origin', async t => {
-  let calls = 0;
-  const client = controlCenter({ token:TOKEN, fetcher:async () => { calls++; return new Response(JSON.stringify({ ok:true, attempt:{ attempt_id:'legibility:2026-10-19:operate:local0test', status:calls === 1 ? 'started' : 'failed' } }), { status:200 }); } });
+  const client = controlCenter({ token:TOKEN, fetcher:async (_url,init) =>
+    Response.json({ ok:true, attempt:JSON.parse(init.body ?? '{}') }) });
   const outbox = new Outbox(journal()); t.after(() => outbox.close());
   const { summary } = await operate({ client, outbox, policy:policy(), corpusSha:'a'.repeat(64), at:'2026-10-19T05:10:00Z', invocation:'local0test', loadSnapshot:fixture });
   assert.equal(summary.status, 'failed'); assert.equal(summary.error_code, 'synthetic_snapshot_refused');
@@ -271,4 +271,83 @@ test('a send proposal says what Control Center records about Mindmake, links the
   assert.equal(unsafe.evidence.some(x => x.label === 'Their Mindmake record in Control Center' || x.url.startsWith('http:')), false);
   assert.equal(touched.payload_sha256, send.payload_sha256);
   assert.deepEqual(touched.evidence[0], send.evidence[0]);
+});
+
+test('a stale measured campaign stays dated and a missing directive cannot silently produce a ready report', () => {
+  const p = policy(); p.campaign.activated_at = '2026-10-01T00:00:00Z';
+  const liveShape = fixture(); liveShape.mode = 'live';
+  const at = '2026-10-20T12:00:00Z';
+  const stale = engineReport(buildReport(liveShape,p,at,'a'.repeat(64)),{runId:'legibility:2026-10-20:run:stale'});
+  assert.equal(stale.source.captured_at,liveShape.captured_at);
+  for (const o of stale.objectives) {
+    assert.equal(o.availability,'missing');
+    assert.match(o.reason,/does not cover/);
+  }
+  // Only an entire already closed campaign has stale values. A truncated ongoing campaign stays missing.
+  const closed = policy(); closed.campaign.activated_at = liveShape.window.start;
+  const previous = engineReport(buildReport(liveShape,closed,at,'a'.repeat(64)),{runId:'legibility:2026-10-20:run:previous'});
+  for (const o of previous.objectives) {
+    assert.equal(o.availability,'stale');
+    assert.equal(o.window_end,'2026-10-18T00:00:00.000Z');
+  }
+  const valid = fixture();
+  valid.candidates = []; valid.opportunities = [];
+  const report = buildReport(valid,p,AT,'a'.repeat(64));
+  assert.equal(report.status,'ready');
+  const degraded = engineReport(report,{runId:'legibility:2026-10-18:run:no-directive',
+    directiveHold:{reason:'directive_unavailable',detail:'The directive could not be read.'}});
+  assert.equal(degraded.status,'degraded');
+  assert.ok(degraded.holds.some(h => h.reason === 'directive_unavailable'));
+});
+
+test('a conflicting start stops before reading a source or preparing a report', async t => {
+  const requests = [];
+  let other, reads = 0;
+  const env = { token:TOKEN, fetcher:async (url,init) => {
+    requests.push(init.method + ' ' + new URL(url).pathname.split('/')[5]);
+    if (!other) other = { ...JSON.parse(init.body),phase:'capture' };
+    return Response.json({ok:true,attempt:other});
+  }};
+  const {summary,privateReport,outbox} = await run(t,env,{loadSnapshot:() => { reads++; return fixture(); }});
+  assert.deepEqual(requests,['POST attempts','GET attempts']);
+  assert.equal(summary.status,'failed');
+  assert.equal(summary.journal,'not_started');
+  assert.equal(summary.error_code,'attempt_conflict');
+  assert.equal(reads,0);
+  assert.equal(privateReport,null);
+  assert.equal(outbox.get(summary.run_id),undefined);
+});
+
+test('an unconfirmed finish preserves a delivered report and the next clean run closes independently', async t => {
+  const env = await standIn(t);
+  let finishes = 0, checks = 0;
+  const client = controlCenter({ ...env, fetcher:async (url,init) => {
+    if (url.endsWith('/attempts') && JSON.parse(init.body).status !== 'started') {
+      finishes++;
+      return Response.json({ok:false},{status:503});
+    }
+    if (url.includes('/attempts/')) {
+      checks++;
+      return Response.json({ok:true,attempt:{status:'started',extra:'private-canary'}});
+    }
+    return fetch(url,init);
+  }});
+  const {summary,outbox,lines} = await run(t,env,{ client });
+  assert.equal(summary.status,'succeeded');
+  assert.equal(summary.journal,'unclosed');
+  assert.equal(summary.journal_error,'attempt_readback_invalid');
+  assert.equal(summary.report.readback,'matched');
+  assert.equal(finishes,1);
+  assert.equal(checks,1);
+  assert.equal(env.posts(),1);
+  assert.ok(!lines.join('').includes('private-canary'));
+  const receipt = outbox.get(summary.run_id);
+  assert.equal(receipt.status,'delivered');
+  assert.equal(receipt.attempts,1);
+  const next = await run(t,env,{ invocation:'local0next', outbox });
+  assert.equal(next.summary.journal,'closed');
+  assert.equal(next.summary.report.readback,'matched');
+  assert.notEqual(next.summary.run_id,summary.run_id);
+  assert.deepEqual(outbox.get(summary.run_id),receipt);
+  assert.equal(env.posts(),2);
 });

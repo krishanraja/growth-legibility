@@ -162,3 +162,27 @@ test('a held measurement through the stand-in keeps the private scorecard off st
   assert.equal(privateReport.run_id + '.json',names[0]);
   assert.ok(privateReport.scorecard);
 });
+
+test('the CLI exits nonzero for an unclosed attempt and keeps the matching report receipt', async t => {
+  const receiver = await standIn(t,{ beforePost:() => {
+    // A competing terminal record with the same ID and status must remain unchanged.
+    const [id,start] = receiver.attempts.entries().next().value;
+    receiver.attempts.set(id,{...start,status:'succeeded',phase:'other',finished_at:start.started_at});
+  }});
+  const { out,cli } = local(t,receiver.base);
+  const result = await cli(['operate','--out',out],fake,1);
+  const summary = JSON.parse(result.stdout);
+  assert.equal(summary.status,'succeeded');
+  assert.equal(summary.journal,'unclosed');
+  assert.equal(summary.journal_error,'attempt_conflict');
+  assert.equal(summary.report.readback,'matched');
+  assert.equal(receiver.attempts.get(summary.run_id).phase,'other');
+  assert.equal(receiver.log.filter(x => x.route === '/attempts' && x.method === 'POST').length,2);
+  assert.equal(receiver.log.filter(x => x.route.startsWith('/attempts/') && x.method === 'GET').length,1);
+  const args = ['--out',out,'--run-id',summary.run_id];
+  const state = JSON.parse((await cli(['status',...args])).stdout);
+  assert.equal(state.status,'delivered');
+  assert.equal(state.attempts,1);
+  assert.equal(JSON.parse((await cli(['deliver',...args],fake)).stdout).replayed,true);
+  assert.equal(receiver.posts(),1);
+});

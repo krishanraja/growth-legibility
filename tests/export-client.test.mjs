@@ -240,7 +240,7 @@ test('a synthetic export never reaches the live origin', async t => {
   const live = controlCenter({ token:TOKEN, fetcher:async (href, init) => {
     if (/\/reports$/.test(new URL(href).pathname) && init.method === 'POST') posts++;
     const attempt = JSON.parse(init.body ?? '{}');
-    return new Response(JSON.stringify({ ok:true, attempt:{ attempt_id:attempt.attempt_id, status:attempt.status } }), { status:200 });
+    return new Response(JSON.stringify({ ok:true, attempt }), { status:200 });
   } });
   assert.equal(live.local, false);
   const db = outbox(t);

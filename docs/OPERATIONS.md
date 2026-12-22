@@ -85,6 +85,22 @@ The hold lists the gaps that would otherwise have been separate holds, including
 
 Every request in steps 1 to 3 and 6 to 10 goes to `/api/growth/engines/legibility/` on `CONTROL_CENTER_URL`, on the engine's own bearer. The run id is `legibility:<UTC date>:operate:gh<run>.<attempt>`, so a rerun is a new run rather than a conflict. The attempt id is the same string. A 409 on the report is read back and never retried blindly; a 401 fails the attempt as `receiver_unauthorized`. The printed summary carries codes, counts and digests only, because Actions logs on this public repository are public.
 
+### Attempt recovery
+
+Read the [attempt protocol](control-center/ENGINE-PROTOCOL.md#the-attempt) separately from the report receipt. The attempt records what the runner did. The stored report digest proves delivery. Neither proves that a builder used the product.
+
+| Summary | What to do |
+|---|---|
+| `not_started` | The receiver did not confirm the exact start. The runner stopped before the directive or source read. Check `error_code` and the stored attempt ID with the Control Center owner. A lost response leaves the remote state uncertain. |
+| `unclosed` | Check `journal_error` and the original attempt in Growth > Engines. A run with `report.readback` equal to `matched` already has a verified delivery. Keep that receipt. Do not rerun the workflow or resubmit the report to repair the attempt. |
+| `closed` | Both journal writes were confirmed. Read `status`, `phase`, `error_code` and the report receipt separately. A confirmed terminal failure still needs investigation. |
+
+The CLI succeeds only for a successful run with a closed journal. The client compares every attempt field, including exact times, independent of JSON property order. An uncertain first POST or an initial 409 prompts a GET. An exact match ends reconciliation. A different terminal record, a 409 without a match, a malformed or unavailable readback, and a rate limit all stop further writes. A permanent refusal stops immediately.
+
+Only a 404 on that GET confirms absence. A terminal write may also complete the exact original `started` record. In either case, after an uncertain first write, the client permits one more identical POST at most. That second POST ends reconciliation even if its response is unclear. The start and finish each have this bound per invocation. Report delivery has its own three-reservation limit and 120-second lease. Do not reset either budget by changing the ID or the outbox.
+
+Both declared and streamed Control Center bodies are capped at 20 MiB. A broken stream returns a fixed code. Inspect only the ID, code and digest in public logs. Never copy an error body into a public issue.
+
 ### Environment
 
 Every value is read at run time and never printed or written. `.env.example` lists the names for a local run.
@@ -110,11 +126,11 @@ Check the requested and returned window, then both meter totals against unique r
 
 Use [the table of units](../contracts/README.md#one-week-different-units) before comparing builder and key counts. Review the optional fields only in the private source system. The private channel table can still contain source labels. Record only the coverage state and counts without identifiers. No business decision follows from a synthetic pass.
 
-### What a dispatch measures today (checked 21 December 2026)
+### What a dispatch measures today (checked 22 December 2026)
 
-This paragraph is the one home for what a live run reports; other documents link here. Re-date it when a run changes it.
+**Freshness.** The last live measurement covers a previous ISO week. Treat the current engine reading as unknown. Repository checks, the offline cohort and another product's scheduled reader cannot refresh it. Keep the observation time with every value.
 
-**One held run since 29 October.** Krish held the engine in Control Center on 29 October (Ruling, Krish, 2026-10-29), and Control Center sends no dispatch while it holds it, so Actions run 40821897430, the daily dispatch at 05:10 UTC that morning, before the hold, is the last dispatched run. On 14 November the job was started by hand once (Actions run 43586077870) to prove the held path live: Control Center stored its report at 10:39 UTC, `live`, `held`, schema 1.20.0, no proposal and exactly one hold, `engine_held` (read back from `growth_engine_reports`). No run has started since (Actions, read 21 December). The next dispatched run happens only after Krish releases the engine.
+**One held run since 29 October.** Krish held the engine in Control Center on 29 October (Ruling, Krish, 2026-10-29), and Control Center sends no dispatch while it holds it, so Actions run 40821897430, the daily dispatch at 05:10 UTC that morning, before the hold, is the last dispatched run. On 14 November the job was started by hand once (Actions run 43586077870) to prove the held path live: Control Center stored its report at 10:39 UTC, `live`, `held`, schema 1.20.0, no proposal and exactly one hold, `engine_held` (read back from `growth_engine_reports`). The [run history](https://github.com/krishanraja/growth-legibility/actions/workflows/operate.yml) shows no later run as of 22 December. The next dispatched run happens only after Krish releases the engine.
 
 The 29 October dispatch, like the two on 28 October (Actions runs 40607512910 and 40636474031), read the app's export (A4, legibility PR 47; `export.state: read`) and Legibility's buyer from Control Center's 1.13.0 directive (`icp.state: approved`; control-center PR 588). Its report is `degraded`, not `held`: `weekly_builders` was measured (0 in the ISO week of 26 October) and travels both as an activity line and as an objective, because Control Center's objectives migration `20261112150000` is applied in production and the directive lists it. It came before protocols 1.16.0 and 1.20.0 reached this engine, so its summary has no `activation`, `credits` or `instruction`, and its report no engine state. What the report still lacks, and what clears each:
 
@@ -125,7 +141,7 @@ The 29 October dispatch, like the two on 28 October (Actions runs 40607512910 an
 | Objectives `activated`, `returning`, `net` `missing` | The campaign clock in `config/policy.json` is not activated, so there is no campaign window to count in | Krish's ruling on the campaign clock (GET-GOING step 4) |
 | Objective `conversations_held` `missing` (`calendar_read_missing`) | No read of Krish's calendar exists | Control Center's read-only calendar read (Phase 1 asks) |
 
-So the buyer alone does not let an export-fed run prepare invitations: that also needs a candidate source. When the export cannot be read, the run has no snapshot and sends the held report instead: `held`, nothing measured, holds `source_snapshot_missing` and `icp_not_current_approved` (until the buyer is served) beside the export's own code. Even with a snapshot, `activated`, `returning` and `net` stay `missing` until the campaign clock is activated; then they report builders with a first trusted read, mature seven-day returning builders and qualified Founding members.
+An invitation also needs verified candidate coverage. With both switches open, a missing export and no local snapshot leave the objectives unknown. The report identifies the missing snapshot, the export error and any buyer gap. While held, the one `engine_held` hold collects the readiness gaps, subject to [delivery checks](#what-the-hold-permits). The campaign objectives require a separately activated clock. Keep the [next-week comparison](TRUSTED-RETURN.md) separate from the mature seven-day returning cohort.
 
 ### Before Krish releases the engine
 
@@ -143,7 +159,7 @@ Held, a run proposes nothing, so these wait for the release; each is checked bef
 | Field | Values | Meaning |
 |---|---|---|
 | `status`, `phase`, `error_code` | `succeeded`, `failed`, `unknown`; the step reached; a code or null | The attempt's terminal record. A business hold is not an error, so a held run still `succeeded` |
-| `journal` | `closed`, `unclosed`, `not_started` | Whether the start and the terminal attempt records were written |
+| `journal`, `journal_error` | `closed`, `unclosed`, `not_started`, plus a code for an unconfirmed finish | Whether both records were confirmed. Follow [attempt recovery](#attempt-recovery). |
 | `directive` | `directive_id`, `has_next_action` | Only the expected dated ID and a boolean. Consumers of the old `directive.next_action` field must use `has_next_action` for presence and Control Center for the private reference. |
 | `icp` | `state`: `not_served`, `unread`, `refused`, `approved`, `missing`, `unavailable`; `reason`; `revision` | Buyer status and a recognised SHA-256 revision only. Other revision strings stay private |
 | `research` | `state`: `served`, `not_served`, `unavailable`; `kinds`; `per_day` | Whether the research desk is open to this engine. Recorded only |
@@ -175,14 +191,16 @@ AEO requires an explicit `features.ai_answers` capability at 1.22.0 or later. De
 | `engine_held_proposals_refused` | delivery | One switch or the current directive blocked the row. Keep the outbox intact. Wait for explicit release. |
 | `receiver_activation_unconfirmed`, `directive_unavailable`, `directive_invalid` | delivery | The receiver did not confirm the state needed for this row. Check the receiver before any retry. |
 | `receiver_contract_mismatch` | `GET capabilities` | The receiver does not take the report's version, or names another engine or product. Compare its capabilities with `SERVED` and `receiverTakes` in `src/guards/wire.mjs` (FAILURES F19) |
-| `receiver_not_ready`, `receiver_rate_limited` | `GET capabilities`, `POST reports` | Control Center answered the capabilities with an error, or a 429. The next dispatch retries; nothing to repair here |
+| `receiver_not_ready`, `receiver_rate_limited` | Capabilities, attempts, prior history or report | Stop the affected operation. Respect the receiver's retry interval and existing cadence. A 429 never triggers an immediate retry. |
 | `receiver_report_refused`, `receiver_identity_refused`, `receiver_report_too_large`, `receiver_rejected_report` | `POST reports` | Control Center refused the report (400, 403, 413 or another status). Validate the envelope against `docs/control-center/engine-report.schema.json` and the stand-in before the next run |
-| `receiver_transport_uncertain` | any write | A response was lost, so the attempt is `unknown`. Run `deliver` with the same run id: it reads back before any second write (Recovery above) |
+| `receiver_transport_uncertain` | request or response stream | Check the phase. An interrupted preflight can stop before a POST. After a possible report write, reconcile the stored digest with the original outbox. For an attempt follow the journal steps above. |
+| `receiver_response_too_large`, `receiver_non_json` | response body | The declared or received bytes exceeded 20 MiB or the content was invalid UTF-8 or JSON. Check the receiver contract privately. |
 | `receiver_readback_mismatch`, `receiver_did_not_persist`, `receiver_ack_mismatch`, `receiver_report_conflict` | delivery | The stored report is not this one. Investigate with Control Center's owner; never delete the journal or change the run clock |
 | `receiver_engine_inactive` | `POST reports` | Control Center has this engine switched off (409 `engine_inactive`). Krish switches it on in Growth > Engines |
-| `outbox_attempt_budget_or_reconciliation_required` | `deliver` | Three delivery attempts are spent. Reconcile with Control Center's owner |
+| `outbox_attempt_budget_or_reconciliation_required` | `deliver` | A reservation can still be open or the three reservations can be spent. Preserve the outbox and reconcile with the receiver owner. |
 | `decisions_unavailable`, `decisions_invalid` | `GET decisions` | The report was delivered; only the decision tally failed. The next run reads decisions again |
-| `attempt_rejected`, `attempt_conflict`, `attempt_unconfirmed` | `POST attempts` | The journal refused or could not confirm the attempt record. Read it back on Growth > Engines before running again |
+| `attempt_rejected`, `attempt_conflict`, `attempt_unconfirmed` | `POST attempts` | The receiver refused the attempt, returned a different record or exhausted the bounded confirmation path. Check the original attempt with the receiver owner. |
+| `attempt_readback_unavailable`, `attempt_readback_invalid` | `GET attempts` | The read failed or returned a malformed or foreign record. Stop. There is no evidence of absence. |
 | `dispatch_engine_mismatch`, `dispatch_directive_invalid` | before any request | The dispatch payload named another engine or a malformed directive id. Nothing ran |
 | `synthetic_snapshot_refused`, `synthetic_export_refused` | capture | A synthetic input was aimed at the live origin (FAILURES F4). Nothing was sent |
 

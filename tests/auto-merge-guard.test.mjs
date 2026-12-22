@@ -4,14 +4,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const RULE = '.github/scripts/auto-merge-pick.jq'
 const SHA = 'a'.repeat(40)
 const OWNER = 'krishanraja'
 const ours = {
   number: 7, headRefOid: SHA, isDraft: false, isCrossRepository: false,
-  author: { login: 'krishanraja' }, headRepositoryOwner: { login: OWNER },
+  author: { login: 'krishanraja' }, headRepositoryOwner: { login: OWNER }, labels: [],
 }
 const pick = (prs) =>
   execFileSync('jq', ['-r', '--arg', 'sha', SHA, '--arg', 'owner', OWNER, '-f', RULE], { input: JSON.stringify(prs) }).toString().trim()
@@ -35,6 +37,49 @@ test('leaves drafts and other commits alone', () => {
   assert.equal(pick([{ ...ours, headRefOid: 'b'.repeat(40) }]), '')
   assert.equal(pick([]), '')
 })
+
+// A pull request Krish labelled keep waits for him (AGENTS.md, "Authority"). Until 22 December 2026 the label was never
+// read, so a green one merged itself.
+test('leaves a pull request labelled keep for Krish, whatever the letter case', () => {
+  for (const name of ['keep', 'Keep', 'KEEP']) assert.equal(pick([{ ...ours, labels: [{ name: 'bug' }, { name }] }]), '', name)
+  assert.equal(pick([{ ...ours, labels: [{ name: 'bug' }, { name: 'keep-warm' }] }]), '7')
+})
+test('holds when the label list was never asked for, and the workflow asks for it', () => {
+  const { labels, ...unasked } = ours
+  assert.equal(pick([unasked]), '')
+  assert.equal(pick([{ ...ours, labels: null }]), '')
+  assert.match(readFileSync('.github/workflows/auto-merge.yml', 'utf8'), /headRepositoryOwner,labels\)/)
+})
+// Runs the workflow's own merge step, its real shell and jq, against a stand-in `gh`. Each argument is the label list one
+// look at the pull request returns, in order; the last one repeats.
+function mergeStep(...looks) {
+  const dir = mkdtempSync(join(tmpdir(), 'auto-merge-'))
+  try {
+    const step = /\n {8}run: \|\n((?: {10}[^\n]*\n|\n)+)/.exec(readFileSync('.github/workflows/auto-merge.yml', 'utf8'))[1]
+    writeFileSync(join(dir, 'step.sh'), step.replace(/^ {10}/gm, ''))
+    looks.forEach((labels, i) => writeFileSync(join(dir, `prs${i + 1}.json`), JSON.stringify([{ ...ours, labels }])))
+    const CHECKS = 'Verify growth producer'
+    writeFileSync(join(dir, 'runs.json'), JSON.stringify({ workflow_runs: [{ name: CHECKS, status: 'completed', conclusion: 'success' }] }))
+    writeFileSync(join(dir, 'gh'), `#!/bin/sh
+echo "$*" >> "${dir}/calls"
+case "$1 $2" in
+  "pr list") n=$(grep -c '^pr list' "${dir}/calls"); [ -f "${dir}/prs$n.json" ] || n=${looks.length}; cat "${dir}/prs$n.json" ;;
+  "api "*) q=.; while [ $# -gt 0 ]; do [ "$1" = --jq ] && q=$2; shift; done; jq -r "$q" "${dir}/runs.json" ;;
+esac
+`, { mode: 0o755 })
+    execFileSync('bash', ['-e', join(dir, 'step.sh')], {
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'none', REPO: `${OWNER}/repo`, SHA, BRANCH: 'claude/x', OWNER, CHECKS },
+    })
+    return readFileSync(join(dir, 'calls'), 'utf8').includes('pr merge 7 ')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}
+test('the merge step reads the label, and looks again just before merging', { skip: process.platform === 'win32' && 'the merge step runs on Linux' }, () => {
+  assert.equal(mergeStep([]), true)
+  assert.equal(mergeStep([{ name: 'bug' }]), true)
+  assert.equal(mergeStep([{ name: 'keep' }]), false)
+  assert.equal(mergeStep([], [{ name: 'Keep' }]), false, 'the label was added after the first look')
+})
+
 test('the workflow waits on this repository\'s own checks and refuses a run from elsewhere', () => {
   const wf = readFileSync('.github/workflows/auto-merge.yml', 'utf8')
   assert.match(wf, /workflows: \["Verify growth producer"\]/)

@@ -31,6 +31,10 @@ The script verifies six module digests reviewed at app revision `a82e8581afacbf1
 
 The reference page at that app revision shows `POST /v1/read_product`. Verify the base path explicitly before relying on it. The billing stamp can pass a product without calibration. No live result has been verified. A documented channel needs a confirmed exposure, a successful response for the builder's own supported input, a calibrated server read and a verified owner link. A sample, a click, a configuration or a billable flag alone earns no acquisition credit.
 
+### Trusted return
+
+Run `npm run verify:cohort` to reproduce the [invented two-week case](TRUSTED-RETURN.md#read-the-fixture) without the product checkout. The full suite tests recovery, missing mappings, UTC boundaries and independent statistical reference values. Expect one external account, two keys, two reviewed deployments and three trusted rows in the first week. The second week contains one fresh trusted operation. Only one builder was assigned to A and none to B, so the comparison must remain inconclusive. A pass carries no acquisition credit.
+
 ## Historical producer verification
 
 18 October 2026. Verdict: **producer behavior verified locally; live integrations and growth outcomes unverified**.

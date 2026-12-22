@@ -106,7 +106,8 @@ test('no identity, deployment, key or environment is inferred from another unit'
 
 test('a second paid meter can change cost without adding a logical success or another builder', () => {
   const f = fixture(), first = attempt(f,'a3');
-  Object.assign(first,{ meter:'r-early', http:200, request_cost_usd:0.001 });
+  Object.assign(first,{ meter:'r-early', http:200, request_cost_usd:0.001, intended_product:true,
+    client_result:structuredClone(attempt(f,'a4').client_result) });
   delete first.execution_excluded; delete first.reason;
   f.snapshot.reads.push({ ...meter(f,'r-retry'), id:first.meter, occurred_at:first.at, cost_usd:0.001 });
   const { W0 } = verifyCohort(f);
@@ -282,7 +283,7 @@ test('the offline verifier accepts no paths, live data or shifted weeks and prin
   assert.notEqual(command('other.json').status,0);
   const result = command();
   assert.equal(result.status,0,result.stderr);
-  assert.doesNotMatch(result.stdout,/acct-A|agent-red|r-gate|builder-A|key_[a-f0-9]{64}|assignment-A/);
+  assert.doesNotMatch(result.stdout,/acct-A|agent-red|r-gate|builder-A|key_[a-f0-9]{64}|assignment-A|client_result|fixture-v1|product_object/);
   const summary = JSON.parse(result.stdout);
   assert.equal(summary.live_acquisition_credit,null);
   assert.equal(summary.authorised_experiment_spend_usd,0);
@@ -394,4 +395,105 @@ test('a trusted own read before the walkthrough cannot be relabelled as a later 
   const { W0,experiment:{A} } = verifyCohort(f);
   assert.equal(W0.trusted_rows,3);
   assert.deepEqual([A.assigned,A.first_in_W0,A.trusted_both_weeks,A.rate],[1,0,0,0]);
+});
+
+test('an MCP error at HTTP 200 leaves the meter visible and the return unknown', () => {
+  for (const change of [
+    a => { delete a.client_result; },
+    a => { a.client_result = null; },
+    a => { a.client_result.is_error = true; },
+    a => { a.client_result.structured = false; },
+    a => { delete a.client_result.is_error; },
+    a => { a.client_result.is_error = 'false'; },
+    a => { a.client_result.structured = 1; },
+    a => { a.client_result.interface = 'api'; },
+    a => { a.client_result.valid_envelope = false; },
+    a => { a.client_result.product_object = false; },
+    a => { a.client_result.confidence = 0.8; },
+    a => { a.client_result.calibration_version = 'other'; },
+    a => { a.http = 201; },
+  ]) {
+    const f = fixture();
+    change(attempt(f,'a7'));
+    const { W1,experiment:x } = verifyCohort(f);
+    assert.deepEqual([W1.builder_accounts,W1.trusted_rows,W1.trusted_keys,x.A.assigned],[1,1,1,1]);
+    assert.deepEqual([x.A.trusted_both_weeks,x.A.rate,x.difference,x.p_value],[null,null,null,null]);
+    assert.equal(x.reason,'evidence_incomplete');
+    assert.ok(x.issues.includes('unverified_client_result'));
+  }
+});
+
+test('a later success cannot hide an unproved API reply or a rounded near miss at first trust', () => {
+  for (const change of [
+    a => { delete a.client_result; },
+    a => { a.client_result.confidence = 0.69995; },
+    a => { a.client_result.confidence = '0.7'; },
+    a => { a.client_result.valid_envelope = 'yes'; },
+    a => { delete a.client_result.product_object; },
+    a => { a.client_result.is_error = false; },
+    a => { a.client_result.structured = true; },
+    a => { a.client_result.interface = 'mcp'; },
+    a => { delete a.client_result.calibration_version; },
+    a => { a.http = 204; },
+  ]) {
+    const f = fixture();
+    change(attempt(f,'a1'));
+    const { W0,experiment:x } = verifyCohort(f);
+    assert.equal(W0.trusted_rows,3);
+    assert.deepEqual([x.A.first_in_W0,x.A.trusted_both_weeks,x.A.rate],[null,null,null]);
+    assert.ok(x.issues.includes('unverified_client_result'));
+  }
+});
+
+test('missing source cost is unknown even when the meter defaulted to zero', () => {
+  const f = fixture(), a = attempt(f,'a7');
+  meter(f,'r-return').cost_usd = 0;
+  for (const missing of [null,'0',false,-1]) {
+    a.request_cost_usd = missing;
+    const { W1,experiment:x } = verifyCohort(f);
+    assert.deepEqual([W1.trusted_rows,W1.cost_usd,x.A.cost_usd,x.reason],[1,null,null,'cost_unknown']);
+  }
+  delete a.request_cost_usd;
+  assert.equal(verifyCohort(f).W1.cost_usd,null);
+  a.request_cost_usd = 0;
+  assert.equal(verifyCohort(f).W1.cost_usd,0);
+});
+
+test('missing client proof preserves the previous window through recovery and replay', () => {
+  const start = observe(null,through(SUN1)).current;
+  const gap = fixture();
+  delete attempt(gap,'a7').client_result;
+  const stopped = observe(start,gap);
+  assert.equal(stopped.previous,start);
+  assert.equal(stopped.current.W1.builder_accounts,1);
+  assert.equal(stopped.reason,'evidence_incomplete');
+  const recovered = observe(stopped.previous,fixture());
+  assert.equal(recovered.reason,'verified');
+  assert.equal(recovered.current.experiment.A.rate,1);
+  assert.equal(observe(recovered.previous,fixture()).reason,'replay');
+  const next = observe(recovered.previous,through('2026-12-21T01:00:00Z'));
+  assert.equal(next.reason,'verified');
+  assert.deepEqual(next.current.experiment,recovered.current.experiment);
+});
+
+test('a safety stop cannot promote missing proof or unknown cost over the last verified receipt', () => {
+  const first = observe(null,through(SUN1)).previous;
+  for (const at of ['2026-12-20T23:59:59Z',MON2]) {
+    for (const field of ['client_result','request_cost_usd']) {
+      for (const flag of [false,null]) {
+        const gap = through(at);
+        if (flag === null) delete gap.owner.synthetic_safety_clear;
+        else gap.owner.synthetic_safety_clear = flag;
+        delete attempt(gap,'a7')[field];
+        const blocked = observe(first,gap);
+        assert.equal(blocked.current.experiment.reason,'safety_stop');
+        assert.equal(blocked.reason,'safety_stop');
+        assert.equal(blocked.previous,first);
+        assert.equal(observe(null,gap).previous,null);
+        const corrected = observe(blocked.previous,through(at));
+        assert.equal(corrected.reason,'verified');
+        assert.equal(observe(corrected.previous,through(at)).reason,'replay');
+      }
+    }
+  }
 });

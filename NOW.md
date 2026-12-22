@@ -30,10 +30,10 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
-- The source review is done against current code, so the 24 December lock no longer stops a run; the lock is now 21 January 2027. The protocol copy is 1.60.0 and each run says when Control Center serves a different one. The divergence command takes 1 to 8 sparks, as Control Center does. The engine is still held and its number has not moved. (2026-12-22)
+- The source review is done against current code, so the 24 December lock no longer stops a run; the lock is now 21 January 2027. Each run says when Control Center serves a different protocol from the copy here. The divergence command takes 1 to 8 sparks, as Control Center does. The engine is still held and its number has not moved. (2026-12-22)
 - **The app agrees with the zero.** Legibility's own daily count found 0 outside production keys with a trusted read this week (`krishanraja/legibility` NOW.md, 2026-12-21). It counts keys, not builders, so it does not replace the reading above. From its next scheduled run it also publishes the weekly builders count, on the `production-counts` line of its NOW.md.
 - **The source review is done (2026-12-22).** The app and Control Center were read at their current heads and no changed claim alters a run. A session owes the next one by 14 January 2027; the lock is 21 January ([SOURCE-REGISTER.md](docs/SOURCE-REGISTER.md)).
-- **The protocol copy is Control Center's 1.60.0 (2026-12-22).** Each run now says whether Control Center serves a different one.
+- **The protocol copy was taken again from Control Center on 2026-12-22**, after its protocol moved on within the hour. The newer one changes no report field. The version held is in `docs/control-center/bundle.json`, and each run says whether Control Center serves a different one.
 - **Built, tested, waiting for the release:** measuring from the app's export, invitations for the Draft press, the reader check, the humour and divergence checks, the insight and revenue desk adapters, and Krish's instruction ([RELEASE.md](docs/RELEASE.md)).
 - **Not built:** a candidate source (Phase 2). Without it a released run still prepares no invitation unless a `--snapshot` file supplies the people.
 - **The registry listing missed its 5 November date.** The MCP Registry returned nothing for "legibility" on 2026-12-21.

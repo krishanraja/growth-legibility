@@ -53,7 +53,7 @@ test('the record Control Center serves is copied unchanged, and the invitation r
   assert.equal(standInLink(id), personLink(id));
   const env = await standIn(t, { priorOutreach:{ [id]:NONE(id) } });
   // Control Center serves 1.11.0, and this engine, which sends 1.0.0, takes it.
-  assert.deepEqual(await client(env).capabilities(), { activation:'active', features:{ prior_outreach:true, draft_press:false, icp:false, research:false, credits:false, engine_state:false, divergent:false, humour:false }, research:null });
+  assert.deepEqual(await client(env).capabilities(), { activation:'active', features:{ prior_outreach:true, draft_press:false, icp:false, research:false, credits:false, engine_state:false, divergent:false, humour:false, ai_answers:false, ai_answers_detail:false, library:false }, research:null });
   assert.doesNotThrow(() => validateDirective({ ...DIRECTIVE, schema_version:'1.11.0' }));
   const input = fixture();
   delete input.candidates[0].contact.prior_mindmake;
@@ -220,4 +220,27 @@ test('a rejected bearer or a rate limit stops the batch loop at the first refusa
   assert.equal(result.summary.journal, 'closed');
   assert.equal(unauthorized.priorOutreachReads.length, 1);
   assert.equal(unauthorized.posts(), 0);
+});
+
+test('lost permission checks discard an earlier contact batch and a rejected bearer stops immediately', async () => {
+  for (const code of ['receiver_transport_uncertain','receiver_unauthorized']) {
+    let checks = 0, batches = 0;
+    const gates = [];
+    const peer = {
+      async capabilities() {
+        if (++checks === 2) throw Object.assign(new Error('unavailable'),{code});
+        return { activation:'active',features:{ prior_outreach:true } };
+      },
+      async priorOutreach(ids) { batches++; return Object.fromEntries(ids.map(id => [id,NONE(id)])); },
+    };
+    const result = readPriorMindmake(peer,many(110),state => { gates.push(state); return state === 'active'; });
+    if (code === 'receiver_unauthorized') await assert.rejects(result,{code});
+    else {
+      const { snapshot,summary } = await result;
+      assert.deepEqual([summary.state,summary.reason,summary.copied,summary.unread],['unavailable',code,0,110]);
+      assert.equal(gates.at(-1),null);
+      assert.ok(snapshot.candidates.every(c => !Object.hasOwn(c.contact,'prior_mindmake')));
+    }
+    assert.deepEqual([checks,batches],[2,1]);
+  }
 });

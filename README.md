@@ -24,7 +24,7 @@ npm run conveyor
 npm run demo
 ```
 
-On Node 24, `npm test` enforces at least 85% line, branch and function coverage across `src/` in CI and locally. [Verify the generated examples](docs/VERIFICATION.md#offline-contract-checks) with an existing app checkout. No app checkout is needed for the standard suite.
+On Node 24, `npm test` enforces at least 85% line, branch and function coverage both overall and in every `.mjs` module under `src/`, locally and in CI. Missing modules fail the build. [Verify the generated examples](docs/VERIFICATION.md#offline-contract-checks) with an existing app checkout. No app checkout is needed for the standard suite.
 
 The [measurement contract](contracts/README.md#one-week-different-units) keeps the weekly builder count per canonical account. It reports the optional key count separately and leaves it unknown when the links are missing.
 
@@ -32,7 +32,7 @@ Run `npm run verify:cohort` for the [two-week acceptance check](docs/TRUSTED-RET
 
 The demonstration uses invented records only, labels every artifact `synthetic`, and writes to ignored `runtime/demo/`. Its final summary shows two qualified synthetic builders, one API/MCP activation, and testnet volume separated from revenue. No synthetic report can be delivered to the live receiver. `npm run check:docs` checks links, registers, the deny list and that no email address is committed; it runs in CI only, never in the daily job, so a docs defect cannot stop a run.
 
-For an authenticated, complete private export from the source owner:
+For a separately authorised private export, first check the [private output rules](docs/OPERATIONS.md#private-output). Keep the same journal throughout recovery.
 
 ```sh
 node src/cli.mjs run --snapshot runtime/input/snapshot.json --out runtime/live

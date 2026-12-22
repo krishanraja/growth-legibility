@@ -9,6 +9,7 @@
  * so it stays unknown. A part Control Center cannot vouch for is unknown, never clean. Pure; it moves nothing.
  */
 import { readFileSync } from 'node:fs';
+import { utcInstant } from '../guards/wire.mjs';
 
 let read = null;
 /** librarian/drive-taxonomy.json, read the first time a served library is scanned. */
@@ -17,6 +18,9 @@ export function taxonomy() {
   return read;
 }
 export const COUNTS = ['loose_at_root', 'outside_map', 'bad_names', 'copies_or_untitled', 'duplicates', 'too_deep'];
+const REASONS = new Set(['no_complete_read','latest_read_partial','read_stale','no_declared_folders',
+  'declared_folder_not_found','files_not_read','store_unreadable']);
+const filled = v => typeof v === 'string' && v.trim().length > 0;
 
 const WAVE = (t) => (t.exceptions?.folder_patterns ?? []).map(p => new RegExp(p));
 
@@ -32,13 +36,19 @@ export function knownFolder(folder, t = taxonomy()) {
 
 export function scan(part, given = null) {
   if (!part || typeof part !== 'object') return { state: 'not_served', reason: 'library_not_served' };
-  if (part.available !== true || part.complete !== true) return { state: 'unknown', reason: String(part.reason ?? 'not_available') };
+  if (part.available !== true || part.complete !== true) return { state: 'unknown', reason: REASONS.has(part.reason) ? part.reason : 'not_available' };
   let t = given;
   try { t ??= taxonomy(); } catch { return { state: 'unknown', reason: 'taxonomy_unreadable' }; }
-  const root = (Array.isArray(part.roots) ? part.roots : []).find(r => typeof r?.root === 'string' && r.root.endsWith(`/${t.root}`));
-  if (!root) return { state: 'unknown', reason: 'declared_root_not_served' };
+  const declared = t.drive_map?.roots?.find(r => r.path.endsWith(`/${t.root}`))?.path;
+  const roots = (Array.isArray(part.roots) ? part.roots : []).filter(r => declared && r?.root === declared);
+  if (roots.length !== 1) return { state: 'unknown', reason: 'declared_root_not_served' };
+  const [root] = roots;
+  if (!utcInstant(part.as_of) || !Array.isArray(root.files) || !Array.isArray(root.folders)
+    || !root.files.every(f => filled(f?.title) && filled(f?.folder)) || !root.folders.every(d => filled(d?.folder))) {
+    return { state:'unknown', reason:'library_incomplete' };
+  }
   const naming = new RegExp(t.naming);
-  const files = (root.files ?? []).filter(f => typeof f?.title === 'string' && typeof f?.folder === 'string');
+  const files = root.files;
   const counts = Object.fromEntries(COUNTS.map(k => [k, 0]));
   const seen = new Map();
   let conform = 0;
@@ -55,9 +65,9 @@ export function scan(part, given = null) {
     if (ok) conform++;
   }
   for (const n of seen.values()) if (n > 1) counts.duplicates += n - 1;
-  for (const d of root.folders ?? []) {
-    const depth = String(d.folder ?? '').split('/').length - 1;
+  for (const d of root.folders) {
+    const depth = d.folder.split('/').length - 1;
     if (depth > (t.max_depth ?? 3)) counts.too_deep++;
   }
-  return { state: 'scanned', as_of: part.as_of ?? null, files: files.length, conform, findability: files.length ? Math.round((conform / files.length) * 100) : null, counts, private_content: 'unknown' };
+  return { state: 'scanned', as_of: part.as_of, files: files.length, conform, findability: files.length ? Math.round((conform / files.length) * 100) : null, counts, private_content: 'unknown' };
 }

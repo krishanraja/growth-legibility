@@ -77,12 +77,16 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     // 1.20.0: the engine's state and Krish's instruction. Counts only when the receiver serves 1.20.0 or later and takes a
     // 1.20.0 report, so a report carrying them is never sent to a receiver that would refuse it.
     const engineState = cap.features?.engine_state === true && atLeast(cap.schema_version, ENGINE_STATE_VERSION) && receiverTakes(cap, ENGINE_STATE_VERSION);
+    const ai_answers = cap.features?.ai_answers === true && atLeast(cap.schema_version,'1.22.0');
+    const ai_answers_detail = ai_answers && cap.features?.ai_answers_detail === true && atLeast(cap.schema_version,'1.26.0');
+    const library = cap.features?.library === true && atLeast(cap.schema_version,'1.35.0');
     const bundle = cap.protocol_bundle;
     const verifiedShape = typeof bundle?.version === 'string' && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(bundle.version)
       && typeof bundle.bundle_sha256 === 'string' && /^[0-9a-f]{64}$/.test(bundle.bundle_sha256);
     return { activation:activationState(cap.activation?.state),
       ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
-      features:{ prior_outreach:cap.features?.prior_outreach === true, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits, engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true }, research };
+      features:{ prior_outreach:cap.features?.prior_outreach === true, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
+        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, library }, research };
   }
 
   // 1.11.0: each person's Mindmake record, for 1 to 50 distinct contact ids. Only the asked ids leave this function, each

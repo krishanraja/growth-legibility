@@ -1,5 +1,6 @@
 import { scan as librarianScan } from './lib/librarian.mjs';
 import { answersStep } from './ai-answers.mjs';
+import { utcInstant } from './guards/wire.mjs';
 import { bundleLine, verifyBundle } from './lib/protocol-bundle.mjs';
 import { deliver } from './transport.mjs';
 import { buildReport, engineReport, heldEngineReport, protocolRunId, seal } from './orchestrator.mjs';
@@ -69,7 +70,12 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       if (errorCode(e) === 'receiver_unauthorized') throw e;
       directiveHold = { reason:'directive_unavailable', detail:`Control Center did not return a readable directive (${errorCode(e)}); the run continued inside the walls.` };
     }
-    summary.directive = directive ? { directive_id:directive.directive_id, next_action:directive.next_action?.proposal_id ?? null } : null;
+    // The summary appears in public logs. A proposal id or unstructured directive suffix can carry private text.
+    summary.directive = directive ? {
+      directive_id:utcInstant(directive.for_date + 'T00:00:00Z') && directive.directive_id === 'legibility:' + directive.for_date
+        ? directive.directive_id : null,
+      has_next_action:Boolean(directive.next_action?.proposal_id),
+    } : null;
     // 1.13.0: the buyer from Control Center's product_icp, carried in the directive when the capabilities say so, and
     // whether its research desk is open to this engine (recorded only: no research step runs before Phase 2). Any doubt
     // leaves the buyer absent, which holds exactly as before; it never stops the run.
@@ -95,7 +101,8 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     }
     // Whether docs/control-center/ is the bundle Control Center serves today. Said, never a hold.
     summary.protocol_copy = bundleLine(verifyBundle(), ccBundle);
-    summary.icp = { state:served.state, reason:served.reason, revision:served.icp?.revision ?? null };
+    const rev = served.icp?.revision;
+    summary.icp = { state:served.state, reason:served.reason, revision:/^sha256:[0-9a-f]{64}$/.test(rev) ? rev : null };
     const local = localFlag(activation);
     const by = heldBy({ local:{ state:local }, activation:ccActivation, directive });
     if (!directive && !by.includes('control_center')) by.push('control_center');
@@ -119,9 +126,10 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     summary.instruction = instructionSummary(instructionRead, state.served ? instructionAcks(state.instruction, { by, at:state.at }) : []);
     // 1.22.0: Legibility's AI answers are AEO-Engine's (Ruling, Krish, 2026-11-12): its standing, and its buyer questions to AEO
     // once, never while held.
-    summary.ai_answers = typeof client.answers === 'function' ? await answersStep({ client, directive, held:by.length > 0 }) : [];
+    summary.ai_answers = typeof client.answers === 'function'
+      ? await answersStep({ client, directive, held:by.length > 0, features:ccFeatures, mayContinue }) : [];
     // 1.35.0 (I-25): the Librarian's scan over the folders and file titles Control Center serves (library). Counts only.
-    summary.library = librarianScan(directive?.library);
+    summary.library = librarianScan(ccFeatures?.library === true && directive?.features?.library !== false ? directive?.library : null);
     phase = 'capture';
     let snapshot = loadSnapshot ? loadSnapshot() : null;
     let observedAt = attempt.started_at;

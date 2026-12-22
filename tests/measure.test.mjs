@@ -340,3 +340,26 @@ test('weekly builders count trusted reads in the ISO week to date, excluding int
   assert.equal(value(partial, 'weekly_builders'), null);
   assert.match(partial.metrics.weekly_builders.reason, /reads/);
 });
+
+test('a blank calibration blocks trust and unrecognised benchmark labels stay in a closed aggregate bucket', () => {
+  const result = measure(snapshot({ accounts:[account('a')],
+    reads:[read('r','a','2026-10-17T10:00:00Z',{ method:'synthetic-hidden-label',calibration_version:' ' })],
+    benchmark:{consented:true, selection_method:'Synthetic'} }),AT,policy);
+  assert.equal(value(result,'weekly_builders'),0);
+  const [stratum] = result.benchmark.calibration_strata;
+  assert.deepEqual(stratum.method_distribution,{other:1});
+  assert.deepEqual(stratum.failure_distribution,{other:1});
+  assert.doesNotMatch(JSON.stringify(result.benchmark),/synthetic-hidden-label/);
+});
+
+test('the referral warning needs 100 qualified accounts and fewer than ten distinct referrals under complete coverage', () => {
+  for (const [n,refs,complete,warn] of [[99,9,true,false],[100,9,true,true],[100,10,true,false],[100,9,false,false]]) {
+    const s = snapshot({ accounts:Array.from({length:n},(_,i) => account('a-' + i)),
+      events:Array.from({length:refs + 1},(_,i) => ({ id:'e-' + i,account_id:'a-' + (i % refs),
+        occurred_at:'2026-10-15T10:00:00Z',type:'referral_enrolled' })) });
+    s.coverage.events = complete;
+    const result = measure(s,AT,policy);
+    assert.equal(value(result,'referral_enrolments'),complete ? refs : null);
+    assert.equal(result.tripwires.some(t => t.code === 'referral_enrolments'),warn);
+  }
+});

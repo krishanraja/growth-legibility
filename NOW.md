@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. Phase 1B accepts optional attribution and counts linked keys separately from builder accounts. The generated app examples passed the offline contract checks. A trusted live read from the builder's own input remains unverified. (2026-12-22)
 - Held. Local and receiver permission must be explicit before contact reads or proposals. A late hold stops delivery before a new reservation. The offline checks add no live builder reading. (2026-12-22)
 - A green pull request labelled `keep` no longer merges itself here. Until today `auto-merge.yml` never read labels, so one Krish had labelled to wait would have merged as soon as its checks passed. The label counts in any letter case, and it is read again just before the merge. Nothing about the engine or its hold changed. (2026-12-22)
 - The source review is done against current code, so the 24 December lock no longer stops a run; the lock is now 21 January 2027. Each run says when Control Center serves a different protocol from the copy here. The divergence command takes 1 to 8 sparks, as Control Center does. The engine is still held and its number has not moved. (2026-12-22)
@@ -49,7 +50,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): Verify that a builder using two integrations still counts once and that a missing owner link stays unknown.
+- Next (2026-12-22): Prove the two-agent return comparison and the cost and missing-data stops on the synthetic cohort before proposing a test.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");

@@ -260,7 +260,14 @@
         "meter": "r-gate",
         "account": "acct-A",
         "request_cost_usd": 0.0012,
-        "intended_product": true
+        "intended_product": true,
+        "client_result": {
+          "interface": "api",
+          "valid_envelope": true,
+          "product_object": true,
+          "confidence": 0.7,
+          "calibration_version": "fixture-v1"
+        }
       },
       {
         "id": "a2",
@@ -272,7 +279,16 @@
         "meter": "r-mcp",
         "account": "acct-A",
         "request_cost_usd": 0.0002,
-        "intended_product": true
+        "intended_product": true,
+        "client_result": {
+          "interface": "mcp",
+          "valid_envelope": true,
+          "product_object": true,
+          "confidence": 0.84,
+          "calibration_version": "fixture-v1",
+          "is_error": false,
+          "structured": true
+        }
       },
       {
         "id": "a3",
@@ -298,7 +314,14 @@
         "retry_of": "a3",
         "account": "acct-A",
         "request_cost_usd": 0.0026,
-        "intended_product": true
+        "intended_product": true,
+        "client_result": {
+          "interface": "api",
+          "valid_envelope": true,
+          "product_object": true,
+          "confidence": 0.91,
+          "calibration_version": "fixture-v1"
+        }
       },
       {
         "id": "a5",
@@ -333,7 +356,16 @@
         "meter": "r-return",
         "account": "acct-A",
         "request_cost_usd": 0.0003,
-        "intended_product": true
+        "intended_product": true,
+        "client_result": {
+          "interface": "mcp",
+          "valid_envelope": true,
+          "product_object": true,
+          "confidence": 0.76,
+          "calibration_version": "fixture-v1",
+          "is_error": false,
+          "structured": true
+        }
       }
     ],
     "input_classes": {

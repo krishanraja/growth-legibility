@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { canonical, sha256, utcInstant, validateSnapshot } from '../src/guards/wire.mjs';
 import { isoWeek, measure } from '../src/stages/measure.mjs';
 import { compare, designPower, dollars, trustFloorBreached } from './return-comparison.mjs';
+import { clientConfirmsTrust } from './client-result.mjs';
 
 const json = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 export const fixture = () => json('../fixtures/trusted-return.json');
@@ -194,6 +195,11 @@ function experiment(owner, joined, closed, through) {
       continue;
     }
     const eligible = journey.filter(r => r.api && r.input === 'own');
+    // Losing a client result is a gap in evidence. Skipping it could select a later first success.
+    if (eligible.some(r => r.trusted && !clientConfirmsTrust(r.read,r))) {
+      problems.add('unverified_client_result');
+      continue;
+    }
     perArm[a.arm].push(...eligible);
     for (const r of journey) costHistory.push({ at:r.at, arm:a.arm, cost:r.request_cost_usd, trusted:r.trusted && r.input === 'own' });
     // Find the actual first success before applying attribution. Later successes cannot replace it.
@@ -260,7 +266,8 @@ export function observe(previous, data, at) {
     return { previous, current:previous, reason:'replay' };
   }
   const { reason } = current.experiment;
-  if (['evidence_incomplete','cost_unknown','inconsistent_counts'].includes(reason)) return { previous,current,reason };
+  // A safety stop is reported first and can mask other gaps, including a provisional week's cost.
+  if (['safety_stop','evidence_incomplete','cost_unknown','inconsistent_counts'].includes(reason)) return { previous,current,reason };
   const required = ['sandbox_meter_rows','mapped_builders','first_trusted_builders','trusted_keys','reviewed_deployments',
     'issued_keys_including_sandbox','cost_usd','payment_events'];
   if ([current.W0,current.W1].some(week => week && required.some(field => week[field] === null))) {

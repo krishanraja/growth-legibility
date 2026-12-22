@@ -23,7 +23,13 @@ The command takes no arguments. It reads the [invented case](../fixtures/trusted
 | Retention | Measurement Specialist | Prove a fresh logical operation by the same builder in the following week. Keep the existing mature cohort separately. |
 | Commercial outcome | Billing owner | Reconcile distinct settled Base mainnet agent payments and net human signup receipts separately. Attribute only with a source link. |
 
-The [generated-example checks](VERIFICATION.md#offline-contract-checks) cover command shape, the trust gate and export compatibility with synthetic bodies. They cannot prove routing, a real match, a first authenticated success, actual cost, or a return. Before calling documentation a channel, the product metering owner must establish the full chain on an existing permitted trace. Keep identifiers, input values and journey records at source. Report only reconciled aggregates. A trace establishes feasibility. Estimating incremental lift requires a comparison.
+### What reached the developer
+
+The [generated-example checks](VERIFICATION.md#offline-contract-checks) exercise both interfaces with invented replies. The product metering owner still needs an existing permitted trace from exposure through a later key to the intended item and its server record. Keep inputs, replies, identifiers and the join at source. Report only reconciled aggregates. A trace establishes feasibility. Estimating incremental lift requires a comparison.
+
+1. **Confirm the result.** For each apparently trusted own-input read, match the original response to the same attempt. Require HTTP 200, a valid response with a product object, the same interface, confidence of at least 0.70 matching the meter and the same nonblank calibration version. Also check that the product is the one the builder meant. For MCP require structured content and an explicit `isError: false`. A tool can fail inside HTTP 200.
+2. **Preserve the account measure.** The invented `client_result` sits on the owner's attempt only. Never derive it from the stored read or add it to the export. A missing or conflicting result leaves the weekly meter totals visible and the experiment inconclusive. Keep the assignment. The [check](../scripts/client-result.mjs) applies to both weeks, so a later success cannot replace an unproved first one.
+3. **Reconcile cost independently.** Use the owner's actual cost for every attempt. A missing amount can appear as zero on a meter. Leave `request_cost_usd` unknown without independent evidence, including after a timeout. An explicit zero is valid. Missing or mismatched cost stops the comparison.
 
 ## Read the fixture
 
@@ -48,7 +54,7 @@ Key rotation changes the key total. Two deployments can share one key. The produ
 
 **Three clocks.** On Monday 21 December at 00:00 the new ISO week has zero trusted accounts so far. The trailing seven days still contain one trusted row. The mature cohort allows a different-session API or MCP read strictly over 24 hours through seven days after first trust. The below-gate read at 49 hours qualifies for that cohort. Only the fresh trusted MCP operation on day nine qualifies here for the next-week outcome. The tests remove each in turn.
 
-**Recovery.** A stale window over 24 hours old, missing receipt, partial collection, ambiguous execution or mismatched totals leaves the current observation unknown. Keep the previous verified digest and its timestamp. Reconcile the source before advancing. Exact replay is idempotent. Reject changed evidence at the same clock or an older receipt. The tests simulate outage, recovery, replay and another clean observation. The one fictional retry follows a proven rejection. Never replay an uncertain or possibly charged request. For report reservations and stop rules follow [Operations](OPERATIONS.md#recovery-without-a-duplicate).
+**Recovery.** A stale window over 24 hours old, missing receipt, partial collection, ambiguous execution or mismatched totals leaves the current observation unknown. A safety stop can hide missing client proof or cost. Keep the previous verified digest and its timestamp through the stop. Correct an unverified window at its original time. Once verified, accept an identical replay and reject changed evidence at that time or any older receipt. The tests simulate outage, recovery, replay and another clean observation. The one fictional retry follows a proven rejection. Never replay an uncertain or possibly charged request. For report reservations and stop rules follow [Operations](OPERATIONS.md#recovery-without-a-duplicate).
 
 ## One candidate after explicit release
 

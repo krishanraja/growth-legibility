@@ -34,17 +34,20 @@ For the cross-repository check, point the following command at an existing local
 npm run verify:examples -- ../product
 ```
 
-The script verifies six module digests reviewed at app revision `a82e8581afacbf1b6333e6ae6d8421f821959cdd` before loading their source from memory. It refuses a changed module. Review the upstream diff and repeat the acceptance cases before updating any pin. The command fetches nothing, executes no generated curl and needs no credential. It uses invented inputs, a placeholder and synthetic meter responses.
+The script verifies seven module digests reviewed at app revision `a82e8581afacbf1b6333e6ae6d8421f821959cdd` before loading their source from memory. It refuses a changed module. Review the upstream diff and repeat the acceptance cases before updating any pin. The command fetches nothing, executes no generated curl and needs no credential. It uses invented inputs, a placeholder and synthetic meter responses.
 
 | Proof | Required outcome |
 |---|---|
 | Demo and own-input curl | The generated POST uses `/api/v1/read_product` and the right JSON body. The standard demo is excluded from own-input evidence. |
-| Generated MCP configuration | The server uses `/api/mcp` with the expected authorization header shape. Configuration alone proves no read. |
-| Six meter responses through both export shapes | A calibrated product at 0.70 passes. A score of 0.69, a missing product, missing or blank calibration, and malformed JSON each yield no trusted account. |
+| Generated MCP configuration | The server uses `/api/mcp` with the expected authorization header shape. The advertised `read_product` tool accepts the input fields in the examples. |
+| Twelve scenarios × two interfaces × two export shapes | A calibrated product at 0.70 passes. A score of 0.69, a missing product, missing or whitespace-only calibration and malformed JSON each yield no trusted account. |
+| [Client result](TRUSTED-RETURN.md#what-reached-the-developer) | A product string, invalid cache flag or HTTP 201 can pass the meter. Reject each for attribution. The app's MCP formatter returns tool errors. A valid reply with no source cost still needs a cost check. |
 | Optional attribution | A complete response yields separate account and key counts. Private markers never reach summaries. Unknown or conflicting links are covered by `tests/attribution.test.mjs`. |
 | Recovery | Compare two identical demos. The private and protocol digests repeat. A changed scorecard revision preserves earlier files and the live delivery identity. `tests/guards-cli.test.mjs` protects a conflicting receipt. |
 
-The reference page at that app revision shows `POST /v1/read_product`. Verify the base path explicitly before relying on it. The billing stamp can pass a product without calibration. No live result has been verified. A documented channel needs a confirmed exposure, a successful response for the builder's own supported input, a calibrated server read and a verified owner link. A sample, a click, a configuration or a billable flag alone earns no acquisition credit.
+Expect 48 synthetic checks. Twelve have a counted account without client proof. Four have a valid response without source cost. These counts describe deliberately constructed cases. Neither is an estimate of live frequency.
+
+The reference page at that revision abbreviates the path to `POST /v1/read_product`. The generated commands and the MCP discovery document agree on `https://legibility.io/api/v1` as the REST base. This checks the strings offline. Live routing, a genuine own-input match, the verified owner link and acquisition credit remain unproved. The billing stamp can pass a product without calibration.
 
 ### Trusted return
 

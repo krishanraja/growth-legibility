@@ -67,7 +67,7 @@ test("either switch holds: the local flag, Control Center's activation state, or
   assert.deepEqual(heldBy({ local:ACTIVE, activation:'held' }), ['control_center']);
   assert.deepEqual(heldBy({ local:ACTIVE, activation:null, directive:{ ...DIRECTIVE, next_action:{ ...DIRECTIVE.next_action, instruction:HELD_RULE } } }), ['control_center']);
   assert.deepEqual(heldBy({ local:HELD, activation:'held' }), ['krish_local', 'control_center']);
-  assert.deepEqual(heldBy(), ['krish_local'], 'no flag given is held');
+  assert.deepEqual(heldBy(), ['krish_local', 'control_center'], 'neither state is confirmed');
 });
 
 test('a held report keeps what was measured, drops every proposal and names what readiness needs', () => {
@@ -202,4 +202,181 @@ test('from the review-by date the runner reports the review hold: held, inside t
   assert.equal(active.stored.holds.filter(h => h.reason === 'source_review_due_soon').length, 1);
   const locked = await run(t, await standIn(t), { activation:ACTIVE, ...at('2027-01-22T12:00:00Z') });
   assert.equal(locked.stored.holds.filter(h => h.reason === 'source_review_due').length, 1, 'the lock already holds: not added twice');
+});
+
+test('only two explicit active states permit proposals, including after a stale outbox is reopened', async t => {
+  const live = syntheticEnvelope();
+  for (const activation of [null, undefined, 'unknown', 'paused', 'inactive', 'ACTIVE', {}, ['active']]) {
+    assert.deepEqual(heldBy({ local:ACTIVE, activation }), ['control_center']);
+    const env = await standIn(t, { capabilities:c => ({ ...c, activation:{ state:activation } }) });
+    const db = outboxWith(t, live);
+    await assert.rejects(deliver(db, live.run_id, { ...env, activation:ACTIVE }), { code:'engine_held_proposals_refused' });
+    assert.equal(db.get(live.run_id).attempts, 0);
+    assert.equal(env.posts(), 0);
+    assert.ok(!env.log.some(l => l.route.startsWith('/reports')));
+  }
+  const env = await standIn(t);
+  await assert.rejects(deliver(outboxWith(t, live), live.run_id, { client:controlCenter(env) }), { code:'engine_held_proposals_refused' });
+  assert.equal(env.log.length, 0);
+});
+
+test('unconfirmed receiver state keeps measurement local and stops contact reads, proposals and delivery', async t => {
+  for (const activation of [null, 'paused', 'inactive', 'do-not-log-this-state']) {
+    const env = await standIn(t, { priorOutreach:{}, capabilities:c => ({ ...c, activation:{ state:activation } }) });
+    const { summary, stored, privateReport } = await run(t, env, { activation:ACTIVE });
+    assert.equal(summary.activation.state, 'held');
+    assert.ok(!JSON.stringify(summary).includes('do-not-log-this-state'));
+    assert.equal(summary.report.proposals, 0);
+    assert.deepEqual(summary.report.holds, [HOLD_REASON]);
+    assert.equal(summary.status, 'failed');
+    assert.equal(summary.journal, 'closed');
+    assert.equal(summary.phase, 'report');
+    assert.ok(privateReport.scorecard);
+    assert.equal(stored, undefined);
+    assert.deepEqual(env.priorOutreachReads, []);
+    assert.equal(env.posts(), 0);
+  }
+});
+
+test('a hold arriving during readback wins before a reservation, locally or at Control Center', async t => {
+  for (const who of ['local','control_center']) {
+    const live = syntheticEnvelope(), db = outboxWith(t, live);
+    let active = true;
+    const client = {
+      local:true, capabilities:async () => ({ activation:!active && who === 'control_center' ? 'held' : 'active' }),
+      readReport:async () => { active = false; return null; }, directive:async () => ({ directive:DIRECTIVE }),
+      postReport:async () => assert.fail('no write'),
+    };
+    const activation = () => !active && who === 'local' ? HELD : ACTIVE;
+    await assert.rejects(deliver(db, live.run_id, { client, activation }), { code:'engine_held_proposals_refused' });
+    assert.equal(active, false);
+    assert.equal(db.get(live.run_id).attempts, 0);
+  }
+});
+
+test('a lost activation read stops this cycle even if the next read recovers', async t => {
+  let reads = 0;
+  const env = await standIn(t, { priorOutreach:{}, capabilities:c => ++reads === 1 ? { ...c, activation:null } : c });
+  const initial = await run(t, env, { activation:ACTIVE });
+  assertHeld(initial.stored);
+  assert.equal(initial.summary.status, 'succeeded');
+  assert.equal(env.priorOutreachReads.length, 0);
+  assert.ok(initial.stored.holds[0].detail.includes('activation_unconfirmed'));
+  const later = await run(t, env, { activation:ACTIVE, invocation:'later0hold' });
+  assert.equal(later.summary.activation.state, 'active');
+  assert.equal(later.summary.status, 'succeeded');
+});
+
+test('a hold during the contact check sticks after capabilities recover', async t => {
+  let calls = 0;
+  const env = await standIn(t, { priorOutreach:{}, capabilities:cap => ++calls === 2 ? ccHeld(cap) : cap });
+  const res = await run(t, env, { activation:ACTIVE });
+  assertHeld(res.stored);
+  assert.equal(res.summary.prior_outreach.reason, 'engine_held');
+  assert.equal(env.priorOutreachReads.length, 0);
+  assert.deepEqual(res.summary.activation.by, ['control_center']);
+});
+
+test('a held or unavailable current directive stops a previously prepared row without a reservation', async t => {
+  for (const how of [{ directive:{ ...DIRECTIVE, next_action:{ ...DIRECTIVE.next_action, instruction:HELD_RULE } } }, { directiveStatus:503 }]) {
+    const live = syntheticEnvelope(), db = outboxWith(t, live), env = await standIn(t, how);
+    await assert.rejects(deliver(db, live.run_id, env), /engine_held_proposals_refused|directive_unavailable/);
+    assert.equal(db.get(live.run_id).attempts, 0);
+    assert.equal(env.posts(), 0);
+  }
+});
+
+test('an omitted local switch cannot prepare proposals even on an active receiver', async t => {
+  const env = await standIn(t, { priorOutreach:{} });
+  const res = await run(t, env);
+  assertHeld(res.stored);
+  assert.equal(env.priorOutreachReads.length, 0);
+});
+
+test('the actual receiver client projects only the bundle version and digest', async t => {
+  const local = json('../docs/control-center/bundle.json');
+  const capWith = protocol_bundle => ({ capabilities:cap => ({ ...cap, protocol_bundle }) });
+  const ok = await standIn(t, capWith({ ...local, extra:'discard' }));
+  assert.deepEqual((await controlCenter(ok).capabilities()).protocol_bundle, { version:local.version, bundle_sha256:local.bundle_sha256 });
+  const { summary } = await run(t, ok, { activation:HELD });
+  assert.match(summary.protocol_copy, /^Protocol copy: current/);
+  for (const bundle of [{ ...local, version:'discard' }, { ...local, bundle_sha256:['a'.repeat(64)] }]) {
+    const env = await standIn(t, capWith(bundle));
+    assert.equal((await controlCenter(env).capabilities()).protocol_bundle, undefined);
+  }
+});
+
+test('a failed local reader and a late stop are visible without posting or charging the outbox', async t => {
+  assert.deepEqual(heldBy({ local:() => { throw Error('unreadable'); }, activation:'active' }), ['krish_local']);
+  const env = await standIn(t);
+  const client = controlCenter(env);
+  let released = true;
+  const { summary, stored } = await run(t, env, {
+    activation:() => released ? ACTIVE : HELD,
+    client:{ ...client, readReport:async id => { released = false; return client.readReport(id); } },
+  });
+  assert.equal(summary.status, 'failed');
+  assert.ok(summary.report.proposals > 0, 'prepared before the hold');
+  assert.equal(summary.report.delivery, 'stopped_before_post');
+  assert.equal(summary.report.readback, undefined);
+  assert.equal(summary.journal, 'closed');
+  assert.equal(stored, undefined);
+  assert.equal(env.posts(), 0);
+});
+
+test('an unknown receiver during reconciliation stops even the measurement-only envelope', async t => {
+  const report = heldReport(syntheticEnvelope(), { by:['krish_local'], policy:policy() });
+  const db = outboxWith(t, report);
+  let calls = 0;
+  const env = await standIn(t, { capabilities:cap => ++calls === 1 ? ccHeld(cap) : { ...cap, activation:{} } });
+  await assert.rejects(deliver(db, report.run_id, { ...env, activation:HELD }), { code:'receiver_activation_unconfirmed' });
+  assert.equal(db.get(report.run_id).attempts, 0);
+  assert.equal(env.posts(), 0);
+  const recovered = await standIn(t, { capabilities:ccHeld });
+  await deliver(db, report.run_id, { ...recovered, activation:HELD });
+  assertHeld(recovered.reports.get(report.run_id));
+  assert.equal(db.get(report.run_id).attempts, 1);
+});
+
+test('a failed preflight read is distinguishable from a lost POST response', async t => {
+  for (const code of ['directive_invalid', 'receiver_transport_uncertain']) {
+    const env = await standIn(t);
+    const client = controlCenter(env);
+    let calls = 0;
+    const res = await run(t, env, {
+      activation:ACTIVE,
+      client:{ ...client, directive:async () => {
+        if (++calls === 1) return client.directive();
+        throw Object.assign(Error('unreadable'), { code });
+      } },
+    });
+    assert.equal(res.summary.report.delivery, 'stopped_before_post');
+    assert.equal(res.summary.status, 'failed');
+    assert.equal(res.summary.error_code, code);
+    assert.equal(env.posts(), 0);
+  }
+  const dropped = await standIn(t, { dropAfterPersist:true });
+  const res = await run(t, dropped, { activation:ACTIVE });
+  assert.equal(res.summary.status, 'unknown');
+  assert.equal(res.summary.report.delivery, undefined);
+  assert.equal(dropped.posts(), 1);
+});
+
+test('a broken SQLite error write cannot turn a lost POST response into an unsent report', async t => {
+  const env = await standIn(t, { dropAfterPersist:true });
+  const db = new Outbox(join(tempDir(t), 'post.sqlite'));
+  t.after(() => db.close());
+  db.error = () => { throw Error('private journal failure'); };
+  const { summary } = await run(t, env, { activation:ACTIVE, outbox:db });
+  assert.equal(summary.status, 'unknown');
+  assert.equal(summary.error_code, 'receiver_transport_uncertain');
+  assert.equal(summary.report.delivery, 'reconcile_outbox');
+  assert.doesNotMatch(JSON.stringify(summary), /private journal failure/);
+  assert.equal(db.get(summary.run_id).status, 'uncertain');
+  assert.ok(db.get(summary.run_id).lease_until > 0);
+  const receipt = await deliver(db, summary.run_id, env);
+  assert.equal(receipt.replayed, true);
+  assert.equal(db.get(summary.run_id).status, 'delivered');
+  assert.equal(db.get(summary.run_id).attempts, 1);
+  assert.equal(env.posts(), 1);
 });

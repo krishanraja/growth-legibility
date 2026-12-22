@@ -41,7 +41,7 @@ function outbox(t) {
 const client = env => controlCenter({ token:env.token, base:env.base, testMode:true });
 async function run(t, env, snapshot = fixture(), at = '2026-10-19T05:10:00Z') {
   const db = outbox(t);
-  const result = await operate({ client:client(env), outbox:db, policy:policy(), corpusSha:'a'.repeat(64), at, invocation:'local0press',
+  const result = await operate({ activation:{state:'active'}, client:client(env), outbox:db, policy:policy(), corpusSha:'a'.repeat(64), at, invocation:'local0press',
     revision:'f'.repeat(40), clock:() => at, loadSnapshot:() => structuredClone(snapshot) });
   return { ...result, stored:env.reports.get(result.summary.run_id), db };
 }
@@ -124,7 +124,7 @@ test('without the Draft press served at 1.12.0, the engine sends 1.0.0 exactly a
   const db = outbox(t);
   const envelope = v2Envelope();
   db.put(envelope);
-  await assert.rejects(deliver(db, envelope.run_id, { client:client(gone) }), { code:'receiver_contract_mismatch' });
+  await assert.rejects(deliver(db, envelope.run_id, { activation:{state:'active'}, client:client(gone) }), { code:'receiver_contract_mismatch' });
   assert.equal(gone.posts(), 0);
 });
 
@@ -229,4 +229,19 @@ test('source_revision is the git blob SHA of the template as GitHub serves it, o
   // And its record checks: a record that moved since the words were written holds, so the next run writes them again.
   assert.deepEqual(ccPress(send, { record:{ ...CONTACT.prior_mindmake, state:'open' }, shas:shas() }), { hold:'mindmake_thread_open' });
   assert.deepEqual(ccPress(send, { record:{ ...CONTACT.prior_mindmake, state:'sent', by:'krish', state_at:'2026-10-01T00:00:00Z', last_touch_at:'2026-10-01T00:00:00Z' }, shas:shas() }), { hold:'prior_outreach_changed' });
+});
+
+test('a hold at the Draft press removes the private invitation as well as the public proposal', async t => {
+  let checks = 0;
+  const env = await standIn(t, {
+    priorOutreach:{ [ID]:CONTACT.prior_mindmake }, draftPress:true,
+    capabilities:cap => ++checks === 3 ? { ...cap, activation:{ state:'held' } } : cap,
+  });
+  const { summary, stored, privateReport } = await run(t, env);
+  assert.equal(summary.activation.state, 'held');
+  assert.equal(summary.draft_press.actions, 0);
+  assert.equal(stored.proposals.length, 0);
+  assert.match(stored.holds[0].detail, /mindmake_history_unknown/);
+  assert.equal(privateReport.actions.filter(a => emailAction(a).ok).length, 0);
+  assert.ok(!JSON.stringify(privateReport).includes(JSON.stringify(CONTACT.prior_mindmake)));
 });

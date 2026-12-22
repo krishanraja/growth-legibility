@@ -76,7 +76,7 @@ const WINDOW = { start:'2026-10-12T05:10:00.000Z', end:'2026-10-19T05:10:00.000Z
 
 async function runOperate(t, env, appExport, extra = {}) {
   const db = outbox(t);
-  const result = await operate({ client:controlCenter(env), outbox:db, policy:policy(), corpusSha:'a'.repeat(64), at:AT,
+  const result = await operate({ activation:{state:'active'}, client:controlCenter(env), outbox:db, policy:policy(), corpusSha:'a'.repeat(64), at:AT,
     invocation:'local0export', synthetic:true, revision:'f'.repeat(40), clock:() => '2026-10-19T05:11:00Z', appExport, ...extra });
   return { ...result, outbox:db };
 }

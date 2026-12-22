@@ -30,7 +30,7 @@ function outbox(t) {
   return db;
 }
 async function run(t, env, extra = {}) {
-  const result = await operate({ client:controlCenter({ token:env.token, base:env.base, testMode:true }), outbox:outbox(t), policy:policy(), corpusSha:'a'.repeat(64), at:AT,
+  const result = await operate({ activation:{state:'active'}, client:controlCenter({ token:env.token, base:env.base, testMode:true }), outbox:outbox(t), policy:policy(), corpusSha:'a'.repeat(64), at:AT,
     invocation:'local0credits', synthetic:true, revision:'f'.repeat(40), clock:() => '2026-10-19T05:11:00Z', ...extra });
   return { ...result, stored:env.reports.get(result.summary.run_id) };
 }
@@ -98,7 +98,7 @@ test('a report carrying credits_spent says 1.16.0, and the wire and the stand-in
   assert.deepEqual(withSpend.credits_spent, spent);
   const ob = outbox(t);
   ob.put(withSpend);
-  const receipt = await deliver(ob, withSpend.run_id, { client:controlCenter({ token:env.token, base:env.base, testMode:true }) });
+  const receipt = await deliver(ob, withSpend.run_id, { activation:{state:'active'}, client:controlCenter({ token:env.token, base:env.base, testMode:true }) });
   assert.equal(receipt.payload_sha256, withSpend.payload_sha256, 'the stand-in, as Control Center, stored it');
 
   const none = engineReport(report, { runId:'synthetic-credits-2', credits:{ read:{ credits, state:'ok', reason:null }, held:false, spent:[] } });

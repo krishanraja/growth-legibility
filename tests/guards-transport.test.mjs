@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { Outbox } from '../src/outbox.mjs';
 import { controlCenter, deliver } from '../src/transport.mjs';
 import { buildReport, engineReport, protocolRunId } from '../src/orchestrator.mjs';
-import { standIn, PREFIX, TOKEN } from './standin.mjs';
+import { standIn, DIRECTIVE, PREFIX, TOKEN } from './standin.mjs';
 
 const json = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const CAP = 20 * 1024 * 1024;
@@ -56,7 +56,7 @@ async function scripted(t, respond) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
-  return { base:`http://127.0.0.1:${server.address().port}`, token:TOKEN, testMode:true, log };
+  return { activation:{ state:'active' }, base:`http://127.0.0.1:${server.address().port}`, token:TOKEN, testMode:true, log };
 }
 const steps = log => log.map(x => `${x.method} ${x.route.replace(/^\/(attempts|reports)\/.+$/, '/$1/:id')}`);
 const client = env => controlCenter({ token:env.token, base:env.base, testMode:true });
@@ -162,6 +162,7 @@ test('a green answer that is not JSON fails closed as receiver_non_json', async 
 test('a report acknowledgement that is not JSON is named and leaves the report undelivered', async t => {
   const env = await scripted(t, ({ method, route }) => {
     if (route === '/capabilities') return { status:200, body:CAPABILITIES };
+    if (route === '/directive') return { status:200, body:{ ok:true, chosen_by:'rule', directive:DIRECTIVE } };
     if (method === 'GET') return { status:404, body:{ error:'not_found' } };
     return { status:200, type:'text/plain', body:'accepted' };
   });
@@ -198,6 +199,7 @@ test('report refusals 400, 403, 413 and 429 are named failures that never mark t
   let status = 0;
   const env = await scripted(t, ({ method, route }) => {
     if (route === '/capabilities') return { status:200, body:CAPABILITIES };
+    if (route === '/directive') return { status:200, body:{ ok:true, chosen_by:'rule', directive:DIRECTIVE } };
     if (method === 'GET') return { status:404, body:{ error:'not_found' } };
     return { status, body:{ error:'refused' } };
   });
@@ -209,7 +211,7 @@ test('report refusals 400, 403, 413 and 429 are named failures that never mark t
     const error = await deliver(db, r.run_id, env).catch(e => e);
     assert.equal(error.message, 'delivery_unverified_reconcile_before_retry', code);
     assert.equal(error.code, name, code);
-    assert.deepEqual(steps(env.log.slice(before)), ['GET /capabilities', 'GET /reports/:id', 'POST /reports'], code);
+    assert.deepEqual(steps(env.log.slice(before)), ['GET /capabilities', 'GET /reports/:id', 'GET /directive', 'GET /capabilities', 'POST /reports'], code);
     const row = db.get(r.run_id);
     assert.notEqual(row.status, 'delivered', code);
     assert.equal(row.status, 'uncertain', code);

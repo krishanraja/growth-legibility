@@ -19,6 +19,7 @@
  * The namespace growth-legibility[:lane] labels a reading; it is never sent. Control Center's humour call
  * takes exactly system, user, tool and max_output_tokens (a strict schema) and names the caller from the bearer.
  */
+import { heldBy, modelAllowed, readActivation } from './hold.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -35,9 +36,6 @@ export const SURFACES = Object.freeze({
 });
 const AUDIENCE = 'Commercial leaders and builders at companies whose agents or products buy and compare product data';
 export const EXIT = Object.freeze({ pass: 0, flagged: 1, unavailable: 2 });
-/** Activation states in which Control Center holds this engine: no model call is made. */
-export const HELD = Object.freeze(['held', 'paused']);
-
 export const NAMESPACE = 'growth-legibility';
 export const LANE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 /** The namespace that labels a reading: growth-legibility, or growth-legibility:<lane>. Pure. */
@@ -54,8 +52,8 @@ export function analysisSchema() {
 
 /** Whether Control Center serves the humour route this run. Pure. */
 export const humourServed = capabilities => capabilities?.features?.humour === true;
-/** Whether Control Center holds this engine this run. Pure. */
-export const engineHeld = capabilities => HELD.includes(capabilities?.activation);
+/** A reading uses a model. Require explicit activation from both owners. */
+export const engineHeld = (capabilities, local = readActivation) => heldBy({ local, activation:capabilities?.activation }).length > 0;
 
 /** The material for these lines, as humour-engine's analysis request names its fields. Pure. */
 export function material(lines, surface = 'line') {
@@ -88,14 +86,16 @@ export function findings(payload) {
 }
 
 /** One guard read: pass, flagged or unavailable, with counts and codes only, never the words. */
-export async function guard(lines, { cc, surface = 'line', capabilities, lane } = {}) {
+export async function guard(lines, { cc, surface = 'line', capabilities, lane, local } = {}) {
   const kept = lines.map(l => String(l ?? '').trim()).filter(Boolean);
   const out = { namespace: namespaceOf(lane), surface, lines: kept.length, words_sha: sha256(kept.join('\n')).slice(0, 16) };
   if (lane !== undefined && !LANE.test(lane)) return { ...out, namespace: NAMESPACE, status: 'unavailable', reason: 'the lane is not lower-case letters, digits and hyphens' };
   if (!kept.length) return { ...out, status: 'unavailable', reason: 'no words to read' };
   if (sha256(PLAIN_SYSTEM) !== PLAIN_SHA256) return { ...out, status: 'unavailable', reason: 'the prompt is not the published one' };
   if (!humourServed(capabilities)) return { ...out, status: 'unavailable', reason: 'Control Center does not say features.humour' };
-  if (engineHeld(capabilities)) return { ...out, status: 'unavailable', reason: 'Control Center holds this engine, and a reading asks a model' };
+  if (engineHeld(capabilities, local) || !await modelAllowed(cc, 'humour', local)) {
+    return { ...out, status:'unavailable', reason:'a model reading needs both switches active and a current directive that permits it' };
+  }
   let answer;
   try { answer = await cc.humour(humourCall(kept, surface)); }
   catch (e) {

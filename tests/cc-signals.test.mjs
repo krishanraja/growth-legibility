@@ -42,7 +42,7 @@ function outbox(t) {
   return db;
 }
 async function run(t, env, extra = {}) {
-  const result = await operate({ client:controlCenter({ token:env.token, base:env.base, testMode:true }), outbox:outbox(t), policy:policy(), corpusSha:'a'.repeat(64), at:AT,
+  const result = await operate({ activation:{state:'active'}, client:controlCenter({ token:env.token, base:env.base, testMode:true }), outbox:outbox(t), policy:policy(), corpusSha:'a'.repeat(64), at:AT,
     invocation:'local0signals', synthetic:true, revision:'f'.repeat(40), clock:() => '2026-10-19T05:11:00Z', ...extra });
   return { ...result, stored:env.reports.get(result.summary.run_id) };
 }

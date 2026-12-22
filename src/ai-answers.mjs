@@ -27,6 +27,21 @@ export function answersLine(s) {
   return s.tracked ? 'AI answers: tracked, not asked yet.' : 'AI answers: not tracked yet.';
 }
 
+/**
+ * What the 1.26.0 detail (features.ai_answers_detail) brings that this engine does not act on yet, counted and never
+ * quoted: this repository's Actions logs are public. AEO-Engine proposes no kit of its own once venture engines carry
+ * them, so a kit that waits here is said out loud on every run, never dropped in silence. Pure.
+ */
+export function detailLines(directive) {
+  if (directive?.features?.ai_answers_detail !== true) return [];
+  const s = readAiAnswers(directive);
+  const count = v => (Array.isArray(v) ? v.length : 0);
+  const lines = [];
+  if (count(s?.kits)) lines.push(`AEO-Engine has ${plural(count(s.kits), 'win kit')} for Legibility. This engine does not carry kits to Krish yet.`);
+  if (count(s?.cited_pages)) lines.push(`AEO-Engine names ${plural(count(s.cited_pages), 'cited page')} worth reaching out to. This engine does not draft from them yet.`);
+  return lines;
+}
+
 /** The questions and hosts on file, each question 8 to 300 characters, at most 25. */
 export function configured(path = new URL('../config/ai-answer-questions.json', import.meta.url)) {
   let data;
@@ -40,7 +55,7 @@ export function configured(path = new URL('../config/ai-answer-questions.json', 
 export async function answersStep({ client, directive, held, file = configured() }) {
   if (!servesAiAnswers(directive)) return [];
   const s = readAiAnswers(directive);
-  const lines = [answersLine(s)];
+  const lines = [answersLine(s), ...detailLines(directive)];
   if (held || s?.request) return lines;
   if (!file.questions.length) return [...lines, 'No buyer question is on file to ask AEO-Engine about yet.'];
   try {

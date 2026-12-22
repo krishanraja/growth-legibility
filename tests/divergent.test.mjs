@@ -83,3 +83,8 @@ test('the body carries the puffery kill list and nothing else banned', async () 
   assert.ok(b.bannedWords.includes('revolutionary'));
   assert.deepEqual(b.cliches, ['a launch post']);
 });
+
+test('--count takes 1 to 8, the most Control Center takes, and is refused here before anything is sent', () => {
+  for (const n of ['1', '8']) assert.equal(parseArgs(['diverge', '--problem', 'p', '--count', n]).o.count, n);
+  for (const n of ['0', '9', '10', '99', '1.5', 'x']) assert.throws(() => parseArgs(['diverge', '--problem', 'p', '--count', n]), /whole number from 1 to 8/, n);
+});

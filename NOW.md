@@ -30,9 +30,9 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
-- **The app agrees with the zero.** Legibility's own daily count found 0 outside production keys with a trusted read this week (`krishanraja/legibility` NOW.md, 2026-12-21). It counts keys, not builders, so it does not replace the reading above.
-- **The source review is overdue.** A session owed it a week before the lock and it was missed. From 24 December 00:00 UTC every run holds with `source_review_due` and prepares nothing, released or not ([SOURCE-REGISTER.md](docs/SOURCE-REGISTER.md)).
-- **The protocol copy is behind.** `docs/control-center/` is 1.38.0; Control Center's `main` is at 1.60.0 (read 2026-12-21). It is the release session's first step.
+- **The app agrees with the zero.** Legibility's own daily count found 0 outside production keys with a trusted read this week (`krishanraja/legibility` NOW.md, 2026-12-21). It counts keys, not builders, so it does not replace the reading above. From its next scheduled run it also publishes the weekly builders count, on the `production-counts` line of its NOW.md.
+- **The source review is done (2026-12-22).** The app and Control Center were read at their current heads and no changed claim alters a run. A session owes the next one by 14 January 2027; the lock is 21 January ([SOURCE-REGISTER.md](docs/SOURCE-REGISTER.md)).
+- **The protocol copy is Control Center's 1.60.0 (2026-12-22).** Each run now says whether Control Center serves a different one.
 - **Built, tested, waiting for the release:** measuring from the app's export, invitations for the Draft press, the reader check, the humour and divergence checks, the insight and revenue desk adapters, and Krish's instruction ([RELEASE.md](docs/RELEASE.md)).
 - **Not built:** a candidate source (Phase 2). Without it a released run still prepares no invitation unless a `--snapshot` file supplies the people.
 - **The registry listing missed its 5 November date.** The MCP Registry returned nothing for "legibility" on 2026-12-21.
@@ -60,8 +60,7 @@ Lifecycle: building. The detail is in `README.md`.
   - add the spend-capped `ANTHROPIC_API_KEY` as an Actions secret when Phase 2 needs it, with the cap set at the provider;
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
-- **A session's move, never Krish's:** do the overdue source review before the lock on 24 December 00:00 UTC. Read the four app files and two Control Center rows at their current heads, then change `docs/SOURCE-REGISTER.md`, `config/policy.json` and the manifest in one pull request (GET-GOING, Phase 1E, has the steps). Proof: `npm run check` stops warning.
-- **A session's move:** copy Control Center's current protocol bundle over 1.38.0, with its hash test green, before the release ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine").
+- **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
 - North Star check (2026-12-21): recalibration proposed. The ladder asked for 203 builders this week while the engine has been held since 29 October, and 300 by 28 December cannot be reached from 0 in seven days.
 
 ## Read next

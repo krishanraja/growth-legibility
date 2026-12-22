@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "engine_id": "growth-legibility",
   "product_slug": "legibility",
-  "run_id": "gl_57d193e2d23cdd5890e1b1bab3fa1daae30856e548fd3bc9cccc75d14398d09f",
+  "run_id": "gl_df0140cbc46be5309d8c3be96b5fc71865339485bac8143dcef3bdda572d235f",
   "mode": "synthetic",
   "observed_at": "2026-10-18T12:00:00Z",
   "source": {
@@ -446,5 +446,5 @@
       "visibility": "private"
     }
   ],
-  "payload_sha256": "b7ec8507ca1993c406420deb3f1e1440964ce88dbd6f8a43f25757feb3382cb3"
+  "payload_sha256": "a0d9dd793808fcabe8b5dcfe3d975edf9a39b8726c9796233d07cb1c39e2f403"
 }

@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- A green pull request labelled `keep` no longer merges itself here. Until today `auto-merge.yml` never read labels, so one Krish had labelled to wait would have merged as soon as its checks passed. The label counts in any letter case, and it is read again just before the merge. Nothing about the engine or its hold changed. (2026-12-22)
 - The source review is done against current code, so the 24 December lock no longer stops a run; the lock is now 21 January 2027. Each run says when Control Center serves a different protocol from the copy here. The divergence command takes 1 to 8 sparks, as Control Center does. The engine is still held and its number has not moved. (2026-12-22)
 - **The app agrees with the zero.** Legibility's own daily count found 0 outside production keys with a trusted read this week (`krishanraja/legibility` NOW.md, 2026-12-21). It counts keys, not builders, so it does not replace the reading above. From its next scheduled run it also publishes the weekly builders count, on the `production-counts` line of its NOW.md.
 - **The source review is done (2026-12-22).** The app and Control Center were read at their current heads and no changed claim alters a run. A session owes the next one by 14 January 2027; the lock is 21 January ([SOURCE-REGISTER.md](docs/SOURCE-REGISTER.md)).

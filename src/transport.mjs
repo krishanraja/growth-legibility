@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { atLeast, CREDITS_VERSION, DRAFT_PRESS_VERSION, ENGINE_STATE_VERSION, isContactId, PROTOCOL, receiverTakes, SERVED, VERSION, validateAttempt, validateDecision, validateDirective, validateEngineReport } from './guards/wire.mjs';
 import { activationState, directiveHolds, HOLD_REASON, localFlag } from './lib/hold.mjs';
 
@@ -11,6 +12,7 @@ import { activationState, directiveHolds, HOLD_REASON, localFlag } from './lib/h
 export const APPROVED_ORIGIN = 'https://controlcenter.krishraja.com';
 const PREFIX = `/api/growth/engines/${PROTOCOL.slug}`;
 const TIMEOUT_MS = 20000;
+const MAX_RESPONSE_BYTES = 20 * 1024 * 1024;
 // A full diverge runs up to four minutes at Control Center; the client waits five.
 const DIVERGENT_TIMEOUT_MS = 300000;
 // One humour-engine reading runs one model call at Control Center; the client waits two and a half minutes.
@@ -25,9 +27,23 @@ export class ControlCenterError extends Error {
 const fault = (code) => new ControlCenterError(code);
 
 async function jsonResponse(response) {
-  const text = await response.text();
-  if (text.length > 20*1024*1024) throw fault('receiver_response_too_large');
-  try { return JSON.parse(text); } catch { throw fault('receiver_non_json'); }
+  if (Number(response.headers.get('content-length')) > MAX_RESPONSE_BYTES) {
+    await discard(response);
+    throw fault('receiver_response_too_large');
+  }
+  // A length header can be absent or describe a compressed response. Count the bytes actually delivered.
+  const chunks = [];
+  let bytes = 0;
+  try {
+    for await (const chunk of response.body ?? []) {
+      bytes += chunk.byteLength;
+      if (bytes > MAX_RESPONSE_BYTES) break; // Leaving the stream iterator cancels the unread body.
+      chunks.push(chunk);
+    }
+  } catch { throw fault('receiver_transport_uncertain'); }
+  if (bytes > MAX_RESPONSE_BYTES) throw fault('receiver_response_too_large');
+  try { return JSON.parse(new TextDecoder('utf-8',{ fatal:true }).decode(Buffer.concat(chunks,bytes))); }
+  catch { throw fault('receiver_non_json'); }
 }
 async function discard(response) { try { await response.body?.cancel(); } catch { /* nothing to release */ } }
 
@@ -105,30 +121,43 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
   async function readAttempt(attemptId) {
     const res = await request(`/attempts/${encodeURIComponent(attemptId)}`);
     if (res.status === 404) { await discard(res); return null; }
+    if (res.status === 429) { await discard(res); throw fault('receiver_rate_limited'); }
     if (!res.ok) { await discard(res); throw fault('attempt_readback_unavailable'); }
     const body = await jsonResponse(res);
-    return body?.ok === true && body.attempt && typeof body.attempt === 'object' ? body.attempt : null;
+    // The protocol reserves 404 for absence. A malformed 200 cannot authorise another write.
+    if (body?.ok !== true || body.attempt?.attempt_id !== attemptId) throw fault('attempt_readback_invalid');
+    try { return validateAttempt(body.attempt); } catch { throw fault('attempt_readback_invalid'); }
   }
 
   // Journal one attempt record. A write is never repeated blindly: an unclear answer is read back first, then written at most once more.
   async function postAttempt(attempt) {
     validateAttempt(attempt);
     const body = JSON.stringify(attempt);
-    const confirmed = (stored) => stored?.attempt_id === attempt.attempt_id && stored.status === attempt.status;
+    // Compare the complete wire record, including the exact times. JSON field order is immaterial.
+    const expected = JSON.parse(body);
+    const confirmed = stored => isDeepStrictEqual(stored,expected);
     const write = async () => {
       let res;
       try { res = await request('/attempts', { method:'POST', body }); }
       catch (e) { if (e.code === 'receiver_unauthorized') throw e; return { status:0 }; }
-      if (!res.ok) { await discard(res); return { status:res.status }; }
+      if (!res.ok) {
+        await discard(res);
+        if (res.status === 429) throw fault('receiver_rate_limited');
+        if (res.status >= 400 && res.status < 500 && ![408,409].includes(res.status)) throw fault('attempt_rejected');
+        return { status:res.status };
+      }
       const reply = await jsonResponse(res).catch(() => null);
       return { status:res.status, ok:reply?.ok === true && confirmed(reply.attempt), replayed:reply?.replayed === true };
     };
     const first = await write();
     if (first.ok) return { replayed:first.replayed };
-    if (first.status === 400) throw fault('attempt_rejected');
-    const stored = await readAttempt(attempt.attempt_id);
+    const stored = await readAttempt(expected.attempt_id);
     if (confirmed(stored)) return { replayed:true };
-    if (first.status === 409 || (stored && stored.status !== 'started')) throw fault('attempt_conflict');
+    // Only the same attempt's earlier start can be completed. A terminal record is immutable.
+    const { finished_at, ...fields } = expected;
+    const ownStart = finished_at !== undefined && isDeepStrictEqual(stored,
+      { ...fields, status:'started', phase:'start', error_code:null });
+    if (first.status === 409 || (stored && !ownStart)) throw fault('attempt_conflict');
     const second = await write();
     if (second.ok) return { replayed:second.replayed };
     throw fault(second.status === 409 ? 'attempt_conflict' : 'attempt_unconfirmed');

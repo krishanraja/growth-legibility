@@ -49,17 +49,19 @@ node src/cli.mjs deliver --run-id CONTROL_CENTER_RUN_ID --out runtime/live
 
 When released, Control Center normally wakes this repository at about 05:10 UTC with a `cc-growth-directive` dispatch, and an instruction from Krish can wake it again the same day. [`.github/workflows/operate.yml`](.github/workflows/operate.yml) then runs `node src/cli.mjs operate`, which does one run in the protocol's order. While Control Center holds the engine it sends no wake at all: since 29 October the only run is one held run started by hand on 14 November (NOW.md).
 
-1. Journals the attempt as `started`, before it reads any source.
+1. Confirms the full `started` record, including its timestamp, before the first source read.
 2. Pulls today's directive: the next action, the objectives, Krish's recent decisions and, from protocol 1.13.0, Legibility's buyer; from 1.16.0 the prepaid credits placed on it; from 1.20.0 Krish's instruction (`krish_instruction`) and whether the engine's state is served (`features`).
 3. Reads Control Center's capabilities: whether it serves the buyer, the Mindmake record, the Draft press, the research desk, the credits and the engine's state, and whether Control Center holds the engine.
 4. Reads the app's export (or takes a `--snapshot` file), measures it and prepares inside the walls. Only when both switches explicitly say active and the directive permits it can the runner read prior contact records or propose work. When the directive carries Krish's instruction, the report puts it first and acks it by id, never quoting his words: `received`, then `blocked`, because this runner works by rule, with no model, and cannot carry out free-text words (a session on this repository can, inside the walls). When the state is served, the report also says the engine's priorities, Krish's quoted aims and its next steps, read from this repository's own files.
 5. Reconciles the run ID and digest with the receiver. If absent, it rechecks permission and posts the report envelope with `Idempotency-Key` set to its `run_id`, then reads it back and compares the stored `payload_sha256`.
 6. Reads Krish's decisions of the last seven days and counts which approvals match an exact payload digest from this run.
-7. Closes the attempt as `succeeded`, `failed` with a lower_snake code, or `unknown` when a response was lost.
+7. Confirms the terminal record separately. If `journal` is `unclosed`, the command exits nonzero even when the report matched. Keep the receipt and follow [attempt recovery](docs/OPERATIONS.md#attempt-recovery).
 
 Every request, the environment it reads and what today's live report says are in [OPERATIONS.md](docs/OPERATIONS.md): "The Control Center loop", "Environment" and "What a dispatch measures today". A confirmed hold allows a measurement-only report. An unknown receiver state stops delivery. See [the recovery steps](docs/OPERATIONS.md#recovery-without-a-duplicate). Synthetic fixtures are refused on the live route.
 
-The client speaks HTTPS to two pinned origins only (Control Center and the app's export), follows no redirects, waits at most 20 seconds per request and reads back before any second write. Credentials are read at run time and never printed or written; without `CONTROL_CENTER_ENGINE_TOKEN` the job says so and exits non-zero. There is no email sender, publisher or purchase executor in this repository. An approval only means Krish said yes to exactly that payload: for an invitation, Control Center's Draft press then places his approved words as a draft in his own Gmail, and he sends it himself.
+The daily loop uses two pinned HTTPS origins (Control Center and the app's export), refuses redirects and limits each response to 20 MiB and each request to 20 seconds. It checks the stored record before a second write. Credentials stay in memory. Without `CONTROL_CENTER_ENGINE_TOKEN` the job stops before reaching the receiver. There is no email sender, publisher or purchase executor in this repository. An approval only means Krish said yes to exactly that payload: for an invitation, Control Center's Draft press then places his approved words as a draft in his own Gmail, and he sends it himself.
+
+See the [December changes and rollback procedure](docs/RELEASE.md#december-2026-preparation) for a safe recovery on a held engine.
 
 ## What is executable
 

@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- The offline documentation check now requires a matching client result before counting a trusted return. Both holds remain in force. (2026-12-22)
 - Held. A run now checks the entire attempt record and keeps a verified report receipt if the final journal entry fails. Offline recovery and coverage checks add no live builder result. (2026-12-22)
 - Private output and public summaries are guarded. Local and CI tests require at least 85 percent line, branch and function coverage in every engine module. Both holds remain and no live result follows from these tests. (2026-12-22)
 - The synthetic two-week check now separates builder accounts, people, keys, deployments, meters, retries, payments and trusted returns. The proposed comparison is inconclusive. Both holds remain. (2026-12-22)
@@ -53,7 +54,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): Verify source identity, own-input matches, meter coverage and actual costs with the product owner before assigning channel credit.
+- Next (2026-12-22): Reconcile an existing permitted own-input result and its cost with the original client reply and server meter before crediting documentation.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");

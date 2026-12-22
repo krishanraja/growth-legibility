@@ -97,9 +97,9 @@ So the buyer alone does not let an export-fed run prepare invitations: that also
 
 Held, a run proposes nothing, so these wait for the release; each is checked before it, never left to the first live run (fleet audit, 14 November 2026).
 
-- **The protocol copy is current.** [control-center/ENGINE-PROTOCOL.md](control-center/ENGINE-PROTOCOL.md) and the two schemas beside it are re-copied from Control Center's `docs/app/growth/ENGINE-PROTOCOL.md` on its `main`, with the commit recorded in the copy's first line, as every refresh has been. The copy is bundle 1.38.0, taken 14 November; Control Center's `main` was at 1.60.0 on 21 December. A session without Control Center's repository cannot re-copy it, so it is the release session's first step.
-- **`ai_answers_detail` (protocol 1.26.0) is read.** `src/ai-answers.mjs` reads only the directive's `ai_answers.standing`. Before release, read what 1.26.0 adds in `ai_answers_detail` and either read it there, with tests, or say in this file why the standing alone is enough.
-- **The source review is done again.** It is overdue: it was due by 17 December and was missed. From 24 December 2026 00:00 UTC every run holds with `source_review_due` until a session does it ([SOURCE-REGISTER.md](SOURCE-REGISTER.md); GET-GOING, Phase 1E).
+- **The protocol copy is current.** `docs/control-center/` is Control Center's bundle, copied whole from `docs/app/growth/protocol-bundle/` on its `main` and never edited: 1.60.0, taken 22 December from `c74cdc4`. Each run's `protocol_copy` line says whether Control Center serves a different one. When it does, copy the directory again.
+- **AEO's win kits reach Krish.** Since 1.26.0 AEO-Engine leaves its win kits to each venture's own engine, and proposes none of its own. Control Center serves none while the engine is held. `src/ai-answers.mjs` counts the kits and cited pages waiting and says so on every run, but does not yet turn a kit into a proposal. Build that before the release, or a kit will wait here unseen by him.
+- **The source review is done again.** Done 22 December 2026. The next is due by 14 January 2027, a week before the lock on 21 January ([SOURCE-REGISTER.md](SOURCE-REGISTER.md); GET-GOING, Phase 1E).
 - **The scheduled tasks are re-enabled, never created again** ([CREDITS-SESSION.md](CREDITS-SESSION.md)).
 
 ### Reading the run summary
@@ -116,6 +116,8 @@ Held, a run proposes nothing, so these wait for the release; each is checked bef
 | `export` | `state`: `read`, `held`, `absent`; `reason` | The app export. Absent when no `--snapshot` was given and neither export variable is set |
 | `prior_outreach` | `state`: `read`, `partial`, `unavailable`, `unlinked`, `not_needed`; counts | The Mindmake records read (contracts/README.md) |
 | `activation` | `state`: `held`, `active`; `by`: `krish_local`, `control_center`; `local`; `control_center` | Who holds the engine this run (`src/lib/hold.mjs`). Held, the report carries only the `engine_held` hold and no proposal |
+| `protocol_copy` | one line: `current`, `differs` or `unknown`, with the versions | Whether `docs/control-center/` is the protocol bundle Control Center serves (`src/lib/protocol-bundle.mjs`). Said, never a hold |
+| `ai_answers` | lines | Legibility's AI answers from AEO-Engine, and how many win kits and cited pages wait here. Counts only |
 | `credits` | `state`: `ok`, `not_served`, `unread`, `refused`, `unavailable`; `reason`; `pools`; `spent` | This engine's share of the prepaid credits from the directive (`readCredits`, protocol 1.16.0). The runner spends none, so `spent` is always 0 (docs/CREDITS-SESSION.md) |
 | `draft_press` | `state`: `served`, `not_served`, `unavailable`, `not_needed`; `actions` | Whether invitations went as version 2 email actions (contracts/README.md) |
 | `instruction` | `state`: `present`, `none`, `unread`, `refused`, `not_served`; `id`; `words_sha256`; `acks` | Krish's instruction from the directive (protocol 1.20.0), by id and SHA-256 digest only: his words are never printed, because this repository's Actions logs are public. `acks` lists the states this run reported (`received`, `blocked`) |

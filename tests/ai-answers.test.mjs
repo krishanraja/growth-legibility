@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answersLine, answersStep, configured, readAiAnswers } from '../src/ai-answers.mjs';
+import { answersLine, answersStep, configured, detailLines, readAiAnswers } from '../src/ai-answers.mjs';
 
 // Protocol 1.22.0 (Ruling, Krish, 2026-11-12): AEO-Engine is the one AI-answers specialist every venture's engine calls.
 // Every question and host here is invented.
@@ -34,4 +34,16 @@ test('it asks AEO once with no request on file, and never while held, with a req
   assert.match(none.at(-1), /No buyer question is on file/);
   const failing = { async answers() { throw new Error('down'); } };
   assert.match((await answersStep({ client: failing, directive: served(null), held: false, file })).at(-1), /^Could not ask AEO-Engine/);
+});
+
+test('the 1.26.0 detail is counted and never quoted, only when it is served, and nothing waits in silence', async () => {
+  const standing = { request: { state: 'open', questions: 2 }, kits: [{ kit_id: 'k1', title: 'Secret kit title' }], cited_pages: [{ url: 'https://one.example/a' }, { url: 'https://two.example/b' }] };
+  const directive = d => ({ features: { ai_answers: true, ai_answers_detail: d }, ai_answers: { standing } });
+  assert.deepEqual(detailLines(directive(false)), []);
+  assert.deepEqual(detailLines({ features: { ai_answers_detail: true }, ai_answers: { standing: { kits: [], cited_pages: 'x' } } }), []);
+  assert.deepEqual(detailLines({ features: { ai_answers_detail: true } }), []);
+  const lines = await answersStep({ client: {}, directive: directive(true), held: false, file });
+  assert.match(lines[1], /has 1 win kit for Legibility/);
+  assert.match(lines[2], /names 2 cited pages worth/);
+  assert.doesNotMatch(lines.join(' '), /Secret|example/);
 });

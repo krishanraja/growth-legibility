@@ -1,5 +1,6 @@
 import { scan as librarianScan } from './lib/librarian.mjs';
 import { answersStep } from './ai-answers.mjs';
+import { bundleLine, verifyBundle } from './lib/protocol-bundle.mjs';
 import { deliver } from './transport.mjs';
 import { buildReport, engineReport, heldEngineReport, protocolRunId, seal } from './orchestrator.mjs';
 import { captureExport, exportHold } from './lib/export-client.mjs';
@@ -75,11 +76,12 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     phase = 'icp';
     let served = { icp:null, state:'not_served', reason:'icp_not_served' };
     let creditsRead = { credits:null, state:'not_served', reason:'credits_not_served' };
-    let ccActivation = null, ccFeatures = null;
+    let ccActivation = null, ccFeatures = null, ccBundle = null;
     try {
       const cap = await client.capabilities();
       ccActivation = cap.activation ?? null;
       ccFeatures = cap.features ?? null;
+      ccBundle = cap.protocol_bundle ?? null;
       served = readIcp(directive, cap.features, attempt.started_at);
       // 1.16.0: this engine's share of the prepaid credits. The runner spends none of it (docs/CREDITS-SESSION.md).
       creditsRead = readCredits(directive, cap.features);
@@ -90,6 +92,8 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       creditsRead = { credits:null, state:'unavailable', reason:errorCode(e) };
       summary.research = { state:'unavailable', kinds:[], per_day:{} };
     }
+    // Whether docs/control-center/ is the bundle Control Center serves today. Said, never a hold.
+    summary.protocol_copy = bundleLine(verifyBundle(), ccBundle);
     summary.icp = { state:served.state, reason:served.reason, revision:served.icp?.revision ?? null };
     const by = heldBy({ local:activation, activation:ccActivation, directive });
     summary.activation = { state:by.length ? 'held' : 'active', by, local:activation?.state === 'active' ? 'active' : 'held', control_center:ccActivation };

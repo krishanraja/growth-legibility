@@ -96,6 +96,8 @@ With neither export variable set, the run is unchanged and its summary names `at
 
 ### Checking a future export
 
+Rehearse with `npm run verify:cohort`. The [two-week fixture](TRUSTED-RETURN.md#read-the-fixture) uses fictional evidence held separately from the export. Keep it offline. It documents how to preserve a prior receipt on outage and the [stops and review](TRUSTED-RETURN.md#stops-and-review) for any future comparison.
+
 Check the requested and returned window, then both meter totals against unique rows. Wrong interval, conflicting success evidence, malformed touches or a key linked to different canonical accounts stop that capture with `export_contract_refused`. Mismatched meter counts make read metrics unknown. Keep the last verified observation with its original date. Never fill the gap with it, retry a different window, or request private fields by hand.
 
 Use [the table of units](../contracts/README.md#one-week-different-units) before comparing builder and key counts. Review the optional fields only in the private source system. The private channel table can still contain source labels. Record only the coverage state and counts without identifiers. No business decision follows from a synthetic pass.

@@ -1,0 +1,372 @@
+{
+  "mode": "synthetic",
+  "snapshot": {
+    "schema_version": "1.0.0",
+    "snapshot_id": "trusted-return-synthetic",
+    "mode": "synthetic",
+    "captured_at": "2026-12-21T00:00:00Z",
+    "app_revision": "fictional-export-v1",
+    "window": {
+      "start": "2026-12-06T12:00:00Z",
+      "end": "2026-12-21T00:00:00Z",
+      "complete": true
+    },
+    "coverage": {
+      "accounts": true,
+      "reads": true,
+      "events": false,
+      "settlements": true,
+      "billing": false,
+      "partners": false,
+      "spend": false,
+      "feedback": false,
+      "candidates": false,
+      "opportunities": false
+    },
+    "icp": {
+      "status": "missing"
+    },
+    "accounts": [
+      {
+        "id": "acct-A",
+        "email_verified": true,
+        "use_case": "Synthetic catalogue comparison",
+        "relevant_context": true,
+        "is_internal": false,
+        "enrolled_at": "2026-12-07T07:00:00Z",
+        "api_key_created_at": "2026-12-07T08:00:00Z",
+        "acquisition_source": "direct",
+        "production_agent": true,
+        "attribution": {
+          "enrolment": null,
+          "first_key": null
+        }
+      },
+      {
+        "id": "acct-lab",
+        "email_verified": false,
+        "use_case": "",
+        "relevant_context": false,
+        "is_internal": true,
+        "enrolled_at": "2026-12-07T06:00:00Z",
+        "api_key_created_at": "2026-12-07T06:05:00Z",
+        "acquisition_source": "internal",
+        "production_agent": false,
+        "attribution": {
+          "enrolment": null,
+          "first_key": null
+        }
+      }
+    ],
+    "reads": [
+      {
+        "id": "r-gate",
+        "account_id": "acct-A",
+        "occurred_at": "2026-12-07T09:00:00Z",
+        "interface": "api",
+        "product_present": true,
+        "confidence": 0.7,
+        "calibration_version": "fixture-v1",
+        "cost_usd": 0.0012,
+        "method": "jsonld",
+        "failure_reason": null,
+        "session_id": "s-one-07",
+        "key_id": "key_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "r-mcp",
+        "account_id": "acct-A",
+        "occurred_at": "2026-12-07T09:01:00Z",
+        "interface": "mcp",
+        "product_present": true,
+        "confidence": 0.84,
+        "calibration_version": "fixture-v1",
+        "cost_usd": 0.0002,
+        "method": "barcode",
+        "failure_reason": null,
+        "session_id": "s-two-07",
+        "key_id": "key_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+        "id": "r-retry",
+        "account_id": "acct-A",
+        "occurred_at": "2026-12-07T11:00:30Z",
+        "interface": "api",
+        "product_present": true,
+        "confidence": 0.91,
+        "calibration_version": "fixture-v1",
+        "cost_usd": 0.0026,
+        "method": "shopify",
+        "failure_reason": null,
+        "session_id": "s-one-07",
+        "key_id": "key_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "r-lab",
+        "account_id": "acct-lab",
+        "occurred_at": "2026-12-08T10:00:00Z",
+        "interface": "api",
+        "product_present": true,
+        "confidence": 0.99,
+        "calibration_version": "fixture-v1",
+        "cost_usd": 0.0005,
+        "method": "barcode",
+        "failure_reason": null,
+        "session_id": "s-lab-08",
+        "key_id": "key_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "id": "r-low",
+        "account_id": "acct-A",
+        "occurred_at": "2026-12-09T10:00:00Z",
+        "interface": "api",
+        "product_present": true,
+        "confidence": 0.69,
+        "calibration_version": "fixture-v1",
+        "cost_usd": 0.0008,
+        "method": "opengraph",
+        "failure_reason": "below_gate",
+        "session_id": "s-one-09",
+        "key_id": "key_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "r-return",
+        "account_id": "acct-A",
+        "occurred_at": "2026-12-16T09:00:00Z",
+        "interface": "mcp",
+        "product_present": true,
+        "confidence": 0.76,
+        "calibration_version": "fixture-v1",
+        "cost_usd": 0.0003,
+        "method": "barcode",
+        "failure_reason": null,
+        "session_id": "s-two-16",
+        "key_id": "key_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "events": [],
+    "settlements": [
+      {
+        "id": "pay-test",
+        "occurred_at": "2026-12-07T15:00:00Z",
+        "network": "base-sepolia",
+        "status": "settled",
+        "payer": "agent",
+        "amount_usd": 0.01
+      },
+      {
+        "id": "pay-fail",
+        "occurred_at": "2026-12-07T16:00:00Z",
+        "network": "base-mainnet",
+        "status": "failed",
+        "payer": "agent",
+        "amount_usd": 0.04
+      }
+    ],
+    "billing": [],
+    "partners": [],
+    "spend": {
+      "paid_media_usd": 0
+    },
+    "feedback": [],
+    "benchmark": {
+      "selection_method": "Fictional edge cases only",
+      "consented": false
+    },
+    "suppressions": [],
+    "candidates": [],
+    "opportunities": []
+  },
+  "owner": {
+    "synthetic_safety_clear": true,
+    "W0": [
+      "2026-12-07T00:00:00Z",
+      "2026-12-14T00:00:00Z"
+    ],
+    "W1": [
+      "2026-12-14T00:00:00Z",
+      "2026-12-21T00:00:00Z"
+    ],
+    "coverage": {
+      "assignment": true,
+      "history_since_enrolment": true,
+      "all_attempts": true,
+      "meter_reconciled": true,
+      "key_ownership": true,
+      "builder_links": true,
+      "deployment_review": true,
+      "environment": true,
+      "cost": true,
+      "own_input_class": true,
+      "eligibility_screen": true,
+      "no_arm_crossover": true,
+      "service_reconciled": true
+    },
+    "builder_links": [
+      {
+        "account": "acct-A",
+        "builder": "builder-A",
+        "source_confirmed": true
+      }
+    ],
+    "key_refs": [
+      {
+        "ref": "one",
+        "account": "acct-A",
+        "issued": "2026-12-07T08:00:00Z",
+        "environment": "production",
+        "key_id": "key_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "ref": "two",
+        "account": "acct-A",
+        "issued": "2026-12-07T08:10:00Z",
+        "environment": "production",
+        "key_id": "key_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+        "ref": "lab",
+        "account": "acct-lab",
+        "issued": "2026-12-07T06:05:00Z",
+        "environment": "sandbox",
+        "internal_class": "demo",
+        "key_id": "key_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    ],
+    "deployments": [
+      {
+        "id": "agent-red",
+        "builder": "builder-A",
+        "reviewed": true,
+        "environment": "production",
+        "effective_from": "2026-12-07T08:15:00Z"
+      },
+      {
+        "id": "agent-blue",
+        "builder": "builder-A",
+        "reviewed": true,
+        "environment": "production",
+        "effective_from": "2026-12-07T08:15:00Z"
+      }
+    ],
+    "attempts": [
+      {
+        "id": "a1",
+        "operation": "o1",
+        "at": "2026-12-07T09:00:00Z",
+        "key_ref": "one",
+        "deployment": "agent-red",
+        "http": 200,
+        "meter": "r-gate",
+        "account": "acct-A",
+        "request_cost_usd": 0.0012,
+        "intended_product": true
+      },
+      {
+        "id": "a2",
+        "operation": "o2",
+        "at": "2026-12-07T09:01:00Z",
+        "key_ref": "two",
+        "deployment": "agent-blue",
+        "http": 200,
+        "meter": "r-mcp",
+        "account": "acct-A",
+        "request_cost_usd": 0.0002,
+        "intended_product": true
+      },
+      {
+        "id": "a3",
+        "operation": "o3",
+        "at": "2026-12-07T11:00:00Z",
+        "key_ref": "one",
+        "deployment": "agent-red",
+        "http": 503,
+        "meter": null,
+        "reason": "known_pre_worker_outage",
+        "request_cost_usd": 0,
+        "account": "acct-A",
+        "execution_excluded": true
+      },
+      {
+        "id": "a4",
+        "operation": "o3",
+        "at": "2026-12-07T11:00:30Z",
+        "key_ref": "one",
+        "deployment": "agent-red",
+        "http": 200,
+        "meter": "r-retry",
+        "retry_of": "a3",
+        "account": "acct-A",
+        "request_cost_usd": 0.0026,
+        "intended_product": true
+      },
+      {
+        "id": "a5",
+        "operation": "o4",
+        "at": "2026-12-08T10:00:00Z",
+        "key_ref": "lab",
+        "deployment": null,
+        "http": 200,
+        "meter": "r-lab",
+        "reason": "internal_sandbox",
+        "account": "acct-lab",
+        "request_cost_usd": 0.0005
+      },
+      {
+        "id": "a6",
+        "operation": "o5",
+        "at": "2026-12-09T10:00:00Z",
+        "key_ref": "one",
+        "deployment": "agent-red",
+        "http": 200,
+        "meter": "r-low",
+        "account": "acct-A",
+        "request_cost_usd": 0.0008
+      },
+      {
+        "id": "a7",
+        "operation": "o6",
+        "at": "2026-12-16T09:00:00Z",
+        "key_ref": "two",
+        "deployment": "agent-blue",
+        "http": 200,
+        "meter": "r-return",
+        "account": "acct-A",
+        "request_cost_usd": 0.0003,
+        "intended_product": true
+      }
+    ],
+    "input_classes": {
+      "o1": "own",
+      "o2": "own",
+      "o3": "own",
+      "o4": "demo",
+      "o5": "own",
+      "o6": "own"
+    },
+    "assignments": [
+      {
+        "id": "assignment-A",
+        "account": "acct-A",
+        "arm": "A",
+        "surface": "synthetic-quickstart",
+        "assigned_at": "2026-12-07T07:30:00Z",
+        "exposed_at": "2026-12-07T07:30:01Z",
+        "eligible_before_assignment": true,
+        "consented": true,
+        "prior_key": false,
+        "prior_external_read": false,
+        "prior_trusted_read": false,
+        "assisted": false,
+        "asset_revision": "fixture-A1",
+        "first_authenticated_visit": true,
+        "supported_use_case": true,
+        "pre_treatment_role": "developer",
+        "eligible_environment": "production",
+        "audience": "self_service",
+        "assignment_unit": "builder-A",
+        "prior_exposure": false
+      }
+    ]
+  }
+}

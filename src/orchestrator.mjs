@@ -3,10 +3,12 @@ import { validateReport, validateEngineReport, sha256, VERSION, DRAFT_PRESS_VERS
 import { engineStateFields, instructionActivity } from './lib/engine-state.mjs';
 import { emailAction } from './lib/draft-press.mjs';
 import { creditsActivity, siteActivity } from './lib/cc-signals.mjs';
-import { isoWeek } from './stages/measure.mjs';
+import { isoWeek, measure } from './stages/measure.mjs';
 import { capture } from './capture.mjs';
-import { measure } from './stages/measure.mjs';
 import { icpCurrent, prepare } from './stages/prepare.mjs';
+
+// Bump when the same input produces a semantically different scorecard. Preserve earlier private files.
+const SCORECARD_REVISION = 'trusted-keys-v1';
 
 export function buildReport(raw, rawPolicy, at, corpusSha) {
   const {policy,snapshot,sourceHash}=capture(raw,rawPolicy,at);
@@ -20,12 +22,21 @@ export function buildReport(raw, rawPolicy, at, corpusSha) {
   const blocked = holds.some(h => ['incomplete_window','stale_snapshot','source_review_due','paid_media_detected'].includes(h.code));
   const body = {
     schema_version: VERSION, engine_id:'growth-legibility', product_slug:'legibility',
-    run_id:`gl_${sha256({snapshot:sourceHash,policy,at,corpusSha})}`, mode:snapshot.mode, observed_at:at,
+    run_id:`gl_${sha256({snapshot:sourceHash,policy,at,corpusSha,scorecard:SCORECARD_REVISION})}`, mode:snapshot.mode, observed_at:at,
     source:{snapshot_id:snapshot.snapshot_id,snapshot_sha256:sourceHash,captured_at:snapshot.captured_at,app_revision:snapshot.app_revision,corpus_sha256:corpusSha},
     status:blocked?'held':holds.length?'degraded':'ready', scorecard,
     actions:blocked?[]:prepared.actions, holds, opportunities:prepared.opportunities,
   };
   return validateReport({...body,payload_sha256:sha256(body)});
+}
+
+// Simulations can compare scorecard revisions. Live delivery keeps the original observation key, so a
+// revision cannot bypass a prior reservation or present a second payload for the same observation.
+export function manualRunId(report, policy) {
+  const digest = report.mode === 'synthetic' ? report.run_id.slice(3) : sha256({
+    snapshot:report.source.snapshot_sha256, policy, at:report.observed_at, corpusSha:report.source.corpus_sha256,
+  });
+  return protocolRunId('run', report.observed_at, digest.slice(0,16));
 }
 
 export function publicSummary(report) {
@@ -153,7 +164,7 @@ function weeklyBuildersLine(metric, window) {
   const scope = window ? `in ISO week ${window.iso_week} to ${window.as_of}` : 'this ISO week';
   const value = metric?.value === null || metric?.value === undefined ? `unknown (${metric?.reason ?? 'not measured'})`
     : `${metric.value} builder${metric.value === 1 ? '' : 's'} with at least one trusted read`;
-  return { line:clip(`weekly_builders: ${value} ${scope}, internal accounts excluded, counted per account until the export carries key ids.`, 500), evidence_url:null };
+  return { line:clip(`weekly_builders: ${value} ${scope}, internal accounts excluded, counted per canonical account.`, 500), evidence_url:null };
 }
 
 const HELD_REASON = 'calendar_read_missing: held conversations are counted from Krish\'s calendar, read only, and that read does not exist yet; a booking never counts as held';

@@ -1,5 +1,38 @@
 # Producer verification
 
+## Offline contract checks
+
+22 December 2026. Run the repository checks from the root on Node 24. CI applies the same coverage floors to the engine under `src/`. Each of lines, branches and functions must reach 85% across those modules. Code coverage measures which paths the suite exercises. It says nothing about the number of builders.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check
+npm run check:docs
+npm test
+npm run conveyor
+npm run demo
+```
+
+For the cross-repository check, point the following command at an existing local Legibility app checkout. The example assumes it is named `product` beside this checkout.
+
+```sh
+npm run verify:examples -- ../product
+```
+
+The script verifies six module digests reviewed at app revision `a82e8581afacbf1b6333e6ae6d8421f821959cdd` before loading their source from memory. It refuses a changed module. Review the upstream diff and repeat the acceptance cases before updating any pin. The command fetches nothing, executes no generated curl and needs no credential. It uses invented inputs, a placeholder and synthetic meter responses.
+
+| Proof | Required outcome |
+|---|---|
+| Demo and own-input curl | The generated POST uses `/api/v1/read_product` and the right JSON body. The standard demo is excluded from own-input evidence. |
+| Generated MCP configuration | The server uses `/api/mcp` with the expected authorization header shape. Configuration alone proves no read. |
+| Six meter responses through both export shapes | A calibrated product at 0.70 passes. A score of 0.69, a missing product, missing or blank calibration, and malformed JSON each yield no trusted account. |
+| Optional attribution | A complete response yields separate account and key counts. Private markers never reach summaries. Unknown or conflicting links are covered by `tests/attribution.test.mjs`. |
+| Recovery | Compare two identical demos. The private and protocol digests repeat. A changed scorecard revision preserves earlier files and the live delivery identity. `tests/guards-cli.test.mjs` protects a conflicting receipt. |
+
+The reference page at that app revision shows `POST /v1/read_product`. Verify the base path explicitly before relying on it. The billing stamp can pass a product without calibration. No live result has been verified. A documented channel needs a confirmed exposure, a successful response for the builder's own supported input, a calibrated server read and a verified owner link. A sample, a click, a configuration or a billable flag alone earns no acquisition credit.
+
+## Historical producer verification
+
 18 October 2026. Verdict: **producer behavior verified locally; live integrations and growth outcomes unverified**.
 
 | Acceptance condition | Result and evidence |

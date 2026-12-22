@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "engine_id": "growth-legibility",
   "product_slug": "legibility",
-  "run_id": "legibility:2026-10-18:run:df0140cbc46be530",
+  "run_id": "legibility:2026-10-18:run:638f0c4d47de2fc4",
   "mode": "synthetic",
   "observed_at": "2026-10-18T12:00:00Z",
   "source": {
@@ -48,7 +48,7 @@
       "evidence_url": null
     },
     {
-      "line": "weekly_builders: 1 builder with at least one trusted read in ISO week 2026-W42 to 2026-10-18T12:00:00.000Z, internal accounts excluded, counted per account until the export carries key ids.",
+      "line": "weekly_builders: 1 builder with at least one trusted read in ISO week 2026-W42 to 2026-10-18T12:00:00.000Z, internal accounts excluded, counted per canonical account.",
       "evidence_url": null
     },
     {
@@ -144,5 +144,5 @@
   ],
   "events": [],
   "holds": [],
-  "payload_sha256": "bc9cecc31f7cd6260b98e2dfbde0a2c53835b4e41946b9ac94b6dd6735463676"
+  "payload_sha256": "15532374cdc202ba9c5580de27c9d57343f07ccc3f015e8a6827961f21d0fb9e"
 }

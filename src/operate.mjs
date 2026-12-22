@@ -102,11 +102,11 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     summary.activation = { state:by.length ? 'held' : 'active', by, local, control_center:ccActivation };
     const credits = { read:creditsRead, held:by.length > 0, spent:[] };
     // A later hold sticks for the entire cycle, even if the receiver recovers before delivery.
-    const mayContinue = remote => {
+    const mayContinue = (remote, current = directive) => {
       if (by.length) return false;
       ccActivation = activationState(remote);
       const local = localFlag(activation);
-      by.push(...heldBy({ local:{ state:local }, activation:ccActivation, directive }));
+      by.push(...heldBy({ local:{ state:local }, activation:ccActivation, directive:current }));
       if (!by.length) return true;
       credits.held = true;
       summary.activation = { state:'held', by, local, control_center:ccActivation };
@@ -131,8 +131,19 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       if (source.state === 'ready') {
         // F4: a loopback export is synthetic by construction, and never travels to the live origin. Refused before it is read.
         if (source.client.local && !client.local) throw Object.assign(new Error('synthetic_export_refused'), { code:'synthetic_export_refused' });
+        // Keep the base measurement while held. Opt in to private attribution only with fresh permission.
+        let attribution = false;
+        if (mayContinue(ccActivation)) {
+          try {
+            const { directive:current } = await client.directive();
+            attribution = mayContinue(current ? (await client.capabilities()).activation : null, current);
+          } catch (e) {
+            if (errorCode(e) === 'receiver_unauthorized') throw e;
+            mayContinue(null);
+          }
+        }
         try {
-          ({ snapshot, at:observedAt } = await captureExport(source.client, { at:attempt.started_at, policy, clock }));
+          ({ snapshot, at:observedAt, attribution:summary.attribution } = await captureExport(source.client, { at:attempt.started_at, policy, clock, attribution }));
           summary.export = { state:'read', reason:null };
         } catch (e) {
           const hold = exportHold({ state:'failed', code:errorCode(e), detail:e?.detail ?? null });

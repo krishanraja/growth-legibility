@@ -83,6 +83,28 @@ export function validatePolicy(p) {
   for (const k of ['gross','net','keys','activated','returning','feedback','partners']) fail(Number.isInteger(p.campaign.targets?.[k]) && p.campaign.targets[k]>0, `target_${k}`);
   return p;
 }
+// A4 opt-in. A touch may predate enrolment or be inherited from an earlier landing.
+// It is a private source hint, never an experiment assignment, receipt or permission.
+const TOUCH_FIELDS = ['invitation_id','utm_source','utm_medium','utm_campaign','referrer_host','directory','client','touched_at'];
+const DIRECTORIES = ['mcp_registry','claude_directory','smithery','glama','pulsemcp'];
+const UTM = /^[a-z0-9][a-z0-9._:-]{0,99}$/;
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const PRIVATE_VALUE = /(?:^|[^\d])\d{1,3}(?:\.\d{1,3}){3}(?:$|[^\d])|:\/\/|::|(?:[a-f0-9]{1,4}:){7}[a-f0-9]{1,4}|(?:^|[^a-z0-9])(?:lgk_|bearer\s)|@/i;
+function attributionTouch(t, before, firstKey) {
+  if (t === null) return;
+  keys(t, TOUCH_FIELDS, 'attribution_touch');
+  fail(TOUCH_FIELDS.every(k => Object.hasOwn(t, k)) && before(t.touched_at), 'attribution_touch');
+  const label = (v, pattern, max) => v === null || text(v, max) && pattern.test(v) && !PRIVATE_VALUE.test(v) && !lineCarriesContact(v);
+  fail(label(t.invitation_id, /^legibility:[A-Za-z0-9:._-]+$/, 120), 'attribution_invitation');
+  fail([t.utm_source, t.utm_medium, t.utm_campaign].every(v => label(v, UTM, 100)), 'attribution_utm');
+  const host = t.referrer_host;
+  fail(host === null || label(host, /^[a-z0-9.-]+$/, 253) && host.split('.').every(part => HOST_LABEL.test(part)), 'attribution_host');
+  fail(t.directory === null || DIRECTORIES.includes(t.directory), 'attribution_directory');
+  fail(t.client === null || firstKey && label(t.client, /^[A-Za-z0-9][A-Za-z0-9 ._:/-]{0,99}$/, 100), 'attribution_client');
+}
+
+export const hasAttribution = s => s.accounts.some(a => Object.hasOwn(a, 'attribution')) || s.reads.some(r => Object.hasOwn(r, 'key_id'));
+
 export function validateSnapshot(s, at) {
   keys(s,['schema_version','snapshot_id','mode','captured_at','app_revision','window','coverage','icp','accounts','reads','events','settlements','billing','partners','spend','feedback','benchmark','suppressions','candidates','opportunities'],'snapshot');
   fail(date(at), 'run_clock');
@@ -108,15 +130,24 @@ export function validateSnapshot(s, at) {
     }
   }
   const before = capturedBy(s.captured_at);
+  const attributed = hasAttribution(s);
+  if (attributed) fail(s.accounts.every(a => Object.hasOwn(a,'attribution')) && s.reads.every(r => Object.hasOwn(r,'key_id')), 'attribution_incomplete');
   for (const a of s.accounts) {
-    keys(a,['id','canonical_id','email_verified','use_case','relevant_context','is_internal','enrolled_at','api_key_created_at','acquisition_source','production_agent'],'account');
+    keys(a,['id','canonical_id','email_verified','use_case','relevant_context','is_internal','enrolled_at','api_key_created_at','acquisition_source','production_agent','attribution'],'account');
     fail(bool(a.email_verified) && bool(a.relevant_context) && bool(a.is_internal) && bool(a.production_agent), 'account_flags');
     fail(typeof a.use_case === 'string' && a.use_case.length <= 2000 && text(a.acquisition_source, 120), 'account_context');
     fail(before(a.enrolled_at) && (a.api_key_created_at === null || before(a.api_key_created_at)), 'account_dates');
     fail(a.canonical_id === undefined || id(a.canonical_id), 'canonical_identity');
+    if (attributed) {
+      keys(a.attribution, ['enrolment','first_key'], 'attribution');
+      attributionTouch(a.attribution.enrolment, before, false);
+      attributionTouch(a.attribution.first_key, before, true);
+      fail(a.attribution.first_key === null || a.api_key_created_at !== null, 'attribution_key_absent');
+    }
   }
   const accountIds = new Set(s.accounts.map(a => a.id));
   const byId = new Map(s.accounts.map(a => [a.id,a]));
+  const owners = new Map(), keyOwners = new Map();
   for (const a of s.accounts) {
     const seen = new Set(); let current = a;
     while (current.canonical_id && current.canonical_id !== current.id) {
@@ -124,14 +155,22 @@ export function validateSnapshot(s, at) {
       fail(!seen.has(current.id), 'cyclic_canonical_identity');
       seen.add(current.id); current=byId.get(current.canonical_id);
     }
+    owners.set(a.id, current.id);
   }
   for (const r of s.reads) {
-    keys(r,['id','account_id','occurred_at','interface','product_present','confidence','calibration_version','cost_usd','method','failure_reason','session_id'],'read');
+    keys(r,['id','account_id','occurred_at','interface','product_present','confidence','calibration_version','cost_usd','method','failure_reason','session_id','key_id'],'read');
     fail(accountIds.has(r.account_id) && before(r.occurred_at), 'read_identity_date');
+    if (attributed && r.key_id !== null) {
+      fail(typeof r.key_id === 'string' && /^key_[0-9a-f]{64}$/.test(r.key_id), 'read_key');
+      const owner = owners.get(r.account_id);
+      fail(!keyOwners.has(r.key_id) || keyOwners.get(r.key_id) === owner, 'read_key_owner');
+      keyOwners.set(r.key_id, owner);
+    }
     fail(allowed(r.interface, ['api','mcp','testbench']) && bool(r.product_present), 'read_type');
     fail(num(r.confidence) && r.confidence <= 1 && num(r.cost_usd), 'read_numbers');
     fail(typeof r.calibration_version === 'string' && text(r.method, 100) && text(r.session_id, 160), 'read_provenance');
     fail(r.failure_reason === null || text(r.failure_reason, 200), 'read_failure');
+    fail(r.failure_reason === null || !r.product_present || r.confidence < 0.7 || !r.calibration_version.trim(), 'read_conflicting_success');
   }
   for (const e of s.events) {keys(e,['id','type','account_id','occurred_at','source'],'event');fail(before(e.occurred_at) && text(e.type, 100) && text(e.source, 120) && (e.account_id === null || accountIds.has(e.account_id)), 'event');}
   for (const b of s.billing) {keys(b,['id','occurred_at','status','amount_usd','source'],'billing');fail(before(b.occurred_at) && allowed(b.status,['settled','refunded','failed']) && num(b.amount_usd) && b.source === 'human_signup', 'billing');}

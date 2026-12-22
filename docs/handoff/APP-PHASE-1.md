@@ -220,19 +220,19 @@ The values above are synthetic. Each row's keys are exactly the engine's contrac
 
 ### The A2 fields: built now, sent only when the engine asks
 
-The engine's validator does not accept attribution fields yet: it refuses them today. So build them behind a request parameter, `fields=attribution`, and send them only when the engine asks. The engine will ask once its validator accepts them (a growth-legibility pull request, Phase 1B, which names the fields in its `contracts/README.md`). Without the parameter, the export is exactly the shape above.
+The engine accepts the [complete optional field set](../../contracts/README.md#optional-attribution) as of 22 December 2026. Return it only when asked with `fields=attribution`. Without that parameter, keep the base shape above. A held run does not request private attribution.
 
 With `fields=attribution`, each account gains one closed object, and each read one key:
 
 ```json
 "attribution": {
-  "enrolment": { "invitation_id": "legibility:<opaque>", "utm_source": "outreach", "utm_medium": "email", "utm_campaign": "wave-1", "referrer_host": null, "directory": null, "client": null, "touched_at": "2026-10-28T09:58:00.000Z" },
-  "first_key": { "invitation_id": "legibility:<opaque>", "utm_source": "outreach", "utm_medium": "introduction", "utm_campaign": "wave-1", "referrer_host": null, "directory": null, "client": "curl", "touched_at": "2026-10-28T10:04:00.000Z" }
+  "enrolment": { "invitation_id": "legibility:synthetic-touch", "utm_source": "outreach", "utm_medium": "email", "utm_campaign": "wave-1", "referrer_host": null, "directory": null, "client": null, "touched_at": "2026-10-28T09:58:00.000Z" },
+  "first_key": { "invitation_id": "legibility:synthetic-touch", "utm_source": "outreach", "utm_medium": "introduction", "utm_campaign": "wave-1", "referrer_host": null, "directory": null, "client": "curl", "touched_at": "2026-10-28T10:04:00.000Z" }
 }
 ```
 
 - `enrolment` and `first_key` are each null or a closed object with exactly those eight keys; every value but `touched_at` may be null.
-- `reads[].key_id`: the opaque `key_` id of the key that made the read, so the number can be counted per key (an A8 decision).
+- `reads[].key_id` is the opaque `key_` ID followed by 64 lower-case hexadecimal characters, or null if unavailable. It supports a separate per-key measure. Growth still counts canonical accounts.
 
 ### Acceptance tests
 
@@ -364,7 +364,7 @@ The engine pins four app files at revision `f3c6b77965b0c654fe8eac3611d2d2dfe5a2
 | A5 x402 calls logged | legibility PR 50 | Live | Nothing |
 | A8 the 30-day trial | legibility PR 51 | Live. Grants are by hand only (his click on `/dashboard/waitlist`, Trials), 5,000 trusted reads by default, at most 30 days, then Free; no Stripe; `FOUNDING_AUTO_TRIAL` is off, so a Founding 200 sign-up gets no automatic trial | Grant each tester's trial when they accept |
 
-The engine side still owed: the attribution fields (`accounts[].attribution`, `reads[].key_id`) in `src/guards/wire.mjs`, after which the export client asks with `fields=attribution` (GET-GOING, Phase 1B).
+Phase 1B now accepts the optional fields and checks the export against the requested interval and received meter rows. The [local comparison](../VERIFICATION.md#offline-contract-checks) exercises the app producer with invented rows. Only a future authorised capture can establish live coverage.
 
 ### What each pull request reports
 

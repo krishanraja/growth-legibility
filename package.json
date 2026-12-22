@@ -8,7 +8,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.mjs\" --test-coverage-lines=85 --test-coverage-branches=85 --test-coverage-functions=85 tests/*.test.mjs",
     "check": "node scripts/check.mjs",
     "conveyor": "node scripts/check-stage-conveyor.mjs --root . --manifest pipeline/stage-conveyor.json",
     "demo": "node src/cli.mjs run --snapshot fixtures/snapshot.json --at 2026-10-18T12:00:00Z --out runtime/demo",
@@ -19,6 +19,7 @@
     "reader": "node scripts/reader.mjs",
     "insight": "node scripts/insight-sheet.mjs",
     "divergent": "node scripts/divergent.mjs",
-    "humour": "node scripts/humour.mjs"
+    "humour": "node scripts/humour.mjs",
+    "verify:examples": "node --disable-warning=ExperimentalWarning scripts/check-product-examples.mjs"
   }
 }

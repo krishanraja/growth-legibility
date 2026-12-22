@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { buildReport, engineReport, protocolRunId, publicSummary, loadJson } from './orchestrator.mjs';
+import { buildReport, engineReport, manualRunId, publicSummary, loadJson } from './orchestrator.mjs';
 import { validatePolicy } from './guards/wire.mjs';
 import { Outbox } from './outbox.mjs';
 import { APPROVED_ORIGIN, controlCenter, deliver } from './transport.mjs';
@@ -96,12 +96,12 @@ async function main() {
       // Held, a snapshot's own Mindmake record is dropped as operate drops it, so each person holds as unknown.
       const snapshot=activation.state==='active'?loadJson(resolve(opts.snapshot)):dropPriorMindmake(loadJson(resolve(opts.snapshot))).snapshot;
       const report=buildReport(snapshot,policy,at,corpusSha);
-      writeJson(join(output,`${report.run_id}.json`),report);
       // The protocol envelope is what the outbox holds and deliver sends; its run_id names the day, command and observation.
-      let envelope=engineReport(report,{runId:protocolRunId('run',report.observed_at,report.run_id.slice(3,19))});
+      let envelope=engineReport(report,{runId:manualRunId(report,policy)});
       // Krish's own hold (Ruling, Krish, 2026-10-29): held, the envelope the outbox keeps carries no proposal, only the one hold.
       if(activation.state!=='active') envelope=heldReport(envelope,{by:['krish_local'],policy});
       db.put(envelope);
+      writeJson(join(output,`${report.run_id}.json`),report);
       writeJson(join(output,`${envelope.run_id.replaceAll(':','_')}.envelope.json`),envelope);
       const summary=publicSummary(report);
       writeJson(join(output,'latest-summary.json'),summary);

@@ -170,8 +170,10 @@ test('a valid synthetic export is measured end to end, and weekly_builders trave
   assert.equal(summary.status, 'succeeded'); assert.equal(summary.journal, 'closed');
   assert.deepEqual(summary.export, { state:'read', reason:null });
   // The engine asked for the trailing seven days and the ISO week to date, ending at the run clock.
-  assert.deepEqual(server.log[0].query, exportWindow(AT, policy()));
-  assert.deepEqual(server.log[0].query, WINDOW);
+  assert.deepEqual(server.log[0].query, { ...exportWindow(AT, policy()), fields:'attribution' });
+  assert.deepEqual(server.log[0].query, { ...WINDOW, fields:'attribution' });
+  assert.equal(summary.attribution, 'not_returned');
+  assert.equal(privateReport.scorecard.metrics.weekly_trusted_keys.value, null);
   const stored = env.reports.get(summary.run_id);
   assert.equal(stored.mode, 'synthetic');
   assert.deepEqual(stored.objectives.map(o => o.key), ['activated', 'returning', 'net']);
@@ -250,4 +252,97 @@ test('a synthetic export never reaches the live origin', async t => {
   assert.equal(db.get(summary.run_id), undefined);
   // And an export that is not marked live is refused from the app's own origin too.
   assert.throws(() => composeSnapshot(syntheticExport(WINDOW)), e => e.code === 'export_not_live');
+});
+
+function withAttribution(body) {
+  for (const a of body.accounts) a.attribution = { enrolment:null, first_key:null };
+  for (const r of body.reads) r.key_id = 'key_' + ({ 'builder-a':'a', 'builder-b':'b', 'qa-bot':'c' })[r.account_id].repeat(64);
+  return body;
+}
+
+test('the export asks for attribution only after both switches and the current directive permit it', async t => {
+  for (const scenario of ['active', 'local', 'remote', 'directive', 'late', 'unknown']) {
+    let calls = 0;
+    const held = { ...DIRECTIVE, next_action:{ ...DIRECTIVE.next_action, instruction:'Krish has held this engine until it is ready.' } };
+    const env = await standIn(t, {
+      directive:scenario === 'directive' ? held : DIRECTIVE,
+      capabilities:cap => {
+        calls++;
+        if (scenario === 'unknown' && calls === 1) return { ...cap, activation:null };
+        if (scenario === 'remote' || scenario === 'late' && calls === 2) return { ...cap, activation:{ state:'held' } };
+        return cap;
+      },
+    });
+    const server = await exportServer(t, url => {
+      const body = syntheticExport(WINDOW);
+      return { body:url.searchParams.get('fields') === 'attribution' ? withAttribution(body) : body };
+    });
+    const { summary, privateReport } = await runOperate(t, env, { state:'ready', client:client(server.url) },
+      { activation:{ state:scenario === 'local' ? 'held' : 'active' } });
+    assert.equal(server.log.length, 1, scenario);
+    const active = scenario === 'active';
+    assert.deepEqual(server.log[0].query, active ? { ...WINDOW, fields:'attribution' } : WINDOW, scenario);
+    assert.equal(summary.attribution, active ? 'read' : 'not_requested', scenario);
+    assert.equal(privateReport.scorecard.metrics.weekly_trusted_keys.value, active ? 1 : null, scenario);
+    assert.equal(privateReport.scorecard.metrics.weekly_builders.value, 1);
+    assert.ok(!JSON.stringify([summary, env.reports.get(summary.run_id)]).includes('key_' + 'a'.repeat(64)));
+  }
+});
+
+test('the app must return the requested interval and only the requested optional field set', async () => {
+  const capture = (body, attribution) => captureExport({ local:true, fetchExport:async () => body },
+    { at:AT, policy:policy(), clock:() => CAPTURED, attribution });
+  const shifted = syntheticExport(WINDOW);
+  shifted.window.start = '2026-10-12T05:10:01Z';
+  await assert.rejects(capture(shifted), { code:'export_contract_refused', detail:'invalid_contract:export_window_mismatch' });
+  const misplaced = syntheticExport(WINDOW);
+  misplaced.reads[0].occurred_at = WINDOW.end;
+  await assert.rejects(capture(misplaced), { code:'export_contract_refused', detail:'invalid_contract:export_read_window' });
+  await assert.rejects(capture(withAttribution(syntheticExport(WINDOW))), { code:'export_contract_refused', detail:'invalid_contract:unsolicited_attribution' });
+  const partial = withAttribution(syntheticExport(WINDOW));
+  delete partial.reads[0].key_id;
+  await assert.rejects(capture(partial, true), { code:'export_contract_refused', detail:'invalid_contract:attribution_incomplete' });
+  const empty = syntheticExport(WINDOW, { accounts:[], reads:[], events:[], reconciliation:{ reads_metered:0, reads_exported:0 } });
+  assert.equal((await capture(empty, true)).attribution, 'empty');
+  const same = withAttribution(syntheticExport(WINDOW));
+  same.window.end = AT;
+  assert.equal((await capture(same, true)).attribution, 'read', 'equivalent UTC precision');
+});
+
+test('matching declared totals cannot hide a missing or duplicated meter row', async () => {
+  for (const change of [
+    rows => rows.pop(), rows => { rows[1] = structuredClone(rows[0]); }, rows => rows.push(structuredClone(rows[0])),
+  ]) {
+    const body = syntheticExport(WINDOW);
+    change(body.reads);
+    const { snapshot } = await captureExport({ local:true, fetchExport:async () => body }, { at:AT, clock:() => CAPTURED, policy:policy() });
+    assert.equal(snapshot.coverage.reads, false);
+  }
+});
+
+test('a newer directive can withdraw attribution before the export without suppressing base measurement', async t => {
+  for (const state of ['held','missing','error','unauthorized']) {
+    const env = await standIn(t);
+    const server = await serveExport(t);
+    let reads = 0;
+    const cc = controlCenter(env);
+    const result = await runOperate(t, env, { state:'ready', client:client(server.url) }, {
+      client:{ ...cc, directive:async () => {
+        if (++reads === 1) return cc.directive();
+        if (state === 'missing') return { directive:null };
+        if (state === 'held') return { directive:{ ...DIRECTIVE, next_action:{ ...DIRECTIVE.next_action, instruction:'Krish has held this engine' } } };
+        throw Object.assign(Error('private canary'), { code:state === 'unauthorized' ? 'receiver_unauthorized' : 'directive_unavailable' });
+      } },
+    });
+    assert.doesNotMatch(JSON.stringify(result.summary), /private canary/);
+    if (state === 'unauthorized') {
+      assert.equal(result.summary.error_code, 'receiver_unauthorized');
+      assert.equal(server.log.length, 0);
+      continue;
+    }
+    assert.equal(result.summary.activation.state, 'held');
+    assert.equal(result.summary.attribution, 'not_requested');
+    assert.deepEqual(server.log.map(r => r.query), [WINDOW]);
+    assert.equal(result.privateReport.scorecard.metrics.weekly_builders.value, 1);
+  }
 });

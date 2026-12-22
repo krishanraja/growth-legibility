@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-legibility
 product: Legibility growth engine
-as_of: 2026-12-21
+as_of: 2026-12-22
 head: see Git HEAD
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ Legibility's growth engine: it prepares the product tests, rich named invitation
 
 Companies whose agents or products need product data they can trust: reached, from Wave 1, through their commercial leaders, and counted when their engineers make trusted reads. It shows Mindmake growing a developer product through useful tests rather than signups.
 
-## Where it is right now (as of 2026-12-21)
+## Where it is right now (as of 2026-12-22)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":203,"current":0,"current_as_of":"2026-11-14","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% at the last reading, five weeks old)"} --> **North Star number: U5, stalled.** Builders making trusted reads every week: 0 when last read on 14 November, against 203 this week and 300 due by 28 December 2026. The engine is held, so nothing here is closing the gap.
 
@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- The source review is done against current code, so the 24 December lock no longer stops a run; the lock is now 21 January 2027. The protocol copy is 1.60.0 and each run says when Control Center serves a different one. The divergence command takes 1 to 8 sparks, as Control Center does. The engine is still held and its number has not moved. (2026-12-22)
 - **The app agrees with the zero.** Legibility's own daily count found 0 outside production keys with a trusted read this week (`krishanraja/legibility` NOW.md, 2026-12-21). It counts keys, not builders, so it does not replace the reading above. From its next scheduled run it also publishes the weekly builders count, on the `production-counts` line of its NOW.md.
 - **The source review is done (2026-12-22).** The app and Control Center were read at their current heads and no changed claim alters a run. A session owes the next one by 14 January 2027; the lock is 21 January ([SOURCE-REGISTER.md](docs/SOURCE-REGISTER.md)).
 - **The protocol copy is Control Center's 1.60.0 (2026-12-22).** Each run now says whether Control Center serves a different one.
@@ -39,13 +40,14 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What changed recently
 
+- 2026-12-22 A run now counts the AEO win kits and cited pages waiting for Legibility. AEO-Engine leaves carrying them to this engine, which does not do it yet, so that is said on every run.
 - 2026-12-21 The documents were checked against the code, Actions, Control Center's protocol and the live app. The outcome now leads README and AGENTS.md, missed dates are shown as missed, and NOW.md's older entries moved word for word to `docs/history/LOG.md`.
 - 2026-12-19 Closeout notes fold into NOW.md again: two notes with a heading line had failed every fold from 24 November to 15 December. `tests/closeout-notes.test.mjs` now refuses such a note before merge.
 - 2026-11-24 The insight desk, the revenue desk, the humour check and the divergence check were wired in, and the source register was reviewed. All of it stays local while the engine is held.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-21): Krish releases the engine, or rules a new date for the 300: set `state` to `active` in `config/activation.json` and release it on Growth > Engines in Control Center. Proof: the next Operate run in Actions reports `activation.state: active`. Until then this engine cannot move its number.
+- Next (2026-12-22): Krish releases the engine, or rules a new date for the 300: set `state` to `active` in `config/activation.json` and release it in Control Center's Engines. Proof: the next Operate run in Actions reports `activation.state: active`. Until then this engine cannot move its number.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
@@ -61,7 +63,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-21): recalibration proposed. The ladder asked for 203 builders this week while the engine has been held since 29 October, and 300 by 28 December cannot be reached from 0 in seven days.
+- North Star check (2026-12-22): recalibration proposed. The ladder asked for 203 builders this week while the engine has been held since 29 October, and 300 by 28 December cannot be reached from 0 in six days.
 
 ## Read next
 

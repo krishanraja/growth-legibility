@@ -26,9 +26,9 @@ These steps describe an authorised cycle. While held use the synthetic checks in
 
 ### Reading a product alert alongside growth
 
-Check the timestamps and the individual job steps. The product reader can publish counts and then report a waiting alert. Repeated queue totals cannot establish which alerts persisted. Keep the last dated growth receipt. Never rerun a job to fill the gap.
+Compare the timestamps of the source snapshot, publication and final check. A product job can publish aggregates and fail its last check because something is waiting. The total alone cannot identify alert types, establish persistence or date an incident. Never add repeated snapshots together or rerun a job to fill the gap.
 
-The product operations owner checks kind and UTC dates privately. A trust-floor alert uses billable calls across all traffic in a rolling window. The weekly growth measure uses distinct external accounts with a calibrated API or MCP product. Neither measure proves [what reached the developer](TRUSTED-RETURN.md#what-reached-the-developer). Reconcile the affected interval, missing meters and cost before interpreting a channel. If scope or impact is unknown, leave it unknown. Keep alert details and operational counts out of this repository.
+The product operations owner checks queue visibility, kind and UTC dates privately. Missing access or partial visibility leaves the queue unknown. A trust-floor check looks at billable calls across all traffic in a rolling window. The weekly growth measure counts distinct external accounts with a calibrated API or MCP product. Neither proves [what reached the developer](TRUSTED-RETURN.md#what-reached-the-developer). Keep the last dated growth receipt. Until the owner reconciles service health, missing meters and cost over the affected interval, leave impact and channel credit unknown. Keep alert details and operational counts out of this repository.
 
 ## Approval and suppression
 
@@ -69,6 +69,8 @@ Control Center sends a `cc-growth-directive` repository dispatch at about 05:10 
 | 9 | `GET decisions?since=` | Counts approvals whose `payload_sha256` equals a payload from this run. It never acts on them |
 | 10 | `POST attempts` | Closes the attempt: `succeeded`, `failed` with a lower_snake code, or `unknown` when a response was lost |
 
+The loop uses `/api/growth/engines/legibility/` on `CONTROL_CENTER_URL` for engine requests, including the permission checks in step 4. The app export goes to its own pinned origin. The run and attempt share `legibility:<UTC date>:operate:gh<run>.<attempt>`. A rerun creates a new ID. On a report conflict (409), reconcile the digest before any further action. A Control Center 401 stops that operation. If it occurs at step 10, preserve any matched receipt and follow [attempt recovery](#attempt-recovery). Keep all private evidence out of public Actions logs.
+
 ### What the hold permits
 
 Only Krish can release this engine. Control Center sends no wake while it holds the engine. The repository ships with `config/activation.json` held. A local hold does not withdraw older asks already in Control Center. Those wait for expiry or a decision. A Control Center hold hides them.
@@ -88,8 +90,6 @@ The hold lists the gaps that would otherwise have been separate holds, including
 2. Keep the same private outbox, run ID and digest. While held, leave actionable rows alone. If the receiver is unavailable, wait for its owner to restore a confirmed state. Never release a hold to clear an error.
 3. In an authorised runner with the original journal, use the same `deliver` command under **Cycle**. A matching remote digest closes the row without another POST. A conflict or unavailable readback stops delivery. Only confirmed absence permits another reservation, after the 120-second lease expires. The three-attempt limit survives restarts. An ephemeral runner without that outbox must reconcile with the receiver owner before any retry.
 4. Prove the switch locally with `node --test tests/hold.test.mjs tests/prior-outreach.test.mjs tests/transport.test.mjs`. These tests use synthetic data and loopback receivers. They do not wake the engine.
-
-Every request in steps 1 to 3 and 6 to 10 goes to `/api/growth/engines/legibility/` on `CONTROL_CENTER_URL`, on the engine's own bearer. The run id is `legibility:<UTC date>:operate:gh<run>.<attempt>`, so a rerun is a new run rather than a conflict. The attempt id is the same string. A 409 on the report is read back and never retried blindly; a 401 fails the attempt as `receiver_unauthorized`. The printed summary carries codes, counts and digests only, because Actions logs on this public repository are public.
 
 ### Attempt recovery
 
@@ -128,15 +128,17 @@ With neither export variable set, the run is unchanged and its summary names `at
 
 Rehearse with `npm run verify:cohort`. The [two-week fixture](TRUSTED-RETURN.md#read-the-fixture) uses fictional evidence held separately from the export. Keep it offline. It documents how to preserve a prior receipt on outage and the [stops and review](TRUSTED-RETURN.md#stops-and-review) for any future comparison.
 
-Check the requested and returned window, then both meter totals against unique rows. Wrong interval, conflicting success evidence, malformed touches or a key linked to different canonical accounts stop that capture with `export_contract_refused`. Mismatched meter counts make read metrics unknown. Keep the last verified observation with its original date. Never fill the gap with it, retry a different window, or request private fields by hand.
+Compare the requested UTC interval `[start, end)` with the response. An authorised run using the configured export makes at most one GET to the app. A 400 or 413 ends that read. Keep the interval and failure code, preserve the last verified receipt at its original date and leave this observation missing. A later authorised cycle has its own clock. Never shorten the window, retry by hand or request private fields to fill the gap.
+
+For an accepted body compare both declared meter totals with the row count and the number of distinct read IDs. Mismatches leave read metrics unknown. Equal counts cannot reveal a meter lost before storage. A shifted interval, conflicting success evidence, malformed touch or key shared across canonical accounts yields `export_contract_refused`. Check the [worked example](handoff/APP-PHASE-1.md#the-body) offline with `node --test tests/export-client.test.mjs`.
 
 Use [the table of units](../contracts/README.md#one-week-different-units) before comparing builder and key counts. Review the optional fields only in the private source system. The private channel table can still contain source labels. Record only the coverage state and counts without identifiers. No business decision follows from a synthetic pass.
 
-### What a dispatch measures today (checked 22 December 2026)
+### What a dispatch measures today (checked 23 December 2026)
 
-**Freshness.** The last live measurement covers a previous ISO week. Treat the current engine reading as unknown. Repository checks, the offline cohort and another product's scheduled reader cannot refresh it. Keep the observation time with every value.
+**Freshness.** The last live measurement covers a previous ISO week. Treat the current engine reading as unknown. Repository checks, the offline cohort and the app's own scheduled reader cannot refresh it. Keep the observation time with every value.
 
-**One held run since 29 October.** Krish held the engine in Control Center on 29 October (Ruling, Krish, 2026-10-29), and Control Center sends no dispatch while it holds it, so Actions run 40821897430, the daily dispatch at 05:10 UTC that morning, before the hold, is the last dispatched run. On 14 November the job was started by hand once (Actions run 43586077870) to prove the held path live: Control Center stored its report at 10:39 UTC, `live`, `held`, schema 1.20.0, no proposal and exactly one hold, `engine_held` (read back from `growth_engine_reports`). The [run history](https://github.com/krishanraja/growth-legibility/actions/workflows/operate.yml) shows no later run as of 22 December. The next dispatched run happens only after Krish releases the engine.
+**One held run since 29 October.** Krish held the engine in Control Center on 29 October (Ruling, Krish, 2026-10-29), and Control Center sends no dispatch while it holds it, so Actions run 40821897430, the daily dispatch at 05:10 UTC that morning, before the hold, is the last dispatched run. On 14 November the job was started by hand once (Actions run 43586077870) to prove the held path live: Control Center stored its report at 10:39 UTC, `live`, `held`, schema 1.20.0, no proposal and exactly one hold, `engine_held` (read back from `growth_engine_reports`). The [run history](https://github.com/krishanraja/growth-legibility/actions/workflows/operate.yml) shows no later run as of 23 December. The next dispatched run happens only after Krish releases the engine.
 
 The 29 October dispatch, like the two on 28 October (Actions runs 40607512910 and 40636474031), read the app's export (A4, legibility PR 47; `export.state: read`) and Legibility's buyer from Control Center's 1.13.0 directive (`icp.state: approved`; control-center PR 588). Its report is `degraded`, not `held`: `weekly_builders` was measured (0 in the ISO week of 26 October) and travels both as an activity line and as an objective, because Control Center's objectives migration `20261112150000` is applied in production and the directive lists it. It came before protocols 1.16.0 and 1.20.0 reached this engine, so its summary has no `activation`, `credits` or `instruction`, and its report no engine state. What the report still lacks, and what clears each:
 
@@ -193,7 +195,7 @@ AEO requires an explicit `features.ai_answers` capability at 1.22.0 or later. De
 | `output_must_be_private_runtime` | local storage | Stop. Verify the ignored path, ownership, access and any links with the storage owner. Preserve the original journal and prior receipt. Never redirect to a public path. |
 | `corpus_source_invalid`, `corpus_integrity_failed`, `corpus_primary_unlisted`, `corpus_duplicate_source` | reference verification | Compare the primary entry, every registered source, dates, byte counts and digests with the reviewed originals. Restore the verified bytes. Never refresh a digest to silence a mismatch. |
 | `control_center_engine_token_missing` | before any request | The Actions secret is not set. Control Center issues the token (its issue-engine-token script) and Krish stores it as `CONTROL_CENTER_ENGINE_TOKEN` |
-| `receiver_unauthorized` | any Control Center request | Control Center refused the bearer: it was rotated or revoked. Control Center reissues it and Krish updates the Actions secret. Never paste the value anywhere else |
+| `receiver_unauthorized` | any Control Center request | Control Center refused the bearer. A refusal at close leaves `journal: unclosed` even if `status` is `succeeded`. Have the owner verify the configuration privately. Never replay a matched report. |
 | `engine_held_proposals_refused` | delivery | One switch or the current directive blocked the row. Keep the outbox intact. Wait for explicit release. |
 | `receiver_activation_unconfirmed`, `directive_unavailable`, `directive_invalid` | delivery | The receiver did not confirm the state needed for this row. Check the receiver before any retry. |
 | `receiver_contract_mismatch` | `GET capabilities` | The receiver does not take the report's version, or names another engine or product. Compare its capabilities with `SERVED` and `receiverTakes` in `src/guards/wire.mjs` (FAILURES F19) |
@@ -210,15 +212,18 @@ AEO requires an explicit `features.ai_answers` capability at 1.22.0 or later. De
 | `dispatch_engine_mismatch`, `dispatch_directive_invalid` | before any request | The dispatch payload named another engine or a malformed directive id. Nothing ran |
 | `synthetic_snapshot_refused`, `synthetic_export_refused` | capture | A synthetic input was aimed at the live origin (FAILURES F4). Nothing was sent |
 
-The export never fails a run; it holds, and the attempt still `succeeded`:
+An app refusal sets `export.state` to `held` with a reason. A held engine lists that reason inside its single `engine_held` hold. A successful attempt can still lack a measurement. Check `status`, `report.readback` and `journal` separately using [attempt recovery](#attempt-recovery).
 
 | Hold | What to do |
 |---|---|
-| `export_unauthorized` | The app refused the bearer: the token `operate.yml` passes no longer matches the app's `GROWTH_EXPORT_TOKEN_SHA256`. Krish sets a dedicated `LEGIBILITY_EXPORT_TOKEN` and changes the app's hash to it in the same step (FAILURES F44) |
-| `export_timeout`, `export_unavailable`, `export_transport_failed` | The app did not answer in 20 seconds, answered with an error, or could not be reached. The next dispatch retries |
+| `export_unauthorized` | The app returned 401 or 403. The owner checks the authorised route and secret configuration privately. Never copy or rotate a credential as a retry. |
+| `export_timeout`, `export_unavailable`, `export_transport_failed` | The 20-second limit elapsed, the app returned an error or the connection failed. Preserve the gap and check service health with the owner. |
 | `export_contract_refused`, `export_shape_refused`, `export_version_unsupported`, `export_not_live` | The export broke the snapshot contract (its label is in the hold). The app's export must match contracts/README.md, "The app export" |
 | `export_clock_ahead` | The export was stamped more than five minutes ahead of the runner |
-| `export_window_too_large`, `export_window_refused` | The app refused the window the engine asked for (`exportWindow`) |
+| `export_window_too_large` | HTTP 413. The app caps each section at 100,000 rows and the response at 20 MiB. Refer the original interval to the app owner. |
+| `export_response_too_large` | The declared or streamed body exceeded 20 MiB on the client. Stop without reading a partial body as a result. |
+| `export_window_refused`, `export_window_invalid` | For HTTP 400 check UTC boundaries, the 92-day limit and requested fields. A locally invalid interval stops before the GET. |
+| `export_redirect_refused`, `export_non_json` | Check the pinned route and JSON response with the owner. Never follow a redirect or log the response body. |
 | `export_origin_not_approved`, `export_url_invalid`, `export_credential_missing` | `LEGIBILITY_EXPORT_URL` is off the pinned origin or not a plain route, or the token is empty. Nothing was called |
 | `attribution_export_incomplete` | Only one of the two export variables is set |
 
@@ -226,8 +231,8 @@ The export never fails a run; it holds, and the attempt still `succeeded`:
 
 | Producer output | Protocol envelope |
 |---|---|
-| Campaign target metrics | `objectives[]`: `activated` from first trusted reads, `returning` from seven-day returning, `net` from qualified enrolments, UTC, in the campaign window |
-| The North Star number, `weekly_builders` | Always an activity line. Also an objective, after the three, when the directive lists it as registered (F43), its window Monday 00:00 UTC of the ISO week |
+| Campaign target metrics | `activated` from first trusted reads, `returning` from `seven_day_returning` and `net` from qualified enrolments. The [mature rate](../contracts/README.md#one-week-different-units) has its own denominator. |
+| The North Star number, `weekly_builders` | The activity line requires a snapshot. A registered objective spans Monday 00:00 UTC to the observation cutoff. With no snapshot the objective stays missing and no weekly activity line appears. |
 | `conversations_held` | An objective only when the directive lists it, `missing` with `calendar_read_missing` until a calendar read exists |
 | The directive, legibility.io's readings | One activity line naming the directive; one on legibility.io's sessions when the directive carries `web_analytics`, counts only |
 | Other scorecard lines | `activity[]` in plain words, with no names or private URLs |

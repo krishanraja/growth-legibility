@@ -12,7 +12,10 @@ Built 18 October 2026 for the explicitly requested growth-legibility repository.
 | [Attribution](https://github.com/krishanraja/growth-legibility/pull/74) | Keep the account series separate from the optional key count. Ask for the additional fields only with permission. Preserve the previous private scorecard and delivery identity. |
 | [Trusted return](https://github.com/krishanraja/growth-legibility/pull/75) | Run the fictional two-week comparison locally. Missing identity or an incomplete week prevents a conclusion. |
 | [Private CLI and coverage](https://github.com/krishanraja/growth-legibility/pull/76) | Use a private destination. Read `directive.has_next_action` for presence. Use Control Center for the private reference. The test gate covers all engine modules. |
-| [Attempt confirmation](OPERATIONS.md#attempt-recovery) | Confirm each timestamp and field. Preserve a matched report if the terminal record conflicts. The CLI exits nonzero until both stages succeed. |
+| [Attempt confirmation](https://github.com/krishanraja/growth-legibility/pull/77) | Confirm each timestamp and field. Preserve a matched report if the terminal record conflicts. Follow [attempt recovery](OPERATIONS.md#attempt-recovery) if either stage fails. |
+| [Client result](https://github.com/krishanraja/growth-legibility/pull/78) | Check [what reached the developer](TRUSTED-RETURN.md#what-reached-the-developer) against the original meter. A counted account alone cannot establish a trusted return or a known cost. |
+
+**23 December.** [The six merged changes](https://github.com/krishanraja/growth-legibility/compare/f345a639831e6fab1dbdad867bcd3169c3dcf347...11c720c9f6e6fcf17fb9ac7b8f30d0a2c4eac06e) include the [Linux and Windows checks and closeout fold for PR 78](https://github.com/krishanraja/growth-legibility/actions/runs/51202354852). The [app handoff](handoff/APP-PHASE-1.md#the-body) now has executable examples with and without attribution. [Export recovery](OPERATIONS.md#checking-a-future-export) covers a refused interval. These checks add no live reading.
 
 ### Rollback
 
@@ -25,7 +28,7 @@ Built 18 October 2026 for the explicitly requested growth-legibility repository.
 
 The release is accepted only after check, all focused/integration tests, conveyor topology validation and the full synthetic CLI demonstration pass. Tests exercise actual loopback HTTP receiver persistence and independent readback, ambiguous-response recovery and restart-persistent retry limits. Corpus bytes are compared to the supplied attachment and the manifest.
 
-All 75 local tests passed at this release (54 at the first release, 17 added with the Control Center protocol on 2026-10-19, 4 added with the copywriting corpus on 2026-10-19). Later suites are counted by `npm test`, not written here. Syntax, policy, snapshot, privacy scan, original corpus integrity, six-stage topology and the complete synthetic CLI run pass. Independent review exposed timestamp, identity, product binding, projection and concurrency defects; corrected paths now have deterministic regressions, including a resumed stale process after lease expiry. See VERIFICATION.md for the evidence boundary.
+The October baseline passed 75 tests (54 at the first release, 17 for the Control Center protocol and 4 for the copywriting corpus). Use `npm test` for today's count and [Verification](VERIFICATION.md#offline-contract-checks) for the coverage gates. The original suite checked syntax, policy, the snapshot, privacy, corpus integrity, six-stage topology and the synthetic CLI. Independent review exposed timestamp, identity, product binding, projection and concurrency defects. Regressions include a stale process resuming after lease expiry.
 
 ## Status boundaries
 

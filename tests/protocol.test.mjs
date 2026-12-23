@@ -178,6 +178,28 @@ test('a 401 surfaces as a failed attempt with a lower_snake code, and the bearer
   assert.equal(r.summary.error_code, 'receiver_unauthorized'); assert.equal(r.summary.journal, 'not_started'); assert.equal(read, false);
 });
 
+test('a 401 on the terminal record leaves the matched report intact and the journal unclosed', async t => {
+  const env = await standIn(t);
+  let refusals = 0;
+  const client = controlCenter({ ...env, fetcher:async (url, init) => {
+    if (url.endsWith('/attempts') && JSON.parse(init.body).status !== 'started') {
+      refusals++;
+      return Response.json({ error:'private-canary' }, { status:401 });
+    }
+    return fetch(url, init);
+  } });
+  const { summary, outbox, lines } = await run(t, env, { client, activation:{ state:'held' } });
+  assert.equal(refusals, 1);
+  assert.equal(env.log.some(r => r.route.startsWith('/attempts/')), false);
+  assert.equal(summary.status, 'succeeded');
+  assert.equal(summary.journal, 'unclosed');
+  assert.equal(summary.journal_error, 'receiver_unauthorized');
+  assert.equal(summary.report.readback, 'matched');
+  assert.equal(outbox.get(summary.run_id).status, 'delivered');
+  assert.equal(env.posts(), 1);
+  assert.ok(!lines.join('').includes('private-canary'));
+});
+
 test('a 409 on the report fails the attempt without a second write', async t => {
   // The receiver already holds a different payload under this run's id; the first readback misses, so the client writes once.
   const runId = protocolRunId('operate', '2026-10-19T05:10:00Z', 'local0test');

@@ -2,9 +2,9 @@
 
 **For:** a session working in the Legibility app repository (`krishanraja/legibility`).
 **From:** the Legibility growth engine (`krishanraja/growth-legibility`, public), written 27 October 2026.
-**Status (27 October 2026, later):** built. The app shipped A1 to A8 in legibility PRs 45 to 51, live in production apart from A3's page, which is deployed but paused. Section 12 has each item's status and what still waits on Krish. The brief below is kept as written, as the record of what was asked.
+**Status (27 October 2026, later):** built. The app shipped A1 to A8 in legibility PRs 45 to 51, live in production apart from A3's page, which is deployed but paused. Section 12 has each item's status and what still waits on Krish. The build instructions and decisions below record the October request. See the [earlier brief](https://github.com/krishanraja/growth-legibility/blob/11c720c9f6e6fcf17fb9ac7b8f30d0a2c4eac06e/docs/handoff/APP-PHASE-1.md) for its previous wording.
 
-This brief is self-contained: everything needed to build A1 to A8 is below, so do not ask Krish to repeat the brief. Where it cites this engine's files, they are public at `https://github.com/krishanraja/growth-legibility`, and reading them is optional. The plan behind it is [ENGINE-ARCHITECTURE.md](../ENGINE-ARCHITECTURE.md), section 11, Phase 1, part 1A.
+**23 December 2026.** For an existing integration, start with [the growth contract](../../contracts/README.md#one-week-different-units), the [A4 example](#the-body) and [export recovery](../OPERATIONS.md#checking-a-future-export). The corrections below follow the app's [route](https://github.com/krishanraja/legibility/blob/a82e8581afacbf1b6333e6ae6d8421f821959cdd/src/routes/api/internal/growth/export.ts) and [exporter](https://github.com/krishanraja/legibility/blob/a82e8581afacbf1b6333e6ae6d8421f821959cdd/src/lib/api/growth-export.ts) at `a82e858`. They describe source behaviour. They grant no permission to run, deploy or change access. The original plan is [Engine architecture](../ENGINE-ARCHITECTURE.md), section 11.
 
 The app repository's own rules outrank this brief on app matters (structure, tests, deploy steps). This brief outranks nothing there; it says what the engine needs and why.
 
@@ -20,7 +20,9 @@ The app repository's own rules outrank this brief on app matters (structure, tes
 
 ### The number this serves
 
-Legibility's North Star number is **builders making trusted reads every week**: 300 by 28 December 2026, on a front-loaded weekly ladder (1 in the week of 26 October, 5 in the week of 2 November, 19 by 16 November, 135 by 14 December, 300 by 28 December). Its source is "weekly active keys with a trusted read, excluding Krish's own". It was first measured on 27 October: 0 against 1 in the week of 26 October, urgency U4 (the engine's NOW.md holds the current line). The growth engine reports three campaign objectives beside it: `activated` (builders with a first trusted read, target 75), `returning` (mature seven-day returning builders, target 30) and `net` (qualified Founding 200 enrolments, target 200).
+Growth aims for 300 builders making trusted reads in the week of 28 December 2026. `weekly_builders` counts distinct external canonical accounts in the ISO week to date. The app's `northstar_weekly_keys` counts distinct external keys with trusted reads as a proxy for production agents. One builder can use several keys or agents. Neither count identifies people or proves deployment. Use the [separate units](../../contracts/README.md#one-week-different-units) and keep missing links unknown.
+
+The three campaign objectives are `activated` (75 qualified builders with a first trusted read), `returning` (30 returning builders) and `net` (200 qualified Founding 200 enrolments). The [objective and the mature retention rate](../../contracts/README.md#one-week-different-units) use different counts.
 
 The product North Star (the app's own) is: by March 2027, more of Legibility's revenue comes from agents paying per call in USDC on mainnet than from human sign-ups, and a hundred production agents depend on it every week. The engine's part of it: by March 2027, trace every production agent to the channel that earned it.
 
@@ -74,7 +76,7 @@ The aims are planning dates, not rulings. A1, A2 and A4 come first; A6 and A7 mu
 
 ## 4. Shared definitions
 
-- **Trusted read.** A server-metered read through REST (`api`) or MCP (`mcp`) where a product came back, its confidence is at least 0.7, and it carries a calibration version. Testbench reads, dashboard quickstart reads and sample reads never count.
+- **Trusted read.** Require a server-metered API or MCP product, confidence of at least 0.7 and a nonblank calibration version. Growth refuses a read with both a failure code and those success fields. Exclude testbench traffic. An authenticated sample sent to an API endpoint can count toward weekly activity. It cannot establish [success on the builder's own input](../TRUSTED-RETURN.md#what-reached-the-developer).
 - **ISO week.** Monday 00:00:00 UTC to the next Monday 00:00:00 UTC. 2026 has 53 ISO weeks: the final rung, 28 December 2026, is the Monday that starts ISO week 53.
 - **Internal.** Any account on the A1 list, and every key on such an account.
 - **Opaque id.** HMAC-SHA-256 of the app's own row id under a secret export key that only the app holds (an environment variable, suggested name `EXPORT_ID_KEY`), written as lowercase hex with a prefix: `acct_`, `key_`, `read_`, `evt_`, `stl_`. Stable across exports, so the same account has the same id every day. Never a database id, email, name, key value or prefix, wallet address or IP. Every id must match `^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,159}$`. Rotating `EXPORT_ID_KEY` breaks returning counts, so rotate it only with Krish's yes.
@@ -85,12 +87,12 @@ The aims are planning dates, not rulings. A1, A2 and A4 come first; A6 and A7 mu
 
 ## 5. A1: the internal list and `northstar_weekly_keys`
 
-**Why.** The North Star's source excludes Krish's own keys, and today nothing does. With one real account in the app, an unflagged internal key can be the whole number. This serves `weekly_builders` (the number) and every objective the engine reports.
+**Why.** An internal key could account for all early activity. Exclude internal accounts and their keys from both weekly series and the campaign objectives.
 
 **Behaviour.**
 - An internal list kept in the app's database, never in git, covering every internal class: `krish` (every Krish account), `engine` (the growth engine's key), `testbench`, `directory_test` (the account directory reviewers use), `registry` (registry keys), `ci`, `demo` and `smoke` keys.
 - Every internal key lives on an internal account. The app refuses to record an internal key on an account that is not internal, so `is_internal` on the account is enough for the export.
-- `northstar_weekly_keys(week_start)`: one row per ISO week and key with at least one trusted read that week, internal excluded, with that key's trusted-read count. The number for a week is the count of its rows.
+- `northstar_weekly_keys(week_start)`: one row per ISO week and key with at least one trusted read that week, internal excluded, with that key's trusted-read count. The row count is the product key proxy for that week.
 - `northstar_weekly` is replaced with the same signature and the same default argument, now excluding internal accounts. (A8's design also lists this replacement and the `internal_accounts` table; A1 does both first, and A8 then leaves them alone.)
 - Membership is added by an admin action at run time, never by a seed file that names anyone.
 
@@ -171,50 +173,99 @@ The aims are planning dates, not rulings. A1, A2 and A4 come first; A6 and A7 mu
 
 ### The route
 
-- `GET https://legibility.io/api/internal/growth/export?start=<UTC instant>&end=<UTC instant>` (path suggested; say the final one in the pull request).
-- **Auth:** `Authorization: Bearer <token>`. One token, generated once, stored only as its SHA-256 in the app, good for this route only, revocable. Compare in constant time. 401 with no detail for a missing or wrong token. Krish adds the same value to growth-legibility as an Actions secret (suggested name `LEGIBILITY_EXPORT_TOKEN`). The value never appears in chat, git, logs or a pull request.
+- `GET https://legibility.io/api/internal/growth/export?start=<UTC instant>&end=<UTC instant>`.
+- **Authentication.** The app compares a bearer against `GROWTH_EXPORT_TOKEN_SHA256` in constant time. It returns 401 for a missing or wrong token. The [environment table](../OPERATIONS.md#environment) documents the runner's secret names and fallback. Never put a value in chat, git, logs, a fixture or a pull request.
 - **No redirects:** the route answers directly (the engine pins the origin and refuses a redirect). `Cache-Control: no-store`. JSON. Within 20 seconds.
-- **Window:** `start` before `end`, `end` no later than now, at most 92 days. 400 otherwise. The engine asks for the campaign to date plus the trailing seven days.
-- **Size:** one response, at most 100,000 rows per section and 20 MB in all. A window over either limit gets 413 `window_too_large`, and the engine narrows it. No pagination is needed at today's scale.
+- **Window.** One UTC interval `[start, end)` ends at the run clock. Use the earliest of seven days before that clock, this ISO Monday and an earlier campaign start, capped at 92 days before the clock. The app returns 400 for invalid dates, reversed or empty intervals, a future end, more than 92 days or an unsupported `fields` value.
+- **Size.** The app allows 100,000 rows per section and 20 MiB in one response. A 413 (`window_too_large`) ends the read. The [client](../../src/lib/export-client.mjs) also stops if a response exceeds 20 MiB. It never shrinks the interval, paginates or retries. Preserve the last verified receipt with its date and follow [export recovery](../OPERATIONS.md#checking-a-future-export).
 
 ### The body
 
+Use this fictional example only in an offline test. It gives one weekly builder account and an unknown key count. The app emits `mode: "live"` on its authenticated route. A synthetic document must never be relabelled or delivered.
+
+<!-- a4-base -->
 ```json
 {
   "export_version": "1.0.0",
-  "mode": "live",
+  "mode": "synthetic",
   "captured_at": "2026-11-03T05:00:00.000Z",
-  "app_revision": "<the deployed commit, full hash>",
-  "window": { "start": "2026-09-29T00:00:00Z", "end": "2026-11-03T05:00:00.000Z", "complete": true },
-  "coverage": { "accounts": true, "reads": true, "events": true, "settlements": false },
-  "reconciliation": { "reads_metered": 0, "reads_exported": 0 },
-  "accounts": [ { "id": "acct_<hex>", "email_verified": true, "use_case": "Comparison agent", "relevant_context": true, "is_internal": false, "enrolled_at": "2026-10-28T10:00:00.000Z", "api_key_created_at": "2026-10-28T10:05:00.000Z", "acquisition_source": "invitation", "production_agent": false } ],
-  "reads": [ { "id": "read_<hex>", "account_id": "acct_<hex>", "occurred_at": "2026-10-30T11:00:00.000Z", "interface": "api", "product_present": true, "confidence": 0.91, "calibration_version": "<calibration revision>", "cost_usd": 0.001, "method": "jsonld", "failure_reason": null, "session_id": "sess_<hex>" } ],
-  "events": [ { "id": "evt_<hex>", "type": "founding_200_submitted", "account_id": "acct_<hex>", "occurred_at": "2026-10-28T09:59:00.000Z", "source": "invitation" } ],
+  "app_revision": "synthetic-app-revision",
+  "window": {
+    "start": "2026-10-27T05:00:00Z",
+    "end": "2026-11-03T05:00:00.000Z",
+    "complete": true
+  },
+  "coverage": {
+    "accounts": true,
+    "reads": true,
+    "events": false,
+    "settlements": false
+  },
+  "reconciliation": {
+    "reads_metered": 1,
+    "reads_exported": 1
+  },
+  "accounts": [
+    {
+      "id": "acct_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "email_verified": true,
+      "use_case": "Comparison agent",
+      "relevant_context": true,
+      "is_internal": false,
+      "enrolled_at": "2026-10-28T10:00:00.000Z",
+      "api_key_created_at": "2026-10-28T10:05:00.000Z",
+      "acquisition_source": "invitation",
+      "production_agent": false
+    }
+  ],
+  "reads": [
+    {
+      "id": "read_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "account_id": "acct_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "occurred_at": "2026-11-02T11:00:00.000Z",
+      "interface": "api",
+      "product_present": true,
+      "confidence": 0.91,
+      "calibration_version": "synthetic-v1",
+      "cost_usd": 0.001,
+      "method": "jsonld",
+      "failure_reason": null,
+      "session_id": "sess_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "type": "email_verified",
+      "account_id": "acct_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "occurred_at": "2026-10-28T10:00:00.000Z",
+      "source": "invitation"
+    }
+  ],
   "settlements": []
 }
 ```
 
-The values above are synthetic. Each row's keys are exactly the engine's contract (`src/guards/wire.mjs`, `validateSnapshot`): **every object is closed**, so an extra key is refused (`invalid_contract:unknown_fields_account`, `..._read` and so on), and the whole snapshot with it.
+Every object is closed. [The validator](../../src/guards/wire.mjs) refuses the entire snapshot on an extra key, for example `invalid_contract:unknown_fields_account`. The repeated letters above stand for opaque IDs.
 
 **`accounts[]`**: every account that exists at `captured_at` (deleted accounts and all their rows are left out).
 - `id`: opaque. `canonical_id`: only when the app itself records that two accounts are one builder, pointing at an account in the same export; otherwise leave the key out. Never a guessed match.
-- `email_verified`: from auth. `use_case`: what the builder typed for "what you are building", at most 2,000 characters, `""` if nothing. `relevant_context`: true once the builder has supplied one real input (A3).
+- `email_verified` comes from auth. `use_case` is scrubbed free text or an empty string. `relevant_context` comes from the app. Neither field proves the client received a trusted product.
 - `is_internal`: from A1. `enrolled_at`: account creation. `api_key_created_at`: the first key's creation, or null.
 - `acquisition_source`: the channel label (section 4), at most 120 characters.
-- `production_agent`: true only with deployment evidence the app's owner has reviewed and keeps; otherwise false.
+- `production_agent` is always false in the reviewed exporter. Distinct deployments remain unknown until the owner can substantiate them.
 
 **`reads[]`**: every metered read in `[start, end)`.
-- `interface`: `api` or `mcp` for real calls; `testbench` for the testbench, dashboard quickstart and sample reads (so they never count). x402 calls have no account, so they are not reads here (A5).
+- `interface` comes from the [stored endpoint](https://github.com/krishanraja/legibility/blob/a82e8581afacbf1b6333e6ae6d8421f821959cdd/supabase/migrations/20261027120000_internal_accounts_and_northstar_keys.sql#L106-L115). `/api/mcp` maps to `mcp`, a path starting with `/api/v1/` maps to `api` and everything else maps to `testbench`. A sample payload alone changes none of these. x402 payments have a separate ledger.
 - `product_present`: a product came back. `confidence`: the overall confidence the 0.7 gate uses, 0 to 1. `calibration_version`: the calibration revision, never empty for a read that could be trusted.
-- `cost_usd`: the metered cost, 0 or more. `method`: the extraction method, at most 100 characters. `failure_reason`: null, or a short code (at most 200 characters).
-- `session_id`: the MCP session id when there is one, otherwise an opaque hash of the key and the UTC date. The engine counts a builder as returning when a read in a different session lands more than a day after the first.
+- `cost_usd` can be zero when the source cost was missing. Check the source before claiming a cost. `method` is the extraction method or `unknown`. `failure_reason` is null or a short code. A null reason alone cannot establish trust.
+- `session_id` is an opaque hash of the key and UTC date, falling back to the account and date if the key is gone. The MCP server is stateless. A [campaign return](../../src/stages/measure.mjs) requires a different session more than 24 hours and at most seven days after a qualified builder's first trusted read. The later API or MCP read may be untrusted. The [next-week comparison](../TRUSTED-RETURN.md) requires a trusted return with client evidence.
 
-**`events[]`**: server-side only, `account_id` null before enrolment, `source` the channel label. The engine counts `beta_page_viewed`, `testbench_started`, `testbench_completed`, `email_bounced`, `complaint_reported`, `unsubscribed` and `referral_enrolled`, and ignores types it does not know, so also send `founding_200_submitted`, `email_verified`, `key_created`, `trial_granted` and `trial_ended`. Never an IP, User-Agent, email or product input.
+**`events[]`** contains server events such as `email_verified` and `key_created`. `coverage.events` stays false because the app cannot vouch for the full event set, including complaints and unsubscribes. An empty array cannot clear a suppression check.
 
-**`settlements[]`**: empty with `coverage.settlements: false` until A5.
+**`settlements[]`** carries A5 rows. Coverage requires a known capture start at or before the window start and a match between counted and returned rows. Keep failed payments, testnet volume and settled mainnet agent revenue separate.
 
-**`window.complete` and `coverage`.** True only when every row of that section in the window was read. Metering is best-effort today, so reconcile: compare metered read rows with the counter the entitlement check uses for the same window, put both in `reconciliation`, and set `coverage.reads: false` when they differ.
+**`window.complete` and `coverage`.** A complete response can still have missing sections. The app compares [stored usage rows](https://github.com/krishanraja/legibility/blob/a82e8581afacbf1b6333e6ae6d8421f821959cdd/supabase/migrations/20261027160000_x402_settlements.sql#L79-L93) in the window with the number exported. Growth also compares both counts to the array length and number of unique read IDs. A mismatch disables read coverage. Even exact agreement cannot reveal a request lost before storage.
 
 **Never in the export:** email addresses, names, IPs, product inputs (URLs or barcodes builders typed), key values or prefixes, wallet addresses, full User-Agents, Stripe ids, database ids.
 
@@ -222,12 +273,42 @@ The values above are synthetic. Each row's keys are exactly the engine's contrac
 
 The engine accepts the [complete optional field set](../../contracts/README.md#optional-attribution) as of 22 December 2026. Return it only when asked with `fields=attribution`. Without that parameter, keep the base shape above. A held run does not request private attribution.
 
-With `fields=attribution`, each account gains one closed object, and each read one key:
+For the offline `fields=attribution` example, add the following property to the account.
 
+<!-- a4-account -->
 ```json
-"attribution": {
-  "enrolment": { "invitation_id": "legibility:synthetic-touch", "utm_source": "outreach", "utm_medium": "email", "utm_campaign": "wave-1", "referrer_host": null, "directory": null, "client": null, "touched_at": "2026-10-28T09:58:00.000Z" },
-  "first_key": { "invitation_id": "legibility:synthetic-touch", "utm_source": "outreach", "utm_medium": "introduction", "utm_campaign": "wave-1", "referrer_host": null, "directory": null, "client": "curl", "touched_at": "2026-10-28T10:04:00.000Z" }
+{
+  "attribution": {
+    "enrolment": {
+      "invitation_id": "legibility:synthetic-touch",
+      "utm_source": "outreach",
+      "utm_medium": "email",
+      "utm_campaign": "wave-1",
+      "referrer_host": null,
+      "directory": null,
+      "client": null,
+      "touched_at": "2026-10-28T09:58:00.000Z"
+    },
+    "first_key": {
+      "invitation_id": "legibility:synthetic-touch",
+      "utm_source": "outreach",
+      "utm_medium": "introduction",
+      "utm_campaign": "wave-1",
+      "referrer_host": null,
+      "directory": null,
+      "client": "curl",
+      "touched_at": "2026-10-28T10:04:00.000Z"
+    }
+  }
+}
+```
+
+Add this property to the read. The example now yields one weekly builder account and one trusted key.
+
+<!-- a4-read -->
+```json
+{
+  "key_id": "key_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
 }
 ```
 
@@ -236,27 +317,14 @@ With `fields=attribution`, each account gains one closed object, and each read o
 
 ### Acceptance tests
 
-1. **The engine's own validator passes.** Vendor `src/guards/wire.mjs` from growth-legibility at a pinned commit (check its SHA-256 against that commit's `contracts/manifest.json`), compose the export into a full snapshot as below, and run `validateSnapshot`. This exact composition was run against the engine's validator and measure stage on 27 October with a synthetic export: it validated, the internal account and the testbench read were excluded, an extra key on an account was refused, and a microsecond timestamp was refused.
-
-   ```js
-   import { validateSnapshot } from './vendor/growth-legibility/wire.mjs';
-   const snapshot = {
-     schema_version: '1.0.0', snapshot_id: `app-export-${e.captured_at}`, mode: e.mode,
-     captured_at: e.captured_at, app_revision: e.app_revision, window: e.window,
-     coverage: { ...e.coverage, billing: false, partners: false, spend: false, feedback: false, candidates: false, opportunities: false },
-     icp: { status: 'missing' }, accounts: e.accounts, reads: e.reads, events: e.events, settlements: e.settlements,
-     billing: [], partners: [], spend: { paid_media_usd: 0 }, feedback: [],
-     benchmark: { selection_method: 'none', consented: false }, suppressions: [], candidates: [], opportunities: [],
-   };
-   validateSnapshot(snapshot, e.captured_at);
-   ```
+1. **Run the worked examples.** From the growth checkout on Node 24, run `node --test tests/export-client.test.mjs`. The test reads the three JSON blocks above and passes both combinations through `captureExport`, `validateSnapshot` and `measure`. The separate [producer comparison](../VERIFICATION.md#offline-contract-checks) needs a local app checkout.
 2. Two exports of the same window give the same ids.
-3. Every internal account (all eight classes) exports `is_internal: true`; a testbench, quickstart or sample read exports `interface: "testbench"`.
+3. Every internal class exports `is_internal: true`. Check the endpoint mapping with a testbench path and a sample sent through the API. Only the latter is eligible for weekly activity. Neither earns own-input credit.
 4. Every timestamp is a UTC instant with at most millisecond precision.
 5. 401 with no token and with a wrong token; 400 for a reversed, future or over-92-day window; 413 over the size limits; never a 3xx.
 6. A scan of an export built from a seeded fixture finds no `@`, no IP address, no key value or prefix, and no database id.
 7. `coverage.reads` is false when the reconciliation counts differ.
-8. With `fields=attribution`: the fields appear exactly as above and validate against the first growth-legibility commit that accepts them; without it, they are absent.
+8. Validate both shapes. A partial optional field set or unsolicited attribution must fail. A response with only base fields leaves the key count unknown.
 
 **Krish approves:** the deploy, and generating the token and adding it as the Actions secret (his action).
 
@@ -264,7 +332,7 @@ With `fields=attribution`, each account gains one closed object, and each read o
 
 ### A5: log x402 calls
 
-**Why.** The product North Star compares mainnet agent revenue with human sign-up revenue; today x402 calls write no row, so neither the app nor the engine can see them. Mainnet and testnet must stay apart.
+**Why.** Before A5, x402 calls wrote no payment row. The product North Star compares settled mainnet agent revenue with human sign-up revenue. Keep testnet volume separate.
 
 **Behaviour.** Every x402-paid call writes one row, keyed by its payment id so a retried payment never writes two: `occurred_at`, `network` (`base-sepolia` today; `base-mainnet` only when it is real), `status` (`settled` or `failed`), `payer` (`agent` for an x402 call; `human` only with evidence the app keeps), `amount_usd` (converted with a dated rate the app records). The export then sends `settlements[]` with exactly the keys `id`, `occurred_at`, `network`, `status`, `payer`, `amount_usd`, and `coverage.settlements: true`. x402 reads stay outside the number, and outside "nothing charged" (A8).
 
@@ -331,15 +399,15 @@ With `fields=attribution`, each account gains one closed object, and each read o
 - whether Founding 200 sign-ups get an automatic capped trial or a Free key;
 - reminders: drafted by the engine for his approval (never sent by the app);
 - which accounts are internal (taken at A1; confirm it here);
-- whether the number counts per account or per key (the North Star says key; with one key per account the two differ only when a key is rotated);
-- an optional `gtin:demo` stamp, so quickstart sample reads stop inflating the count (until then they export as `testbench`);
+- the original account or key question, now covered by the [two separate series](../../contracts/README.md#one-week-different-units),
+- an optional `gtin:demo` stamp proposed in October. Treat the endpoint as the source of the interface, with no automatic sample exclusion,
 - the customer-facing wording.
 
 Plus the deploy and the migration, each with his yes.
 
 ## 11. The source review read, for the engine (do this first)
 
-The engine pins four app files at revision `f3c6b77965b0c654fe8eac3611d2d2dfe5a2077e`, reviewed on 18 October. Its policy stopped every run on 17 November unless they were reviewed against the app's current head. *Done 27 October at `ffe7cda`; reviewed again on 24 November. The lock is now 24 December, and the review due by 17 December was missed.* It is read-only: change nothing.
+The first review was completed in October. The [source register](../SOURCE-REGISTER.md) records the later reviews, current pins and next due date. Check it and [the policy](../../config/policy.json) before work. The questions below record the original review. The last two assumptions in step 3 changed with A8 and A5.
 
 1. Record the full commit hash of the app's `main` head on the day you read it.
 2. For each file below, at that head, say: still at this path (yes or no), and whether it still establishes the claim (holds, or one line on what changed):

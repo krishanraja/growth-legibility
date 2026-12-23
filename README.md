@@ -10,7 +10,9 @@ The original [Founding 200 playbook](_corpus/legibility-growth-playbook.md) is p
 
 ## Run it
 
-Resuming beta acquisition? Read the [beta outreach and onboarding handoff](docs/BETA-HANDOFF.md) and [approved outreach template](docs/OUTREACH-TEMPLATE.md) first. The handoff separates completed private drafts from expired outreach, historical demo evidence and how a trial is granted (by hand, app item A8).
+### Offline checks while held
+
+Start here. Leave both switches and the campaign clock alone. The checks use invented records and local receivers. No export, contact history, credential or dispatch is needed.
 
 Node **24+**, npm, no runtime dependencies or paid services required.
 
@@ -32,7 +34,13 @@ Run `npm run verify:cohort` for the [two-week acceptance check](docs/TRUSTED-RET
 
 The demonstration uses invented records only, labels every artifact `synthetic`, and writes to ignored `runtime/demo/`. Its final summary shows two qualified synthetic builders, one API/MCP activation, and testnet volume separated from revenue. No synthetic report can be delivered to the live receiver. `npm run check:docs` checks links, registers, the deny list and that no email address is committed; it runs in CI only, never in the daily job, so a docs defect cannot stop a run.
 
-For a separately authorised private export, first check the [private output rules](docs/OPERATIONS.md#private-output). Keep the same journal throughout recovery.
+Expect `degraded` and `mindmake_history_unknown` in the demo. The fixture deliberately lacks a usable prior contact record. Its suggested next action is fictional. Keep the hold in place. For the [worked export](docs/handoff/APP-PHASE-1.md#the-body), run `node --test tests/export-client.test.mjs`. A refused window yields no weekly count.
+
+### Separately authorised work
+
+Before resuming beta acquisition, read the [beta outreach and onboarding handoff](docs/BETA-HANDOFF.md) and [approved outreach template](docs/OUTREACH-TEMPLATE.md). The handoff separates completed private drafts from expired outreach, historical demo evidence and manual trial grants.
+
+For an authorised private export, first check the [private output rules](docs/OPERATIONS.md#private-output). Keep the same journal throughout recovery.
 
 ```sh
 node src/cli.mjs run --snapshot runtime/input/snapshot.json --out runtime/live

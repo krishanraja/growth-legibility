@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateSnapshot } from '../src/guards/wire.mjs';
+import { measure } from '../src/stages/measure.mjs';
 import { heldEngineReport, protocolRunId } from '../src/orchestrator.mjs';
 import { Outbox } from '../src/outbox.mjs';
 import { controlCenter } from '../src/transport.mjs';
@@ -146,6 +147,60 @@ test('an answer that is not JSON is refused as export_non_json', async t => {
   assert.equal(await codeOf(client(refusals.url).fetchExport({ start:'2025-10-12T00:00:00.000Z', end:WINDOW.end })), 'export_window_too_large');
   assert.equal(await codeOf(client(refusals.url).fetchExport(WINDOW)), 'export_window_refused');
   assert.equal(await codeOf(client(refusals.url).fetchExport({ start:WINDOW.end, end:WINDOW.start })), 'export_window_invalid');
+});
+
+test('a refused window gets one GET and no weekly count even when the journal closes', async t => {
+  const weekly = { ...DIRECTIVE.objectives[0], key:'weekly_builders', label:'Weekly builders', target:300, window:'week' };
+  const directive = { ...DIRECTIVE, objectives:[...DIRECTIVE.objectives, weekly] };
+  for (const [status, reason] of [[400, 'export_window_refused'], [413, 'export_window_too_large']]) {
+    for (const state of ['held', 'active']) {
+      const server = await exportServer(t, () => ({ status, body:{ error:'window' } }));
+      const env = await standIn(t, { directive });
+      const { summary, privateReport } = await runOperate(t, env,
+        { state:'ready', client:client(server.url) }, { activation:{ state } });
+      assert.deepEqual(server.log.map(r => [r.method, r.query]),
+        [['GET', state === 'held' ? WINDOW : { ...WINDOW, fields:'attribution' }]]);
+      assert.deepEqual(summary.export, { state:'held', reason });
+      assert.equal(summary.status, 'succeeded');
+      assert.equal(summary.journal, 'closed');
+      assert.equal(summary.report.readback, 'matched');
+      assert.equal(privateReport, null);
+      const stored = env.reports.get(summary.run_id);
+      assert.ok(stored.objectives.some(o => o.key === 'weekly_builders'));
+      assert.ok(stored.objectives.every(o => o.availability === 'missing' && o.value === null));
+      assert.equal(stored.activity.some(a => a.line.startsWith('weekly_builders:')), false);
+      if (state === 'held') {
+        assert.deepEqual(stored.proposals, []);
+        assert.deepEqual(stored.holds.map(h => h.reason), ['engine_held']);
+        assert.ok(stored.holds[0].detail.includes(reason));
+      } else {
+        assert.ok(stored.holds.some(h => h.reason === reason));
+      }
+    }
+  }
+});
+
+test('the A4 handoff examples reconcile and measure the same account with and without a key', async () => {
+  const doc = readFileSync(new URL('../docs/handoff/APP-PHASE-1.md', import.meta.url), 'utf8');
+  const blocks = [...doc.matchAll(/^<!-- a4-(\w+) -->\r?\n```json\r?\n([\s\S]*?)^```/gm)];
+  assert.equal(blocks.length, 3);
+  const examples = new Map(blocks.map(([, name, body]) => [name, JSON.parse(body)]));
+  assert.deepEqual([...examples.keys()].sort(), ['account', 'base', 'read']);
+  for (const attribution of [false, true]) {
+    const body = structuredClone(examples.get('base'));
+    assert.equal(body.mode, 'synthetic');
+    if (attribution) {
+      Object.assign(body.accounts[0], examples.get('account'));
+      Object.assign(body.reads[0], examples.get('read'));
+    }
+    const { snapshot, at, attribution:result } = await captureExport({ local:true, fetchExport:async () => body },
+      { at:body.window.end, clock:() => body.captured_at, policy:policy(), attribution });
+    assert.equal(result, attribution ? 'read' : 'not_requested');
+    assert.equal(snapshot.coverage.reads, true);
+    const { metrics } = measure(snapshot, at, policy());
+    assert.equal(metrics.weekly_builders.value, 1);
+    assert.equal(metrics.weekly_trusted_keys.value, attribution ? 1 : null);
+  }
 });
 
 test('the export bearer never appears in any output, error, journal or report', async t => {

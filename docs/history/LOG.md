@@ -70,6 +70,8 @@ One line per ruling, in date order, with where it is recorded. NOW.md points her
 | 2026-11-10 | Ruling (Krish, 2026-11-10): the Reader Check, fresh simulated readers of each invitation built only from the candidate record, runs in shadow, never as evidence or a Learning Judge verdict, and earns weight only on real replies or is retired | docs/COPY-DOCTRINE.md, "The reader check"; src/lib/reader.mjs |
 | 2026-11-11 | Protocol 1.20.0 on the engine side: the directive's `krish_instruction` read and acked by id, and `priorities`, `obsessions` and `next_steps` from this repository's own files, only when Control Center serves them. The protocol copy and both schemas are re-pinned at Control Center 1.20.0 (`14379de`; control-center PR 694) | contracts/README.md; tests/engine-state.test.mjs |
 | 2026-11-12 | Documentation truth pass: every doc read against the code and the live state; a next step whose own deadline has passed is left out of `next_steps`; CI's `fold` job folds closeout notes into NOW.md on every push to main; the protocol copy and both schemas re-pinned at Control Center 1.21.0 (`7c9f8fb`), which adds nothing this engine sends | NOW.md; docs/OPERATIONS.md, "Closeout notes"; tests/engine-state.test.mjs |
+| 2026-12-22 | PRs 73 through 78 tightened hold checks, separated account and key counts, verified trusted returns offline, protected private output and checked attempt records and client replies. The engine stayed held. | [Changes, checks and rollback](../RELEASE.md#december-2026-preparation) |
+| 2026-12-23 | The app handoff examples now pass the growth validator. Refused windows produce no weekly count. | [Offline checks](../VERIFICATION.md#offline-contract-checks) |
 
 ## Rolled from NOW.md
 

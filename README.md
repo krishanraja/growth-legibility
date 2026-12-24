@@ -21,6 +21,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run doctor
 npm run check
 npm run check:docs
+npm run check:manual
 npm test
 npm run conveyor
 npm run demo
@@ -32,7 +33,7 @@ The [measurement contract](contracts/README.md#one-week-different-units) keeps t
 
 Run `npm run verify:cohort` for the [two-week acceptance check](docs/TRUSTED-RETURN.md). One fictional builder uses two agents, encounters an outage and returns on a second key. The example shows when a valid read supports a weekly count and when the evidence for channel credit is still missing.
 
-The demonstration uses invented records only, labels every artifact `synthetic`, and writes to ignored `runtime/demo/`. Its final summary shows two qualified synthetic builders, one API/MCP activation, and testnet volume separated from revenue. No synthetic report can be delivered to the live receiver. `npm run check:docs` checks links, registers, the deny list and that no email address is committed; it runs in CI only, never in the daily job, so a docs defect cannot stop a run.
+The demonstration uses invented records only, labels every artifact `synthetic`, and writes to ignored `runtime/demo/`. Its final summary shows two qualified synthetic builders, one API/MCP activation, and testnet volume separated from revenue. No synthetic report can be delivered to the live receiver. `npm run check:docs` checks links, registers, the deny list and that no email address is committed; `npm run check:manual` checks that every file, command and check named in the [quality manual](docs/QUALITY_MANUAL.md) is real. Both run in CI only, never in the daily job, so a docs defect cannot stop a run.
 
 Expect `degraded` and `mindmake_history_unknown` in the demo. The fixture deliberately lacks a usable prior contact record. Its suggested next action is fictional. Keep the hold in place. For the [worked export](docs/handoff/APP-PHASE-1.md#the-body), run `node --test tests/export-client.test.mjs`. A refused window yields no weekly count.
 
@@ -90,4 +91,17 @@ This producer measures source-owned data: the app's export supplies accounts, re
 
 Control Center keeps the one private dashboard, source state and human approval queue, and records each accepted live report as a run under its growth owner, Maya ([Control Center brief](docs/CONTROL-CENTER-BRIEF.md)). SQLite here stores immutable delivery bytes and retry state only.
 
-Start with [NOW.md](NOW.md) (where it stands and what waits on Krish) and [GET-GOING.md](docs/GET-GOING.md) (the build order). Then read the [engine architecture](docs/ENGINE-ARCHITECTURE.md), the [accepted brief](docs/BRIEF.md), the [operations guide](docs/OPERATIONS.md), the [failure register](docs/FAILURES.md), the [source register](docs/SOURCE-REGISTER.md), the [contract guide](contracts/README.md), the [copy doctrine](docs/COPY-DOCTRINE.md) for every draft, the [beta handoff](docs/BETA-HANDOFF.md), the [Control Center brief](docs/CONTROL-CENTER-BRIEF.md) with its [protocol](docs/control-center/ENGINE-PROTOCOL.md), and the superseded [handoff](docs/CONTROL-CENTER-HANDOFF.md), kept for history. The [release record](docs/RELEASE.md) separates local proof from live deployment and campaign results.
+Start with [NOW.md](NOW.md) (where it stands and what waits on Krish) and [GET-GOING.md](docs/GET-GOING.md) (the build order). Then read by what you are doing:
+
+| To | Read |
+|---|---|
+| Improve any part | The [quality manual](docs/QUALITY_MANUAL.md): what good is, what checks it and what to do next, part by part |
+| Understand the design | The [engine architecture](docs/ENGINE-ARCHITECTURE.md) (the approved plan) and the [accepted brief](docs/BRIEF.md) |
+| Run it or recover a run | The [operations guide](docs/OPERATIONS.md), [verification](docs/VERIFICATION.md) and the [failure register](docs/FAILURES.md) |
+| Write or review an invitation | The [approved template](docs/OUTREACH-TEMPLATE.md), the [copy doctrine](docs/COPY-DOCTRINE.md) and the [beta handoff](docs/BETA-HANDOFF.md) |
+| Change what travels | The [contract guide](contracts/README.md), the [Control Center brief](docs/CONTROL-CENTER-BRIEF.md) and its [protocol](docs/control-center/ENGINE-PROTOCOL.md) |
+| Prove a builder came back | The [trusted return check](docs/TRUSTED-RETURN.md) |
+| Work with the app | The [app handoff](docs/handoff/APP-PHASE-1.md) and the [source register](docs/SOURCE-REGISTER.md) |
+| Spend the prepaid credits, once released | The [credits session](docs/CREDITS-SESSION.md) |
+
+The [release record](docs/RELEASE.md) separates local proof from live deployment and campaign results. Rulings and past events are in the [history log](docs/history/LOG.md).

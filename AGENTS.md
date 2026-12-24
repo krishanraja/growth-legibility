@@ -52,7 +52,8 @@ Prospecting requires a current approved Legibility ICP from Control Center. A pr
 Richly researched named warm or cold drafts are permitted by the live 2026-10-14 ruling; generic sequences are not.
 Never commit actual people, emails, product inputs, credentials or production snapshots. Fixtures are synthetic.
 Unknown telemetry stays unknown. Synthetic runs never count as live achievement.
-Run npm run check, npm run check:docs, npm test, npm run conveyor and npm run demo after material changes. check:docs runs in CI only, never in operate.yml.
+Run npm run check, npm run check:docs, npm run check:manual, npm test, npm run conveyor and npm run demo after material changes. check:docs and check:manual run in CI only, never in operate.yml.
+Read docs/QUALITY_MANUAL.md before you improve any part of this engine: it says what good is for each part, what checks it, and the next thing worth doing. Write the new reading back into it.
 Preserve source bytes and hash verification. Never update source dates without reviewing the source revision.
 
 ## Insight desk (Ruling, Krish, 2026-11-24)

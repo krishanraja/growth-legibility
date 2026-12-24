@@ -58,6 +58,9 @@ const PRIOR_CONTACT_CLAIM = new RegExp([
   '\\bsince (?:we|I) last (?:spoke|talked|met|wrote|emailed|connected)\\b', '\\bthanks? (?:you )?again\\b',
   '\\bthanks? (?:you )?(?:so much |very much |again )?for (?:coming back|getting back|your (?:reply|response|note)|replying|responding|talking|speaking|meeting|making time)',
 ].join('|'), 'i');
+// Krish rejected an opening that led with product prices on 21 October 2026: a first note says who he is and what Legibility
+// does before any demo result (docs/OUTREACH-TEMPLATE.md, "Use"; docs/FAILURES.md F18).
+const PRICE = /[$\u00a3\u20ac\u00a5\u20b9]\s?\d|\b\d[\d,.]*\s?(?:USD|GBP|EUR)\b|\b(?:USD|GBP|EUR)\s?\d/i;
 const MINDMAKE_HOLD_ACTIONS = {
   mindmake_history_unknown: 'Link the person to one Control Center contact and read their Mindmake record from Control Center, then re-run. Unknown is never read as none.',
   mindmake_thread_open: 'Leave the person to the open Mindmake item; re-read the record once nothing about them is open.',
@@ -65,6 +68,7 @@ const MINDMAKE_HOLD_ACTIONS = {
   mindmake_touch_too_recent: 'Wait until 14 full days after the last Mindmake contact, then re-read the record.',
 };
 const DRAFT_HOLD_ACTIONS = {
+  price_first_opening: 'Say who Krish is and what Legibility does first, in the words of docs/OUTREACH-TEMPLATE.md, then give a price as an example.',
   partner_framing_missing: MINDMAKE_COPY ? 'Open with the sentences docs/OUTREACH-TEMPLATE.md gives for this Mindmake record and keep the rest of the template word for word.' : 'Held until Krish approves the opening words for someone already reached for Mindmake (docs/OUTREACH-TEMPLATE.md).',
   mindmake_claim_unsupported: MINDMAKE_COPY ? 'Remove the sentence that names Mindmake, or use the approved line with the month (and year) from the record.' : 'Remove the sentence that names Mindmake; Krish has not approved any Mindmake lines yet.',
   partner_wording: 'Remove the word partner: Legibility is one of the products we build at Mindmake, never a partner of it.',
@@ -357,7 +361,14 @@ function approvalAction(snapshot, candidate, score, type, at, flags) {
   };
 }
 
-/** Every check of the exact draft: sources, claims, placeholders, specificity and the person's Mindmake record. */
+// A price in the subject, or in the body up to the end of the first sentence that names Legibility.
+function priceFirst(text) {
+  const { head, body } = sentences(text);
+  const named = body.findIndex(sentence => /\bLegibility\b/i.test(fold(sentence)));
+  return [...head, ...(named < 0 ? body : body.slice(0, named + 1))].some(sentence => PRICE.test(fold(sentence)));
+}
+
+/** Every check of the exact draft: sources, claims, placeholders, specificity, the opening and the person's Mindmake record. */
 export function draftProblems(candidate, now) {
   const draft = candidate.draft;
   const problems = [];
@@ -372,6 +383,7 @@ export function draftProblems(candidate, now) {
   for (const [code, pattern] of BANNED_CLAIMS) if (pattern.test(draft.text)) problems.push(code);
   if (/\[[^\]]+\]|\{\{[^}]+\}\}/.test(draft.text)) problems.push('unresolved_placeholder');
   if (candidate.relationship?.kind === 'cold' && (!present(candidate.company) || !present(candidate.project) || !draft.text.toLowerCase().includes(candidate.company.toLowerCase()) || !draft.text.toLowerCase().includes(candidate.project.toLowerCase()))) problems.push('cold_draft_not_specific');
+  if (candidate.contact?.last_sent_at === null && priceFirst(draft.text)) problems.push('price_first_opening');
   problems.push(...mindmakeProblems(candidate, now));
   return [...new Set(problems)].sort();
 }

@@ -8,6 +8,7 @@
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check
 npm run check:docs
+npm run check:manual
 npm test
 npm run conveyor
 npm run demo

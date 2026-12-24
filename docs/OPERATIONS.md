@@ -2,7 +2,7 @@
 
 ## Install and baseline
 
-Use Node 24+ and npm ci. Run doctor, check, test, conveyor and demo. The demo is offline and synthetic. Never copy its counts into live growth reporting. No populated credential file, private snapshot or runtime report belongs in Git or CI artifacts.
+Use Node 24+ and npm ci. Run doctor, check, check:docs, check:manual, test, conveyor and demo. The demo is offline and synthetic. Never copy its counts into live growth reporting. No populated credential file, private snapshot or runtime report belongs in Git or CI artifacts.
 
 The canonical private source owner supplies a complete snapshot matching fixtures/snapshot.json and contracts/README.md. mode=live is an assertion by that authenticated exporter, not a way to upgrade synthetic evidence. The consumer must independently establish source ownership and coverage before accepting it.
 

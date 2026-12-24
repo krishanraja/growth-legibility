@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { prepare, mindmakeHolds, mindmakeProblems, draftProblems, MINDMAKE_COPY } from '../src/stages/prepare.mjs';
 
 const AT = '2026-10-18T12:00:00.000Z';
@@ -202,6 +203,7 @@ test('binds source references and relationship claims to the supplied evidence',
     { text: `${candidate().draft.text} As discussed, we worked together.`, source_refs: ['https://example.com/launch', RECORD] },
     { text: candidate().draft.text, source_refs: ['https://example.com/launch', 'file:///private', RECORD] },
     { text: 'Hi [first name], test Shop Agent at Example Commerce.', source_refs: ['https://example.com/launch', RECORD] },
+    { text: 'Hi {{first_name}}, test Shop Agent at Example Commerce.', source_refs: ['https://example.com/launch', RECORD] },
     { text: 'You might like our tool.', source_refs: ['https://example.com/launch', RECORD] },
   ]) {
     const result = prepare(snapshot({ candidates: [candidate('draft-source', { draft })] }), AT);
@@ -565,4 +567,104 @@ test('the approval binds the Mindmake record, so a changed record changes the ap
   const later = prepare(snapshot({ candidates: [reached(touched('sent', 'krish', '2026-09-01T09:00:00.000Z', '2026-09-20T09:00:00.000Z'))] }), AT).actions[0];
   assert.notEqual(early.lineage.candidate_sha256, later.lineage.candidate_sha256);
   assert.notEqual(early.id, later.id);
+});
+
+// Krish rejected an opening that led with product prices on 21 October 2026 (docs/FAILURES.md F18).
+test('a first note that opens on product prices is held, and the approved words with a later price are not', () => {
+  const held = 'price_first_opening';
+  const opener = "I'm Krish, building Legibility.";
+  const lead = line => TEMPLATE.replace(opener, `${line} ${opener}`);
+  for (const text of [
+    lead('Your kettle page reads $49.00 and in stock.'),
+    lead('We read your kettle at \u00a349.'),
+    lead('Your kettle is EUR 49 today.'),
+    lead('Your kettle is listed at 1,049.50 USD.'),
+    TEMPLATE.replace(opener, 'Legibility read your kettle page at $49.00 this morning.'),
+    TEMPLATE.replace(/^Subject: .*$/m, 'Subject: Your $49 kettle, read by an agent'),
+    'Shop Agent at Example Commerce shows a kettle at $49.00. The live page says $59.00. Would you like the other results?',
+  ]) {
+    assert.notEqual(text, TEMPLATE);
+    assert.deepEqual(draftProblems(reached(NONE, text), AT), [held], text.slice(0, 120));
+    const result = prepare(snapshot({ candidates: [reached(NONE, text)] }), AT);
+    assert.equal(result.actions[0].status, 'work_required');
+    assert.equal('exact_text' in result.actions[0], false);
+    assert.match(result.holds.find(hold => hold.code === held).next_action, /OUTREACH-TEMPLATE\.md/);
+  }
+  // Krish and Legibility first, then the example: the order he approved. A follow-up is outside this rule.
+  const example = letter(opener, 'On your kettle page it read $49.00 and in stock.');
+  assert.deepEqual(draftProblems(reached(NONE, example), AT), []);
+  assert.equal(prepare(snapshot({ candidates: [reached(NONE, example)] }), AT).actions[0].status, 'pending_human');
+  assert.deepEqual(draftProblems(reached(NONE, lead('Your kettle page reads $49.00.'), { last_sent_at: '2026-10-01T12:00:00.000Z' }), AT), []);
+  const sent = touched('sent', 'krish');
+  assert.deepEqual(draftProblems(reached(sent, letter(linesFor(sent, 'September').join(' '), 'It read $49.00.')), AT), []);
+});
+
+// Every other fault in these drafts is absent, so only the invented relationship can hold them: before 24 December 2026 the
+// check could be deleted with every test still green (docs/FAILURES.md F70).
+test('a claimed relationship with nothing behind it is held on its own, in every wording the rule names', () => {
+  const PATH = 'https://example.com/conversation';
+  const refs = ['https://example.com/launch', RECORD, PATH];
+  const note = (line, relationship) => candidate('claims', { relationship, draft: { text: letter("I'm Krish, building Legibility.", line), source_refs: refs } });
+  const cold = { kind: 'cold', evidence: 'Both spoke at one event.', url: PATH };
+  for (const line of ['You know Example Person.', 'We met at a launch.', 'We spoke at a launch.', 'We worked on search.', 'We discussed search.', "We've met.", "We've spoken.", "We've worked on this.",
+    'Two teams worked together on search.', 'It came up in our conversation.', 'It came up in our meeting.', 'It fits our shared history.', 'It fits our time at one firm.', 'As discussed, the test is free.',
+    'I remember the launch.', 'It was early when we began.', 'Great meeting at the launch.', 'Great speaking at the launch.', 'Great talking at the launch.']) {
+    assert.deepEqual(draftProblems(note(line, cold), AT), ['invented_relationship'], line);
+    // The same words stand once a warm relationship is recorded with its evidence and link, and fall when either is missing.
+    assert.deepEqual(draftProblems(note(line, { ...cold, kind: 'warm' }), AT), [], line);
+    assert.deepEqual(draftProblems(note(line, { ...cold, kind: 'warm', evidence: null }), AT), ['invented_relationship'], line);
+    assert.deepEqual(draftProblems(note(line, { ...cold, kind: 'warm', url: null }), AT), ['invented_relationship', 'relationship_source_not_cited'], line);
+  }
+  // "Following up" is also a claim of an earlier note, which a second rule holds whatever the relationship.
+  const chat = 'Following up on our search idea.';
+  assert.deepEqual(draftProblems(note(chat, cold), AT).sort(), ['invented_relationship', 'prior_contact_claim_unsupported']);
+  assert.deepEqual(draftProblems(note(chat, { ...cold, kind: 'warm' }), AT), ['prior_contact_claim_unsupported']);
+});
+
+// docs/OUTREACH-TEMPLATE.md says each version, filled with example values, passes these checks. This reads the approved words
+// from the document itself, so a rule that would hold what Krish approved fails here before it holds a real invitation.
+test('every approved template in docs/OUTREACH-TEMPLATE.md passes the draft checks once it is filled in', () => {
+  const doc = readFileSync(new URL('../docs/OUTREACH-TEMPLATE.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const templates = [...doc.matchAll(/^Subject: [\s\S]*?^https:\/\/legibility\.io$/gm)].map(match => match[0]);
+  const impacts = [...doc.matchAll(/^> (.+)$/gm)].map(match => match[1]);
+  assert.equal(templates.length, 3);
+  assert.equal(impacts.length, 3);
+  const fill = text => text
+    .replace(/\[One short, source-checked example[^\]]*\]/, 'On your kettle page it read $49.00 and in stock.')
+    .replace(/\[first name\]/g, 'Example').replace(/\[company\]/gi, 'Example Commerce').replace(/\[product(?: or project)? name\]/gi, 'Shop Agent')
+    .replace(/\[month\]/g, 'September').replace(/\[(?:specific|kinds of|relevant) [^\]]+\]/g, 'Shopify product pages');
+  const [first, bridged, commercial] = templates;
+  const sent = touched('sent', 'krish');
+  const opening = "I'm Krish, building Legibility.";
+  const drafts = [[NONE, fill(first)], [sent, fill(bridged)]];
+  for (const impact of impacts) {
+    const text = fill(commercial.replace(/\[One impact paragraph[^\]]*\]/, () => impact));
+    assert.ok(text.includes(opening));
+    drafts.push([NONE, text], [sent, text.replace(opening, linesFor(sent, 'September').join(' '))]);
+  }
+  for (const [record, text] of drafts) {
+    assert.doesNotMatch(text, /\[/, text.slice(0, 80));
+    assert.deepEqual(draftProblems(reached(record, text), AT), [], text.slice(0, 200));
+  }
+  assert.equal(drafts.length, 8);
+});
+
+// A cold note has to name both the company and the project it was researched for; one of the two is not enough (F70).
+test('a cold note that names only the company, or only the project, is held as not specific', () => {
+  for (const [name, plain] of [['Shop Agent', 'your agent'], ['Example Commerce', 'your company']]) {
+    const text = TEMPLATE.replaceAll(name, plain);
+    assert.notEqual(text, TEMPLATE);
+    assert.deepEqual(draftProblems(reached(NONE, text), AT), ['cold_draft_not_specific'], name);
+  }
+  assert.deepEqual(draftProblems(reached(NONE), AT), []);
+});
+
+test('each banned claim is held under its own code, wording by wording', () => {
+  for (const [code, claims] of [
+    ['universal_coverage', ['It reads any product page.', 'It reads all retailers.', 'It works everywhere.', 'It has universal coverage.', 'It gives 100% accuracy.', 'It has zero failures.']],
+    ['mainnet_claim', ['Mainnet is live.', 'It works on Base mainnet.', 'It is production-ready x402.']],
+    ['unsupported_hype', ['It is revolutionary.', 'It is game-changing.']],
+  ]) for (const claim of claims) {
+    assert.deepEqual(draftProblems(reached(NONE, letter("I'm Krish, building Legibility.", claim)), AT), [code], claim);
+  }
 });

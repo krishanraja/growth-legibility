@@ -13,7 +13,7 @@ Never ask Krish to paste a prompt or repeat a brief: everything needed is in thi
 
 ## The brief
 
-**The approved plan (27 Oct 2026) is [ENGINE-ARCHITECTURE.md](ENGINE-ARCHITECTURE.md).** Its phases below are the build; the original steps 0 to 5 are kept and mapped into them. Krish's later decisions of 27 Oct (its decisions 12 to 19) are in it: from Wave 1, go in through commercial leaders at companies that buy product data and test which impact lands; the call ends with a test report and an engineer introduction; drafts land in his mindmake.co mailbox; booking is "reply to book"; scheduled research, drafting and posting run only in the runner. Week 0 (section 0 of the plan) runs alongside Phase 0. Control Center's protocol was at 1.60.0 on 21 December; the copy at `docs/control-center/ENGINE-PROTOCOL.md` is 1.38.0 (its version is in `docs/control-center/bundle.json`), so read Control Center's own file for anything newer.
+**The approved plan (27 Oct 2026) is [ENGINE-ARCHITECTURE.md](ENGINE-ARCHITECTURE.md).** Its phases below are the build; the original steps 0 to 5 are kept and mapped into them. Krish's later decisions of 27 Oct (its decisions 12 to 19) are in it: from Wave 1, go in through commercial leaders at companies that buy product data and test which impact lands; the call ends with a test report and an engineer introduction; drafts land in his mindmake.co mailbox; booking is "reply to book"; scheduled research, drafting and posting run only in the runner. Week 0 (section 0 of the plan) runs alongside Phase 0. The protocol copy at `docs/control-center/ENGINE-PROTOCOL.md` has its version in `docs/control-center/bundle.json`, and each run says whether Control Center serves a different one ([OPERATIONS.md](OPERATIONS.md), "Before Krish releases the engine"); if it does, read Control Center's own file.
 
 For beta outreach/onboarding continuation, first read [BETA-HANDOFF.md](BETA-HANDOFF.md). The 27 October handoff records completed private preparation and expired outreach timestamps. It does not tick the engine implementation steps below.
 
@@ -93,4 +93,4 @@ Each phase is one pull request or more, with its acceptance tests set before it 
 
 ## Checks
 
-`npm run check`, `npm run check:docs` (CI only), `npm test`, `npm run conveyor`, `npm run demo`.
+`npm run check`, `npm run check:docs` and `npm run check:manual` (CI only), `npm test`, `npm run conveyor`, `npm run demo`.

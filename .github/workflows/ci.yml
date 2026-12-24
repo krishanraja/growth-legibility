@@ -24,6 +24,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run check
       - run: npm run check:docs
+      - run: npm run check:manual
       - run: npm test
       - run: npm run conveyor
       - run: npm run demo

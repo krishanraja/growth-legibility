@@ -25,7 +25,7 @@ The first two parts are built and held. Work on them reaches nobody until Krish 
 - **Good.** The template Krish approved on 21 October, first in [OUTREACH-TEMPLATE.md](OUTREACH-TEMPLATE.md). Its opening is "I'm Krish, building Legibility.", and the next sentence says what a reader sends and gets back.
 - **Bad.** 21 October: Krish rejected a draft that opened with product prices and did not explain the sender, the business or why it was useful ([BETA-HANDOFF.md](BETA-HANDOFF.md)).
 - **Check.** Blocks the merge: `node --test tests/docs.test.mjs tests/prepare.test.mjs`. The first pins the approved words. The second proves that all three templates still pass the engine's own draft checks once filled in. Neither can tell whether a note persuades, and nothing checks that a rubric score was given.
-- **Judge.** Krish reads and sends every note himself. Before him, a fresh reader who sees only the company's record and the draft (`npm run reader`). It cannot hold a note, and its answers count for nothing until real replies have tested them ([the reader check](COPY-DOCTRINE.md#the-reader-check)).
+- **Judge.** Krish reads and sends every note himself. Before him, a fresh reader who sees only the company's record and the draft (`npm run reader`; the steps are at the top of `scripts/reader.mjs`). It cannot hold a note, and its answers count for nothing until real replies have tested them ([the reader check](COPY-DOCTRINE.md#the-reader-check)).
 - **Last result.** Never measured. The seven notes prepared in October expired on 23 October with no decision on any of them ([BETA-HANDOFF.md](BETA-HANDOFF.md)).
 - **Raise it.** Put one measured result from the company's own product page in the example slot of the template, with the date and the page. Then keep a redacted copy of each note Krish changes or declines, with his reason, as a known-bad case in `tests/prepare.test.mjs`. There is no such set today.
 - **Stop when.** Krish sends a note unchanged. After that only replies and first trusted reads can say whether the words work.
@@ -47,7 +47,7 @@ The first two parts are built and held. Work on them reaches nobody until Krish 
 - **Good.** Actions run 40595794935 on 27 October, the first to read the app's export and measure the count ([history log](history/LOG.md)).
 - **Bad.** The first 11 live runs, in October, were green and measured nothing (FAILURES F20).
 - **Check.** Blocks the merge: `node --test tests/measure.test.mjs tests/export-client.test.mjs tests/attribution.test.mjs`. They use invented records. No check notices that the live number has gone stale.
-- **Judge.** The app, which keeps its own daily count and does not take ours. On 21 December it found 0 outside production keys with a trusted read. It counts keys and we count accounts, so the two can differ ([NOW.md](../NOW.md)).
+- **Judge.** The app, which keeps its own daily count. On 21 December it found 0 outside production keys with a trusted read. It counts keys and we count accounts, so the two can differ ([NOW.md](../NOW.md)).
 - **Last result.** 0 on 14 November. Five weeks old, so treat this week's number as unknown.
 - **Raise it.** Take a fresh reading. Krish can start "Operate with Control Center" by hand on GitHub while the engine is held. It spends nothing and proposes nothing, and it files one held report. Next, make a run that measures nothing for three days say so as a fault, which is planned for F20 and not built.
 - **Stop when.** The count is read every week and agrees with the app's, or the difference is explained in one line.

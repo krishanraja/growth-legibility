@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- The number missed its date of 28 December 2026 and keeps its size. Its date is now 29 March 2027, by Krish's ruling of 25 December 2026, with new weekly steps from 28 December. The missed date and the last reading stay in `docs/NORTH_STAR.md`. (2026-12-25)
 - The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
 - Held. The engine has a quality manual, `docs/QUALITY_MANUAL.md`: what good is for each part, what checks it, its last reading and the next change worth making. A first note that opens on a price, which Krish rejected on 21 October, is now held before it reaches him. Both holds remain and no live result follows. (2026-12-24)
 - The app handoff now has tested examples for account and key counts. A refused export stops after one request and leaves weekly activity unknown. Both holds remain in force. (2026-12-23)

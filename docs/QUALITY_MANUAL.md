@@ -4,7 +4,7 @@
 
 **What 11 out of 10 means.** Ten approved companies each get a note resting on three of their own product pages. A note goes only when at least two of the three come back trusted at 0.7 or higher and a person has matched price and stock to the live page. A fresh reader predicts beforehand who will run the test. At least three of the ten then make a trusted read on their own product within 14 days. The two in three and the 0.7 are in the [approved plan](ENGINE-ARCHITECTURE.md) (section 5, Invitation Researcher). The three in ten and the 14 days are a proposal from the review of 24 December, and Krish has not ruled on them.
 
-**Where it stands, 24 December 2026.** Far from that. Krish has held the engine since 29 October, so it proposes nothing. The count was 0 when last read on 14 November. The target is 203 this week and 300 by 28 December ([North Star](NORTH_STAR.md)). No invitation from this repository is recorded as sent. Nothing here supplies the people to invite, so a released engine would still prepare no invitation from its own sources.
+**Where it stands, 24 December 2026.** Far from that. Krish has held the engine since 29 October, so it proposes nothing. The count was 0 when last read on 14 November. The target is 300 by 29 March 2027, on new weekly steps from 28 December ([North Star](NORTH_STAR.md)); the first date was missed. No invitation from this repository is recorded as sent. Nothing here supplies the people to invite, so a released engine would still prepare no invitation from its own sources.
 
 ## How to use this
 

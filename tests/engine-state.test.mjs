@@ -269,7 +269,7 @@ test('the state is read from this repository\'s own files: the North Star block,
   assert.ok(REPO.northStar && REPO.obsessions?.length === 3 && REPO.getGoing && REPO.now?.krish.length > 0);
   const own = stateFields({ repo:REPO, at:'2026-11-11T05:10:00.000Z', recommendation:{ code:'restore_measurement', action:'Complete source capture' }, objectiveFor:() => 'activated' });
   assert.equal(ccEngineStateRefusal({ ...own }, ENGINE_STATE_VERSION), null);
-  assert.match(own.priorities[0].line, /rung of 10, on the way to 300 by 28 December 2026\.$/);
+  assert.match(own.priorities[0].line, /rung of 10, on the way to 300 by 29 March 2027\.$/);
   assert.ok(own.next_steps.length <= 5 && own.next_steps.every(s => !s.line.endsWith('...')), 'whole lines, never cut');
   // Today, this repository's own NOW.md and GET-GOING.md send no step whose day has gone.
   const today = new Date().toISOString().slice(0, 10);

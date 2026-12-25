@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-10-18
+Last verified: 2026-12-25
 
 > By 31 December 2026, the Founding 200 targets are met for real: 75 builders with a first trusted read and 30 returning, each earned by a useful product test or a rich named invitation, never a list.
 >
@@ -18,14 +18,14 @@ Job: invite builders with agents to Legibility by name.
 
 ## The number
 
-**Builders making trusted reads every week**: 300 by 28 December 2026, on a front-loaded weekly ladder. Checkpoints: 16 Nov 2026: 19; 14 Dec 2026: 135; 28 Dec 2026: 300.
+**Builders making trusted reads every week**: 300 by 29 March 2027, on a front-loaded weekly ladder. Checkpoints: 25 Jan 2027: 17; 1 Mar 2027: 97; 29 Mar 2027: 300.
 
 ```yaml north-star-metric
 metric: "Builders making trusted reads every week"
 unit: count
 direction: up
 target: 300
-deadline: 2026-12-28
+deadline: 2027-03-29
 ladder_shape: front-loaded
 source: "Supabase legibility: weekly active keys with a trusted read, excluding Krish's own"
 status: active
@@ -39,8 +39,23 @@ ladder:
   - [2026-12-07, 88]
   - [2026-12-14, 135]
   - [2026-12-21, 203]
-  - [2026-12-28, 300]
+  - [2026-12-28, 1]
+  - [2027-01-04, 3]
+  - [2027-01-11, 6]
+  - [2027-01-18, 11]
+  - [2027-01-25, 17]
+  - [2027-02-01, 25]
+  - [2027-02-08, 36]
+  - [2027-02-15, 51]
+  - [2027-02-22, 71]
+  - [2027-03-01, 97]
+  - [2027-03-08, 131]
+  - [2027-03-15, 174]
+  - [2027-03-22, 230]
+  - [2027-03-29, 300]
 ```
+
+Missed date: 28 December 2026. On 25 December the last reading was 0 builders, last read on 14 November 2026. The number keeps its size and the date moves 13 weeks on, to 29 March 2027 (Ruling, Krish, 2026-12-25: "Keep it, new date"). The weekly steps start again on 28 December 2026, and the weeks already past keep their old targets. The sentence at the top keeps his words of 18 October; its date moves with the number.
 
 Urgency (U1 to U5) is worked out every week from where the number stands against that week's target, by [the harness contract](https://github.com/krishanraja/ai-harness/blob/main/contract/north-star-metric.md). Set by Krish on 23 October 2026.
 

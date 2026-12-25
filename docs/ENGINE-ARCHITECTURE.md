@@ -713,6 +713,8 @@ The figures count each API response once, by `message.id`.
 
 ## Appendix A: Cowork prompt for the Canva brand kit (v2)
 
+Superseded on 25 December 2026: the colours, fonts and logo rules in this prompt describe the earlier cream and serif look. Krish approved a new look that day (black, white and gold, Encode Sans, an all-black wordmark), and the Legibility app's `src/styles.css` and `docs-internal/design.md` are now the source. Do not build or refresh a kit from this prompt as written.
+
 v2 corrects the errors the review found: heading fonts, the missing dark-mode tokens, shape rules, the authority order, the team check, asking before publishing to the team, and the offer wording. Krish pastes it into Cowork on his PC, with the Legibility folder open and Canva signed in. A copy also lives in Drive `01_Growth/01_Strategy`. On 27 Oct the call lines in designs c and d changed to the test report and the engineer introduction (decision 14), and the booking field went with Calendly (decision 17); if he has already run it, those lines are the only change.
 
 ```text

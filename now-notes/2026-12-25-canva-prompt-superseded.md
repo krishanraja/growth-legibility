@@ -1,0 +1,3 @@
+Status: The Canva brand kit prompt in docs/ENGINE-ARCHITECTURE.md, Appendix A, is marked superseded. It describes the cream and serif look Legibility had before Krish approved a new one on 25 December 2026. Nothing in this repository renders a page, an email or an image, so nothing else here changes. The engine is still held and no proposal or asset goes out from it.
+Next: When the Canva kit is wanted again, write a new prompt from the Legibility app's `src/styles.css` and `docs-internal/design.md`. Replacing the brand files in Drive and Canva is Krish's decision.
+North Star check (2026-12-25): holds.

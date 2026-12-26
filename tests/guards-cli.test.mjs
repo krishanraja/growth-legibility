@@ -28,7 +28,7 @@ function sandbox(t) {
   const dir = mkdtempSync(join(tmpdir(), 'growth-legibility-cli-'));
   t.after(() => removeQuietly(dir));
   const root = join(dir, 'engine');
-  for (const part of ['package.json', 'src', 'config', '_corpus', 'fixtures']) cpSync(join(repo, part), join(root, part), { recursive:true });
+  for (const part of ['package.json', 'src', 'config', 'specs', '_corpus', 'fixtures']) cpSync(join(repo, part), join(root, part), { recursive:true });
   const offline = join(dir, 'offline.mjs'), network = join(dir, 'network.log');
   writeFileSync(offline, "import { appendFileSync } from 'node:fs';\n"
     + "globalThis.fetch = async () => { appendFileSync(process.env.GL_TEST_NETWORK_LOG, 'fetch\\n'); throw new TypeError('offline'); };\n");

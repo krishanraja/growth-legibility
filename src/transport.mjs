@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { atLeast, CREDITS_VERSION, DRAFT_PRESS_VERSION, ENGINE_STATE_VERSION, isContactId, PROTOCOL, receiverTakes, SERVED, VERSION, validateAttempt, validateDecision, validateDirective, validateEngineReport } from './guards/wire.mjs';
+import { atLeast, CREDITS_VERSION, DRAFT_PRESS_VERSION, ENGINE_STATE_VERSION, isContactId, PROTOCOL, receiverTakes, SERVED, STAGE_VERSION, VERSION, validateAttempt, validateDecision, validateDirective, validateEngineReport } from './guards/wire.mjs';
 import { activationState, directiveHolds, HOLD_REASON, localFlag } from './lib/hold.mjs';
 
 // The one Control Center client for this engine (ADR-038, docs/control-center/ENGINE-PROTOCOL.md). It sends protocol
@@ -82,6 +82,8 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     // Only the features this engine reads leave, and only as true or false. The Draft press counts only when the receiver
     // serves 1.12.0 or later and takes a 1.12.0 report; otherwise the engine sends 1.0.0 exactly as before.
     const draftPress = cap.features?.draft_press === true && atLeast(cap.schema_version, DRAFT_PRESS_VERSION) && receiverTakes(cap, DRAFT_PRESS_VERSION);
+    // 1.1.0: the approval loop's steps, only when a report carrying them would be taken.
+    const stages = cap.features?.stages === true && atLeast(cap.schema_version, STAGE_VERSION) && receiverTakes(cap, STAGE_VERSION);
     // 1.13.0: the directive carries Legibility's buyer (icp), and the research desk is open to this engine. The desk's
     // kinds and daily caps leave as names and counts only.
     const research = cap.features?.research === true && plainObject(cap.research)
@@ -101,7 +103,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
       && typeof bundle.bundle_sha256 === 'string' && /^[0-9a-f]{64}$/.test(bundle.bundle_sha256);
     return { activation:activationState(cap.activation?.state),
       ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
-      features:{ prior_outreach:cap.features?.prior_outreach === true, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
+      features:{ prior_outreach:cap.features?.prior_outreach === true, stages, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
         engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, library }, research };
   }
 
@@ -192,6 +194,28 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     catch { throw fault('decisions_invalid'); }
   }
 
+  // Every decision since `since`, whole, for the approval loop (src/lib/autonomy.mjs). Control Center answers at most 100,
+  // oldest first, so each page starts just before the last one read. Anything it cannot read to the end is a fault: a missing
+  // no must never read as silence. His words (exact_payload) stay in memory; reason_text never leaves this function.
+  async function decisionHistory(since) {
+    const seen = new Map();
+    let from = since;
+    for (let page = 0; page < 20; page++) {
+      const res = await request(`/decisions?since=${encodeURIComponent(from)}`);
+      if (!res.ok) { await discard(res); throw fault('decisions_unavailable'); }
+      const body = await jsonResponse(res);
+      if (body?.ok !== true || !Array.isArray(body.decisions)) throw fault('decisions_invalid');
+      try { body.decisions.forEach(validateDecision); } catch { throw fault('decisions_invalid'); }
+      const before = seen.size;
+      for (const d of body.decisions) seen.set(`${d.proposal_id}|${d.decided_at}`, { proposal_id:d.proposal_id, decision:d.decision, decided_at:d.decided_at, payload_sha256:d.payload_sha256 ?? null,
+        stage:d.stage ?? null, amended:d.amended === true, exact_payload:d.exact_payload ?? null, amount_usd:d.amount_usd ?? null, amended_sha256:d.amended_sha256 ?? null, carried_out:d.carried_out ?? null, reason_code:d.reason_code ?? null });
+      if (body.decisions.length < 100) return [...seen.values()];
+      if (seen.size === before) break;
+      from = new Date(Math.max(...body.decisions.map(d => Date.parse(d.decided_at))) - 1).toISOString();
+    }
+    throw fault('decisions_truncated');
+  }
+
   async function readReport(runId) {
     const res = await request(`/reports/${encodeURIComponent(runId)}`);
     if (res.status === 404) { await discard(res); return null; }
@@ -236,7 +260,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return value;
   }
 
-  return { local, capabilities, postAttempt, readAttempt, directive, decisions, priorOutreach, readReport, postReport, answers, divergent, humour };
+  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, readReport, postReport, answers, divergent, humour };
 }
 
 const POST_REFUSALS = { 400:'receiver_report_refused', 403:'receiver_identity_refused', 413:'receiver_report_too_large', 429:'receiver_rate_limited' };

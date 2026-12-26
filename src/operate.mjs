@@ -3,7 +3,7 @@ import { answersStep } from './ai-answers.mjs';
 import { utcInstant } from './guards/wire.mjs';
 import { bundleLine, verifyBundle } from './lib/protocol-bundle.mjs';
 import { deliver } from './transport.mjs';
-import { buildReport, engineReport, heldEngineReport, protocolRunId, seal } from './orchestrator.mjs';
+import { buildReport, engineReport, heldEngineReport, invitationId, protocolRunId, seal } from './orchestrator.mjs';
 import { captureExport, exportHold } from './lib/export-client.mjs';
 import { dropPriorMindmake, readPriorMindmake } from './lib/prior-outreach.mjs';
 import { emailAction, templateRevision } from './lib/draft-press.mjs';
@@ -11,12 +11,16 @@ import { applyIcp, readCredits, readIcp, researchAvailability } from './lib/cc-s
 import { activationState, heldBy, heldReport, localFlag } from './lib/hold.mjs';
 import { sourceReviewHold } from './lib/review-due.mjs';
 import { readingAge, whyNotRead, withReadingAge } from './lib/reading-age.mjs';
+import { autonomyServed, withAutonomy } from './lib/autonomy.mjs';
+import { icpCurrent } from './stages/prepare.mjs';
 import { instructionAcks, instructionSummary, readInstruction, servesEngineState } from './lib/engine-state.mjs';
 
 // One Control Center run, in the protocol's order: journal the attempt, pull the directive, do the engine's own work
 // inside the walls, report and read back, read Krish's decisions, close the attempt. Nothing here sends, posts,
 // publishes, spends or deletes: an approval only means Krish said yes to exactly that payload, and he acts himself.
 const DAY = 86_400_000;
+// This engine's first live run: every decision since then is read, because a no stops a plan for good.
+const FIRST_RUN = '2026-10-19T00:00:00.000Z';
 const SNAKE = /^[a-z][a-z0-9_]{0,63}$/;
 // Only a lost response leaves the outcome open; every other failure is definite.
 const UNCERTAIN = new Set(['receiver_transport_uncertain']);
@@ -234,6 +238,22 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       const { payload_sha256, ...body } = envelope;
       envelope = seal({ ...body, holds:[...body.holds, reviewHold].slice(0, 40),
         activity:[...body.activity.slice(0, 39), { line:reviewHold.detail.slice(0, 500), evidence_url:null }] });
+    }
+    // The approval loop (src/lib/autonomy.mjs), only while Control Center serves its steps, says the engine is autonomous and
+    // nothing holds it: a held run reads no decision before its report and proposes no step.
+    summary.autonomy = { state:'not_served' };
+    if (autonomyServed(directive, ccFeatures) && mayContinue(ccActivation)) {
+      phase = 'autonomy';
+      let decisions = null, template = null;
+      try { decisions = await client.decisionHistory(FIRST_RUN); }
+      catch (e) { if (errorCode(e) === 'receiver_unauthorized') throw e; }
+      try { [template] = sourceRevision(); } catch { /* no plan is written without the approved template */ }
+      const icp = snapshot?.icp ?? served.icp;
+      const measured = Boolean(privateReport) && privateReport.status !== 'held';
+      ({ envelope, summary:summary.autonomy } = withAutonomy(envelope, { decisions, at:attempt.started_at, buyer:icpCurrent(icp, attempt.started_at) ? icp : null, template, policy,
+        northStar:repo?.northStar ?? null, measured, builders:measured ? privateReport.scorecard.metrics.weekly_builders?.value ?? null : null,
+        actions:new Map((privateReport?.actions ?? []).filter(a => a.status === 'pending_human').map(a => [invitationId(a), a])) }));
+      phase = 'plan';
     }
     if (by.length) envelope = heldReport(envelope, { by, policy, unconfirmed:!directive || !['active','held'].includes(ccActivation) });
     // The age of the North Star number comes first when this run did not measure it and the last reading is over a week old.

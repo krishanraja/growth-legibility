@@ -121,6 +121,11 @@ export function ccEngineStateRefusal(body, version) {
 /** Why Control Center would refuse one proposal of a report at `version`, or null when it takes it. */
 export function ccProposalRefusal(p, version) {
   if (!ccIsObj(p) || ccExtra(p, version === '1.0.0' ? CC_PROPOSAL_KEYS : CC_PROPOSAL_KEYS_1_8)) return 'unknown_field';
+  const stage = p.stage ?? null, parent = p.parent_proposal_id ?? null;
+  if (![null, 'plan', 'go_live', 'check_in'].includes(stage) || (parent !== null && (!CC_ID.test(parent) || parent === p.proposal_id))) return 'stage';
+  if (stage === 'plan' && p.wall === 'none') return 'plan_wall';
+  if (stage === 'go_live' && (!['send', 'post', 'spend'].includes(p.wall) || !parent)) return 'go_live';
+  if (stage === 'check_in' && (p.wall !== 'strategy' || !parent || !p.exact_payload)) return 'check_in';
   if (p.subject_ref !== undefined && p.subject_ref !== null && !/^(contact|target|event):[A-Za-z0-9_-]{1,64}$/.test(p.subject_ref)) return 'subject_ref';
   if (p.source_revision !== undefined && p.source_revision !== null) {
     if (!Array.isArray(p.source_revision) || !p.source_revision.length || p.source_revision.length > 8) return 'source_revision';
@@ -182,13 +187,15 @@ export async function standIn(t, options = {}) {
     draftPress = false, capabilities = cap => cap,
     // Serve 1.20.0 (features.engine_state and features.krish_instruction): the engine's state and Krish's instruction.
     engineState = false,
+    // Serve the approval loop's steps (1.1.0, features.stages); the directive says who acts in constraints.autonomy.
+    stages = false,
   } = options;
   const reports = new Map(), attempts = new Map(), log = [], priorOutreachReads = [];
   const capabilitiesBody = () => {
     const served = engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
       : priorOutreach ? { schema_version:'1.11.0', schema_versions:['1.0.0','1.1.0','1.2.0','1.11.0'] } : { schema_version:'1.2.0', schema_versions:['1.0.0','1.1.0','1.2.0'] };
     return { ...served, engine_id:'growth-legibility', product_slug:wrongCapability ? 'other' : 'legibility', idempotency:true, activation:{ state:'active', activated_on:'2026-10-18' },
-      features:{ directive:true, ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) } };
+      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) } };
   };
   let posts = 0, hidden = 0;
   if (conflictWith) reports.set(conflictWith.run_id, conflictWith);
@@ -214,7 +221,11 @@ export async function standIn(t, options = {}) {
       return send(200, { ok:true, schema_version:'1.11.0', read_at:'2026-10-19T05:10:30.000Z', prior_outreach:Object.fromEntries(ids.map(id => [id, priorOutreach[id] ?? UNKNOWN_RECORD])) });
     }
     if (route === '/directive' && req.method === 'GET') return directiveStatus === 200 ? send(200, { ok:true, chosen_by:'rule', directive }) : send(directiveStatus, { error:'unavailable' });
-    if (route === '/decisions' && req.method === 'GET') return send(200, { ok:true, decisions });
+    if (route === '/decisions' && req.method === 'GET') {
+      // As Control Center: those after `since`, oldest first, at most 100 (decisionsSince in api/_growthEngines.ts).
+      const after = Date.parse(url.searchParams.get('since') ?? '');
+      return send(200, { ok:true, decisions:decisions.filter(d => stages ? Date.parse(d.decided_at) > after : true).sort((a, b) => stages ? Date.parse(a.decided_at) - Date.parse(b.decided_at) : 0).slice(0, 100) });
+    }
     if (route === '/attempts' && req.method === 'POST') {
       const a = JSON.parse(body); const old = attempts.get(a.attempt_id);
       if (old && old.status !== 'started') return JSON.stringify(old) === JSON.stringify(a) ? send(200, { ok:true, attempt:a, replayed:true }) : send(409, { error:'attempt_conflict' });

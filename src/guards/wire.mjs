@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 
 export const VERSION = '1.0.0';
+// Control Center protocol 1.1.0: a proposal may carry stage and parent_proposal_id, the steps of the approval loop
+// (ENGINE-PROTOCOL.md, "Autonomy: plan, then go-live"). The report says 1.1.0 only for them, or a later version it needs anyway.
+export const STAGE_VERSION = '1.1.0';
 // Control Center protocol 1.12.0: a send may carry a version 2 email action, which Krish's Clear drafts into his own Gmail
 // (ENGINE-PROTOCOL.md, "Legibility drafts in his own box"). This engine raises its report to 1.12.0 only for that field, only
 // when the capabilities serve it (features.draft_press), and otherwise sends 1.0.0 exactly as before.
@@ -313,7 +316,7 @@ const SUBJECT_REF = /^contact:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 
 export function validateEngineEnvelope(r) {
   keys(r,['schema_version','engine_id','product_slug','run_id','mode','observed_at','source','status','objectives','activity','proposals','events','holds','credits_spent',...ENGINE_STATE_KEYS,'payload_sha256'],'engine_report');
-  fail([VERSION, DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION].includes(r.schema_version) && line(r.engine_id, 64) && line(r.product_slug, 64), 'engine_report_identity');
+  fail([VERSION, STAGE_VERSION, DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION].includes(r.schema_version) && line(r.engine_id, 64) && line(r.product_slug, 64), 'engine_report_identity');
   const draftPress = [DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION].includes(r.schema_version);
   fail(protocolId(r.run_id) && allowed(r.mode,['live','synthetic']) && dateTime(r.observed_at), 'engine_report_run');
   fail(allowed(r.status,['ready','held','degraded']), 'engine_report_status');
@@ -333,7 +336,13 @@ export function validateEngineEnvelope(r) {
   const proposalIds = new Set();
   for (const p of r.proposals ?? []) {
     keys(p,['proposal_id','title','why','kind','wall','amount_usd','channel','objective_key','exact_payload','payload_sha256','evidence','close_condition','expires_at',
-      ...(draftPress ? ['subject_ref','source_revision'] : [])],'engine_proposal');
+      ...(r.schema_version === VERSION ? [] : ['stage','parent_proposal_id']), ...(draftPress ? ['subject_ref','source_revision'] : [])],'engine_proposal');
+    // 1.1.0, as Control Center's parseProposal reads it: a plan waits behind a wall, a go-live goes out through one and names its
+    // plan, a check-in is a strategy call on its plan with its progress in words.
+    fail(orNull(p.stage, v => allowed(v, ['plan','go_live','check_in'])) && orNull(p.parent_proposal_id, v => protocolId(v) && v !== p.proposal_id), 'engine_proposal_stage');
+    fail(p.stage !== 'plan' || p.wall !== 'none', 'engine_proposal_plan_wall');
+    fail(p.stage !== 'go_live' || (allowed(p.wall, ['send','post','spend']) && p.parent_proposal_id), 'engine_proposal_go_live');
+    fail(p.stage !== 'check_in' || (p.wall === 'strategy' && p.parent_proposal_id && line(p.exact_payload ?? '', 8000)), 'engine_proposal_check_in');
     // 1.12.0: a version 2 email action travels only at 1.12.0, only on a prepared send, naming the same person in subject_ref,
     // with the files its words were written from, and its digest binding exactly that action. Nothing else carries these.
     if (isActionV2Text(p.exact_payload)) {
@@ -359,6 +368,7 @@ export function validateEngineEnvelope(r) {
     keys(p.close_condition,['event','reference'],'engine_close_condition');
     fail(snake(p.close_condition.event) && orNull(p.close_condition.reference, v => str(v, 500)), 'engine_close_condition');
   }
+  fail(r.schema_version !== STAGE_VERSION || (r.proposals ?? []).some(p => p.stage), 'engine_report_1_1_0_without_stage');
   // Raise the version only for the field it is for: a 1.12.0 report carries at least one version 2 email action.
   fail(r.schema_version !== DRAFT_PRESS_VERSION || (r.proposals ?? []).some(p => isActionV2Text(p.exact_payload)), 'engine_report_1_12_0_without_action_v2');
   // 1.16.0: the credits this run spent, at most 40, and the version only for them (or 1.20.0, which also carries the state).
@@ -426,5 +436,8 @@ export function validateDirective(d) {
 }
 export function validateDecision(x) {
   fail(x && typeof x === 'object' && typeof x.proposal_id === 'string' && allowed(x.decision,['approved','declined','done']) && dateTime(x.decided_at) && orNull(x.payload_sha256, hex64), 'decision_shape');
+  // 1.1.0 and later: the step it answers, his own version when he changed it, how he carried it out and why he said no.
+  fail(orNull(x.stage, v => allowed(v, ['plan','go_live','check_in'])) && orNull(x.amended, v => typeof v === 'boolean') && orNull(x.exact_payload, v => str(v, 8000))
+    && orNull(x.amount_usd, Number.isFinite) && orNull(x.amended_sha256, hex64) && orNull(x.carried_out, snake) && orNull(x.reason_code, snake), 'decision_fields');
   return x;
 }

@@ -97,8 +97,8 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     const engineState = cap.features?.engine_state === true && atLeast(cap.schema_version, ENGINE_STATE_VERSION) && receiverTakes(cap, ENGINE_STATE_VERSION);
     const ai_answers = cap.features?.ai_answers === true && atLeast(cap.schema_version,'1.22.0');
     const ai_answers_detail = ai_answers && cap.features?.ai_answers_detail === true && atLeast(cap.schema_version,'1.26.0');
-    // 1.3.0 and 1.23.0: the scoped context, and in its drafts what happened after each one (src/lib/outcomes.mjs).
-    const mail_outcomes = cap.features?.context === true && cap.features?.mail_outcomes === true && atLeast(cap.schema_version,'1.23.0');
+    // No version (26 December 2026): what came of each invitation he drafted (src/lib/outcomes.mjs).
+    const proposal_outcomes = cap.features?.proposal_outcomes === true;
     // 1.62.0: a forecast beside the number, only when a report carrying one would be taken.
     const forecast = cap.features?.forecast === true && atLeast(cap.schema_version, FORECAST_VERSION) && receiverTakes(cap, FORECAST_VERSION);
     const reading_stale = cap.features?.reading_stale === true && atLeast(cap.schema_version, FORECAST_VERSION) && receiverTakes(cap, FORECAST_VERSION);
@@ -109,7 +109,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return { activation:activationState(cap.activation?.state),
       ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
       features:{ prior_outreach:cap.features?.prior_outreach === true, stages, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
-        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, mail_outcomes, forecast, reading_stale, library }, research };
+        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, proposal_outcomes, forecast, reading_stale, library }, research };
   }
 
   // 1.11.0: each person's Mindmake record, for 1 to 50 distinct contact ids. Only the asked ids leave this function, each
@@ -125,16 +125,18 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return Object.fromEntries(ids.filter(id => Object.hasOwn(body.prior_outreach, id)).map(id => [id, body.prior_outreach[id]]));
   }
 
-  // 1.3.0 (features.context): the drafts and their coverage line, and nothing else in the context leaves this function.
-  async function context() {
-    const res = await request('/context');
-    if (res.status === 404) { await discard(res); throw fault('context_not_supported'); }
+  // features.proposal_outcomes: what came of each invitation. Only ids, times and coverage lines leave this function.
+  async function outcomes() {
+    const res = await request('/outcomes');
+    if (res.status === 404) { await discard(res); throw fault('outcomes_not_supported'); }
     if (res.status === 429) { await discard(res); throw fault('receiver_rate_limited'); }
-    if (!res.ok) { await discard(res); throw fault('context_unavailable'); }
+    if (!res.ok) { await discard(res); throw fault('outcomes_unavailable'); }
     const body = await jsonResponse(res);
-    if (body?.ok !== true || !plainObject(body.context)) throw fault('context_invalid');
-    const { records, coverage } = body.context;
-    return { records:{ drafts:records?.drafts ?? null }, coverage:(Array.isArray(coverage) ? coverage : []).filter(c => c?.source === 'drafts') };
+    if (body?.ok !== true || !plainObject(body.outcomes)) throw fault('outcomes_invalid');
+    const { proposals, coverage } = body.outcomes, list = v => Array.isArray(v) ? v : [];
+    return { proposals:Array.isArray(proposals) ? proposals.map(p => ({ proposal_id:p?.proposal_id ?? null, drafted_at:p?.drafted_at ?? null, sent_at:p?.sent_at ?? null, replied_at:p?.replied_at ?? null,
+      meeting_booked_for:p?.meeting_booked_for ?? null, meeting_held_at:p?.meeting_held_at ?? null })) : null,
+      coverage:list(coverage).map(c => ({ source:c?.source ?? null, available:c?.available === true, complete:c?.complete === true })) };
   }
 
   async function readAttempt(attemptId) {
@@ -215,17 +217,13 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return { chosen_by:body.chosen_by, directive:body.directive };
   }
 
+  // The decisions for the run's own tally, every page of them, without his words.
   async function decisions(since) {
-    const res = await request(`/decisions?since=${encodeURIComponent(since)}`);
-    if (!res.ok) { await discard(res); throw fault('decisions_unavailable'); }
-    const body = await jsonResponse(res);
-    if (body?.ok !== true || !Array.isArray(body.decisions)) throw fault('decisions_invalid');
-    try { return body.decisions.map(validateDecision).map(({ proposal_id, decision, decided_at, payload_sha256 }) => ({ proposal_id, decision, decided_at, payload_sha256:payload_sha256 ?? null })); }
-    catch { throw fault('decisions_invalid'); }
+    return (await decisionHistory(since)).map(({ proposal_id, decision, decided_at, payload_sha256 }) => ({ proposal_id, decision, decided_at, payload_sha256 }));
   }
 
-  // Every decision since `since`, whole, for the approval loop (src/lib/autonomy.mjs). Control Center answers at most 100,
-  // oldest first, so each page starts just before the last one read. Anything it cannot read to the end is a fault: a missing
+  // Every decision since `since`, whole, for the approval loop (src/lib/autonomy.mjs). Control Center answers oldest first, at
+  // most 1,000 (100 until 26 December 2026), so any answer of 100 or more may have a next page, and each page starts just before the last one read. Anything it cannot read to the end is a fault: a missing
   // no must never read as silence. His words (exact_payload) stay in memory; reason_text never leaves this function.
   async function decisionHistory(since) {
     const seen = new Map();
@@ -290,7 +288,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return value;
   }
 
-  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, context, research, readReport, postReport, answers, divergent, humour };
+  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, outcomes, research, readReport, postReport, answers, divergent, humour };
 }
 
 const POST_REFUSALS = { 400:'receiver_report_refused', 403:'receiver_identity_refused', 413:'receiver_report_too_large', 429:'receiver_rate_limited' };

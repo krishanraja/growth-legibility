@@ -80,7 +80,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
   try { await client.postAttempt(attempt); }
   catch (e) { return { summary:{ ...summary, error_code:errorCode(e), journal:'not_started' }, privateReport:null }; }
 
-  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null, outcomeRows = null, outcomes = null, readings = null;
+  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null, outcomeRows = null, outcomesKnown = null, outcomes = null, readings = null;
   try {
     let directive = null, directiveHold = null;
     try { directive = (await client.directive(directiveDate)).directive; }
@@ -217,9 +217,9 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         summary.prior_outreach = read;
         // What happened after each draft, before anything new is prepared: held, or not served, it is never asked for.
         summary.outcomes = { state:'not_served', reason:'outcomes_not_served' };
-        if (ccFeatures?.mail_outcomes === true && snapshot.candidates?.length && mayContinue(ccActivation)) {
+        if (ccFeatures?.proposal_outcomes === true && snapshot.candidates?.length && mayContinue(ccActivation)) {
           phase = 'outcomes';
-          ({ rows:outcomeRows, summary:summary.outcomes } = await readOutcomes(client, { mayContinue, at:attempt.started_at }));
+          ({ rows:outcomeRows, known:outcomesKnown, summary:summary.outcomes } = await readOutcomes(client, { mayContinue, at:attempt.started_at }));
           if (summary.outcomes.state !== 'not_served') snapshot = applyOutcomes(snapshot, outcomeRows);
         }
       }
@@ -263,7 +263,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       envelope = engineReport(privateReport, { runId, directive, directiveHold, draftPress, credits, state });
       if (outcomeRows?.length) {
         const { payload_sha256, ...body } = envelope;
-        envelope = seal({ ...body, activity:[...body.activity.slice(0, 39), { line:outcomesLine(outcomeRows), evidence_url:null }] });
+        envelope = seal({ ...body, activity:[...body.activity.slice(0, 39), { line:outcomesLine(outcomeRows, outcomesKnown), evidence_url:null }] });
       }
     } else {
       envelope = heldEngineReport({ runId, at:attempt.started_at, revision, mode:synthetic ? 'synthetic' : 'live', policy, directive, directiveHold, extraHolds, icp:served.icp, credits, state });
@@ -295,7 +295,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       const measured = Boolean(privateReport) && privateReport.status !== 'held';
       ({ envelope, summary:summary.autonomy } = withAutonomy(envelope, { decisions, at:attempt.started_at, buyer:icpCurrent(icp, attempt.started_at) ? icp : null, template, policy,
         northStar:repo?.northStar ?? null, measured, builders:measured ? privateReport.scorecard.metrics.weekly_builders?.value ?? null : null,
-        outcomes:outcomeRows, actions:new Map((privateReport?.actions ?? []).filter(a => a.status === 'pending_human').map(a => [invitationId(a), a])) }));
+        outcomes:outcomeRows, outcomesKnown, actions:new Map((privateReport?.actions ?? []).filter(a => a.status === 'pending_human').map(a => [invitationId(a), a])) }));
       phase = 'plan';
     }
     // AEO-Engine's best win kit he has not answered, as one ask, and the watch on public pages. Neither while held.

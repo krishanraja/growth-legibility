@@ -46,6 +46,14 @@ Saving these words also changes who Control Center's own daily search for new pe
 
 The engine looks none of this up. It reads what a source brings with the person, and no source is attached. No list is bought.
 
+## Questions, prepared and unsent
+
+`config/shop-research.json` holds ten questions for Control Center's research desk, one day's worth: six about the buyer, such as what size "mid-sized" means and which budget a shop would pay from, and four about rivals, such as who already sells shops a test like this. Each says what its answer decides. When part of one shop's fit is unknown, `fitQuestions` in `src/lib/shop-questions.mjs` writes the question that would settle it. It never asks about a person.
+
+Nothing sends any of them. The one door to the desk refuses while the engine is held, and nothing calls it. One day of the desk costs about $0.03, paid by Control Center, so sending them is a later step with its own yes.
+
+The watch on rivals has an empty list (`config/market-watch.json`). Who goes on it comes from the answers, and Krish chooses. A shop being pursued as a customer is never listed, because this repository is public.
+
 ## Groups and angles
 
 Two groups of people: `shop`, someone who runs online sales at a retailer, and `agency`, someone at an agency that runs a retailer's shop.

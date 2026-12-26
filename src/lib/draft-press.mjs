@@ -11,6 +11,8 @@ import { canonical, isContactId, validateActionV2, validateSourceRevision } from
 
 /** The file every invitation's words are written from, by its path in this repository, with '/' on every platform. */
 export const TEMPLATE_SOURCE = Object.freeze({ repo:'krishanraja/growth-legibility', path:'docs/OUTREACH-TEMPLATE.md' });
+/** The file an invitation to a shop is written from. */
+export const SHOP_TEMPLATE_SOURCE = Object.freeze({ repo:'krishanraja/growth-legibility', path:'docs/SHOP-INVITATION.md' });
 
 // A channel that is an email Krish sends from his own box. Anything else (a LinkedIn note, a form) stays plain words.
 const EMAIL_CHANNEL = /^(?:manual-)?e-?mail$/;
@@ -28,8 +30,9 @@ export function gitBlobSha(bytes) {
 }
 
 /** source_revision for the template as this checkout holds it. The runner checks out the default branch, as Control Center reads it. */
-export function templateRevision(read = () => readFileSync(fileURLToPath(new URL(`../../${TEMPLATE_SOURCE.path}`, import.meta.url)))) {
-  return validateSourceRevision([{ repo:TEMPLATE_SOURCE.repo, path:TEMPLATE_SOURCE.path, sha:gitBlobSha(read()) }]);
+export function templateRevision(read, source = TEMPLATE_SOURCE) {
+  read ??= () => readFileSync(fileURLToPath(new URL(`../../${source.path}`, import.meta.url)));
+  return validateSourceRevision([{ repo:source.repo, path:source.path, sha:gitBlobSha(read()) }]);
 }
 
 /**

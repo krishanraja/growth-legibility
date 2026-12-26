@@ -68,7 +68,7 @@ Each of these is a named gap. The step that needs it holds, and nothing fills it
 |---|---|
 | Legibility's goal, and what counts as a success with a shop | No target, no objective and no band is set for this buyer |
 | What a shop is offered free, and the price | `plan_needs_offer`: no two-week plan is written, and the 30-day free trial is never offered to a shop |
-| When the product's page goes live | No invitation may quote a visit or link to a result |
+| When the product's page goes live | `visits_not_open`: no invitation may quote a visit, and none carries a link ([SHOP-INVITATION.md](SHOP-INVITATION.md)) |
 | Whether his 24 December words "autonomous and opportunistic only" allow plans from this engine | The approval steps stay as built, behind the hold |
 
 ## What still describes builders of AI tools, and why it stays

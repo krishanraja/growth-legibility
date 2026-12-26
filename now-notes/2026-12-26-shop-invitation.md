@@ -1,0 +1,3 @@
+Status: Held. The engine has an invitation for shops and fills it by rule from one dated visit on the product's public record, for one named person at a time. No note can be written yet: the product's visits are not open, and Krish has not approved the words (docs/SHOP-INVITATION.md). His October template is unchanged.
+Next: Prepare the questions for the research desk and the watch on rivals, S4 in docs/GET-GOING.md.
+North Star check (2026-12-26): recalibration proposed. The number counts builders making trusted reads, and the buyer Krish ruled on is shops, so this work moves no counted number until he rules on the goal.

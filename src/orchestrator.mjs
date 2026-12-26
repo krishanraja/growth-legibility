@@ -6,6 +6,7 @@ import { creditsActivity, siteActivity } from './lib/cc-signals.mjs';
 import { isoWeek, measure } from './stages/measure.mjs';
 import { capture } from './capture.mjs';
 import { icpCurrent, prepare } from './stages/prepare.mjs';
+import { isShopPool } from './lib/shop-buyer.mjs';
 
 // Bump when the same input produces a semantically different scorecard. Preserve earlier private files.
 const SCORECARD_REVISION = 'trusted-keys-v1';
@@ -127,13 +128,15 @@ function actionProposal(a, draftPress) {
     // 1.12.0, only when Control Center serves the Draft press: the same approved words as a version 2 email action, so his
     // Clear drafts them into his own Gmail. The proposal keeps its id; the digest binds the whole action. Anything that cannot
     // be one (no contact id or record, not an email, no subject line) stays plain words, exactly as before.
-    const v2 = draftPress ? emailAction(a) : null;
+    // A note to a shop is written from its own file, so its revision is that file's, or it stays plain words.
+    const revision = isShopPool(a.candidate.pool) ? draftPress?.shop_source_revision : draftPress?.source_revision;
+    const v2 = revision ? emailAction(a) : null;
     if (!v2?.ok) return base;
     return {
       ...base,
       why:clip([`Scored ${a.score} of 100 against the approved buyer definition, from a signal observed ${a.lineage.signal_observed_at}.`, mindmakeWhy(mindmake), 'If Krish approves, Control Center drafts these exact words into his own Gmail and he sends them himself; the engine never sends.'].filter(Boolean).join(' '), 1000),
       channel:'email', exact_payload:v2.exact_payload, payload_sha256:sha256(v2.exact_payload),
-      subject_ref:`contact:${v2.action.recipient_contact_id}`, source_revision:structuredClone(draftPress.source_revision),
+      subject_ref:`contact:${v2.action.recipient_contact_id}`, source_revision:structuredClone(revision),
     };
   }
   const subject = a.opportunity_id ? `opportunity:${short(a.opportunity_id)}` : `candidate:${short(a.candidate_id)}`;

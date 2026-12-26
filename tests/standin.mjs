@@ -260,9 +260,8 @@ export async function standIn(t, options = {}) {
     if (route === '/reports' && req.method === 'POST') {
       posts++; if (beforePost) await beforePost();
       let r; try { r = JSON.parse(body); validateEngineEnvelope(r); } catch { return send(400, { error:'invalid_report' }); }
-      // The vendored schema is 1.61.0, so a 1.62.0 forecast is read by the ported rule and the rest by the schema.
       if (r.objectives.some(o => o.forecast && (r.schema_version !== '1.62.0' || ccForecastRefusal(o.forecast)))) return send(400, { error:'forecast' });
-      if (schemaErrors({ ...r, schema_version:r.schema_version === '1.62.0' ? '1.61.0' : r.schema_version, objectives:r.objectives.map(({ forecast:_, ...o }) => o) }, REPORT_SCHEMA).length) return send(400, { error:'schema' });
+      if (schemaErrors(r, REPORT_SCHEMA).length) return send(400, { error:'schema' });
       // As Control Center: a version it does not take, or a proposal its parser refuses, is a 400 and nothing is stored.
       const cap = capabilities(capabilitiesBody());
       if (!(Array.isArray(cap.schema_versions) ? cap.schema_versions : [cap.schema_version]).includes(r.schema_version)) return send(400, { error:'schema_version' });

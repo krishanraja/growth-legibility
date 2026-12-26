@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The date in the North Star's first sentence moved from 31 December 2026 to 29 March 2027, by Krish's yes on 26 December. The Founding 200 targets, the weekly number, its steps and the hold are unchanged. Whether the goal still fits the new buyer, online shops, is not decided. (2026-12-26)
 - Held. The proposed invitation to shops no longer says what a shop's own figures show, because nobody has measured it. A shop whose software is read as "unknown" no longer counts as not on Shopify. Krish has not approved the words, and no invitation can be written yet. (2026-12-26)
 - Held. The five steps for the shop buyer are built. The path from an invitation to money has six steps, all blind, with no price in it. Nothing works on this buyer until Krish saves it in Control Center, approves the invitation's words, and the product opens its record of visits. (2026-12-26)
 - Held. Ten questions about the shop buyer and about rivals are written in the research desk's own shape, and the engine can write the question that would settle an unknown part of a shop's fit. None has been sent and nothing sends them. The list of rivals to watch is still empty. (2026-12-26)
@@ -94,7 +95,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-26): recalibration proposed. The number counts builders making trusted reads, and the buyer Krish ruled on is shops, so this work moves no counted number until he rules on the goal.
+- North Star check (2026-12-26): recalibration proposed. The targets count builders, and the buyer Krish ruled on is shops, so he still has to rule on the goal.
 
 ## Read next
 

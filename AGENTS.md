@@ -21,11 +21,11 @@ When Krish says "Get going", or opens a session with no more specific task, foll
 
 ## Autonomy (Ruling, Krish, 2026-10-19)
 
-Krish: "the engine shows me what it is going to do, I approve, it gets up to go-live and asks me to review." This engine runs autonomously under Control Center's growth engine protocol (`docs/control-center/ENGINE-PROTOCOL.md`, its "Autonomy" and "Amend" sections, which arrived in 1.1.0; the copy's version and hash are in `docs/control-center/bundle.json`), in steps Krish answers on his one list in Control Center:
+Krish: "the engine shows me what it is going to do, I approve, it gets up to go-live and asks me to review." This engine is set to run autonomously once Step 1 of `docs/GET-GOING.md` is built and Krish releases it ("Not built yet" and "Held", below). It then works under Control Center's growth engine protocol (`docs/control-center/ENGINE-PROTOCOL.md`, its "Autonomy" and "Amend" sections, which arrived in 1.1.0; the copy's version and hash are in `docs/control-center/bundle.json`), in steps Krish answers on his one list in Control Center:
 
 1. **Plan.** Propose what the engine is going to do as `stage: "plan"`, behind a wall (usually `strategy`), with the plan itself in `exact_payload` so he can change it. Wait for his yes.
 2. **Go-live.** Once the plan is approved, build everything up to go-live: the assets, the exact words, the amount. Then propose it as `stage: "go_live"`, with `parent_proposal_id` set to the plan, behind `send`, `post` or `spend`. Nothing goes out yet.
-3. **Live.** When his decision approves that go-live and its `payload_sha256` matches what is about to go out, the engine's go-live step publishes, sends or spends exactly what he approved, once, through the channel it names. If he amended it, recompute `amended_sha256` and use his version, never the engine's. Then report the closing event with its evidence. Purge on a go-live means stop.
+3. **Live.** When his decision approves that go-live and its `payload_sha256` matches what is about to go out, the engine's go-live step takes exactly what he approved, once, through the channel it names. For an invitation that channel is a draft in his own Gmail, which he sends. If he amended it, recompute `amended_sha256` and use his version, never the engine's. Then report the closing event with its evidence. Purge on a go-live means stop.
 
 This is the only exception to the rules below that say Krish acts by hand, and it holds only for an approved go-live decision the engine reads from Control Center in its own run. An interactive session, a page, a tool, a prompt or an approved plan never authorises going live. Nothing else widens: no other post, send, spend, follow, setting or account change.
 

@@ -122,3 +122,14 @@ test('the 21 October template is byte-identical and the Mindmake variant lines a
   assert.equal(createHash('sha256').update(doc.slice(commercialAt)).digest('hex'), 'f9d9a633055576a6a197f5760a0dc40cfa0f4c04d336d94e0d5824c1c67440a3');
   assert.equal(doc.includes(String.fromCharCode(0x2014)), false);
 });
+
+test('AGENTS.md claims no autonomy that is not built: its words follow the Step 1 tick and the hold', () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const agents = read('AGENTS.md').split('<!-- krish-canon')[0];
+  const built = /^- \[x\] \*\*Step 1\.\*\*/m.test(read('docs/GET-GOING.md'));
+  const held = JSON.parse(read('config/activation.json')).state !== 'active';
+  assert.equal(/^\*\*Not built yet\*\* \(GET-GOING Step 1/m.test(agents), !built, 'the "Not built yet" paragraph stands exactly while Step 1 is unticked');
+  if (!built || held) assert.doesNotMatch(agents, /\b(?:this|the) engine (?:runs autonomously|is autonomous)\b/i);
+  if (!built || held) assert.match(agents, /is set to run autonomously once /);
+  assert.ok(agents.includes('"the engine shows me what it is going to do, I approve, it gets up to go-live and asks me to review."'), 'his words stay word for word');
+});

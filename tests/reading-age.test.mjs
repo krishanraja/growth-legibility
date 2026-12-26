@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { READING_MAX_DAYS, readingAge, readingAgeText, whyNotRead } from '../src/lib/reading-age.mjs';
 import { parseReading, readRepoState } from '../src/lib/engine-state.mjs';
-import { validateEngineReport } from '../src/guards/wire.mjs';
+import { sha256, validateEngineReport } from '../src/guards/wire.mjs';
 import { Outbox } from '../src/outbox.mjs';
 import { controlCenter } from '../src/transport.mjs';
 import { operate } from '../src/operate.mjs';
@@ -92,4 +92,23 @@ test('npm run check warns about an old reading, as an Actions annotation in CI, 
   assert.match(old.stdout, /^PASS: /m);
   assert.doesNotMatch(check(7).stdout, /weekly count of builders/);
   assert.match(check(8, { GITHUB_ACTIONS:'true' }).stdout, /^::warning title=North Star number::The weekly count/m);
+});
+
+test('released, an old reading is also Control Center own hold for it, and a held report keeps its one hold', async t => {
+  const old = { value:7, as_of:'2026-10-10' }, release = { activation:ACTIVE, repo:repoWith(old) };
+  const { stored } = await run(t, await standIn(t, { forecast:true }), release);
+  const stale = stored.holds.filter(h => h.reason === 'reading_stale');
+  assert.equal(stored.schema_version, '1.62.0');
+  assert.deepEqual(stale.map(h => [h.objective_key, h.age_days]), [['weekly_builders', 8]]);
+  assert.match(stale[0].detail, /8 days old/);
+  const never = await run(t, await standIn(t, { forecast:true }), { ...release, repo:repoWith(null) });
+  assert.equal(never.stored.holds.find(h => h.reason === 'reading_stale').age_days, null);
+  const held = await run(t, await standIn(t, { forecast:true }), { repo:repoWith(old) });
+  assert.deepEqual(held.stored.holds.map(h => h.reason), ['engine_held']);
+  const before = await run(t, await standIn(t), release);
+  assert.ok(!before.stored.holds.some(h => h.reason === 'reading_stale'));
+  assert.notEqual(before.stored.schema_version, '1.62.0');
+  const change = holds => { const { payload_sha256, ...body } = { ...stored, holds }; return { ...body, payload_sha256:sha256(body) }; };
+  assert.throws(() => validateEngineReport(change([{ reason:'reading_stale', detail:null }])), /engine_hold_reading_stale/);
+  assert.throws(() => validateEngineReport(change([stale[0], { reason:'other', detail:null, age_days:1 }])), /engine_hold/);
 });

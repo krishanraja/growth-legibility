@@ -323,7 +323,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       const old = privateReport?.holds.some(h => h.code === 'stale_snapshot') ?? false;
       const age = readingAge({ reading:repo.reading ?? null, measured:Number.isFinite(metric?.value) && !old, at:attempt.started_at });
       summary.reading = { state:age.state, days:age.days };
-      envelope = withReadingAge(envelope, age, { why:whyNotRead({ metric, old, holds:extraHolds }), held:by.length > 0, instructed:state.served && Boolean(state.instruction) });
+      envelope = withReadingAge(envelope, age, { why:whyNotRead({ metric, old, holds:extraHolds }), held:by.length > 0, instructed:state.served && Boolean(state.instruction), served:ccFeatures?.reading_stale === true });
     }
     // Whether the present way of working reaches this week's step, from real counts only (src/lib/forecast.mjs). The longer
     // reading of the app it needs is a second request, so a held run never makes it, and its failure never touches the number.

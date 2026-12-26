@@ -4,7 +4,7 @@ Status: Current
 Owner: Krish Raja
 Last verified: 2026-12-25
 
-> By 31 December 2026, the Founding 200 targets are met for real: 75 builders with a first trusted read and 30 returning, each earned by a useful product test or a rich named invitation, never a list.
+> By 29 March 2027, the Founding 200 targets are met for real: 75 builders with a first trusted read and 30 returning, each earned by a useful product test or a rich named invitation, never a list.
 >
 > By March 2027, this engine can trace every production agent behind Legibility's North Star to the channel that earned it, and puts the next week's effort where settled mainnet revenue comes from.
 

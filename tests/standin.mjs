@@ -206,13 +206,15 @@ export async function standIn(t, options = {}) {
     context = null,
     // Serve 1.62.0 (features.forecast), as control-center pull request 1240 writes it: read with the ported parseForecast below.
     forecast = false,
+    // Serve the research desk (features.research): (requests) => rows, or a status to refuse with.
+    research = null,
   } = options;
   const reports = new Map(), attempts = new Map(), log = [], priorOutreachReads = [];
   const capabilitiesBody = () => {
     const served = forecast ? { schema_version:'1.62.0', schema_versions:[...CC_VERSIONS, '1.62.0'] } : context ? { schema_version:'1.23.0', schema_versions:[...CC_VERSIONS] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
       : priorOutreach ? { schema_version:'1.11.0', schema_versions:['1.0.0','1.1.0','1.2.0','1.11.0'] } : { schema_version:'1.2.0', schema_versions:['1.0.0','1.1.0','1.2.0'] };
     return { ...served, engine_id:'growth-legibility', product_slug:wrongCapability ? 'other' : 'legibility', idempotency:true, activation:{ state:'active', activated_on:'2026-10-18' },
-      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(context ? { context:true, mail_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) } };
+      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(research ? { research:true } : {}), ...(context ? { context:true, mail_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) }, ...(research ? { research:{ kinds:['search', 'question'], per_day:{ search:10, question:5 } } } : {}) };
   };
   let posts = 0, hidden = 0;
   if (conflictWith) reports.set(conflictWith.run_id, conflictWith);
@@ -238,6 +240,7 @@ export async function standIn(t, options = {}) {
       return send(200, { ok:true, schema_version:'1.11.0', read_at:'2026-10-19T05:10:30.000Z', prior_outreach:Object.fromEntries(ids.map(id => [id, priorOutreach[id] ?? UNKNOWN_RECORD])) });
     }
     if (route === '/context' && req.method === 'GET') return !context ? send(404, { error:'context_not_supported' }) : typeof context === 'number' ? send(context, { error:'refused' }) : send(200, { ok:true, context });
+    if (route === '/research' && req.method === 'POST') return !research ? send(404, { error:'research_not_supported' }) : typeof research === 'number' ? send(research, { error:'refused' }) : send(200, { ok:true, research:research(JSON.parse(body).requests) });
     if (route === '/directive' && req.method === 'GET') return directiveStatus === 200 ? send(200, { ok:true, chosen_by:'rule', directive }) : send(directiveStatus, { error:'unavailable' });
     if (route === '/decisions' && req.method === 'GET') {
       // As Control Center: those after `since`, oldest first, at most 100 (decisionsSince in api/_growthEngines.ts).

@@ -14,6 +14,7 @@ import { readingAge, whyNotRead, withReadingAge } from './lib/reading-age.mjs';
 import { autonomyServed, withAutonomy } from './lib/autonomy.mjs';
 import { forecastWeek, readForecastConfig, withForecast } from './lib/forecast.mjs';
 import { trustedReads } from './stages/measure.mjs';
+import { applyCandidates, readCandidates } from './lib/candidate-source.mjs';
 import { applyOutcomes, calibrationInput, outcomesLine, readOutcomes } from './lib/outcomes.mjs';
 import { icpCurrent } from './stages/prepare.mjs';
 import { instructionAcks, instructionSummary, readInstruction, servesEngineState } from './lib/engine-state.mjs';
@@ -61,12 +62,13 @@ export function matchDecisions(decisions, envelope) {
 // activation is this repository's own flag (readActivation in src/lib/hold.mjs, from config/activation.json; the CLI always
 // passes it, and a missing file reads as held). Held here or by Control Center, the run measures, proposes nothing and
 // reports one hold (Ruling, Krish, 2026-10-29).
+// candidateSource is where people would come from (src/lib/candidate-source.mjs). None exists, so the CLI passes none.
 // repo is this repository's own state (readRepoState in src/lib/engine-state.mjs; the CLI passes it): with Control Center's
 // 1.20.0 the report carries the engine's priorities, obsessions and next steps from it, and acks Krish's instruction by id
 // (Ruling, Krish, 2026-11-11). His words never reach the summary, which is printed: only the id and a digest do.
 export async function operate({ client, outbox, policy, corpusSha, at = new Date().toISOString(), loadSnapshot = null, invocation,
   synthetic = false, revision = 'unversioned-local', directiveDate = null, clock = () => new Date().toISOString(), appExport = { state:'absent' },
-  sourceRevision = templateRevision, activation, repo = null }) {
+  sourceRevision = templateRevision, activation, repo = null, candidateSource = { state:'absent' } }) {
   const command = 'operate';
   const runId = protocolRunId(command, at, invocation);
   const attempt = { attempt_id:runId, command, run_id:runId, status:'started', phase:'start', error_code:null, started_at:new Date(at).toISOString() };
@@ -192,6 +194,18 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       // record absent, which prepare holds as unknown. A rejected bearer stops the run.
       // Held, nothing is proposed, so no one's record is read; a record the snapshot brought is still dropped, so every
       // person holds as mindmake_history_unknown and the one hold names it among what readiness needs.
+      // People from a source, only when one is attached and nothing holds the engine; none is attached today.
+      phase = 'candidates';
+      summary.candidates = { state:'absent', reason:'candidate_source_missing', people:0, refused:0 };
+      if (candidateSource.state === 'ready' && mayContinue(ccActivation)) {
+        const read = await readCandidates(candidateSource, { client, mayContinue, icp:snapshot.icp, at:attempt.started_at });
+        summary.candidates = read.summary;
+        if (read.summary.state === 'read') {
+          const applied = applyCandidates(snapshot, read.answer);
+          snapshot = applied.snapshot;
+          Object.assign(summary.candidates, { state:applied.reason ? 'refused' : 'read', reason:applied.reason, people:applied.people, refused:applied.refused });
+        }
+      }
       phase = 'prior_outreach';
       if (!mayContinue(ccActivation)) ({ snapshot } = dropPriorMindmake(snapshot));
       else {

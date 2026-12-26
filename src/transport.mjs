@@ -191,6 +191,19 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return reply;
   }
 
+  // 1.6.0, open to this engine from 1.13.0: the research desk. Called only through askResearch (src/lib/candidate-source.mjs),
+  // which a held run never passes. A refusal is final for the run: nothing is asked twice.
+  async function research(requests) {
+    const res = await request('/research', { method:'POST', body:JSON.stringify({ requests }) });
+    if (res.status === 404) { await discard(res); throw fault('research_not_supported'); }
+    if (res.status === 429) { await discard(res); throw fault('receiver_rate_limited'); }
+    if (!res.ok) { await discard(res); throw fault('research_unavailable'); }
+    const body = await jsonResponse(res);
+    const rows = body?.ok === true && Array.isArray(body.research) ? body.research : null;
+    if (!rows || rows.length !== requests.length || !requests.every(q => rows.some(r => r?.request_id === q.request_id && r.kind === q.kind && ['answered', 'empty', 'failed', 'over_cap'].includes(r.status)))) throw fault('research_invalid');
+    return rows.map(r => ({ request_id:r.request_id, kind:r.kind, status:r.status, evidence:Array.isArray(r.evidence) ? r.evidence : [], answer:r.answer ?? null }));
+  }
+
   async function directive(date = null) {
     const query = date ? `?date=${encodeURIComponent(date)}` : '';
     const res = await request(`/directive${query}`);
@@ -276,7 +289,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return value;
   }
 
-  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, context, readReport, postReport, answers, divergent, humour };
+  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, context, research, readReport, postReport, answers, divergent, humour };
 }
 
 const POST_REFUSALS = { 400:'receiver_report_refused', 403:'receiver_identity_refused', 413:'receiver_report_too_large', 429:'receiver_rate_limited' };

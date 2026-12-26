@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The engine has an invitation for shops and fills it by rule from one dated visit on the product's public record, for one named person at a time. No note can be written yet: the product's visits are not open, and Krish has not approved the words (docs/SHOP-INVITATION.md). His October template is unchanged. (2026-12-26)
 - Held. The engine can now tell whether a shop, an agency and a person fit the buyer Krish ruled on, from dated public evidence on their own record, and says unknown when a part has none. The smallest size and the job titles come from the words he saves. It looks nobody up, and someone who fits still waits for a visit that is on record. (2026-12-26)
 - Held. The engine now knows which buyer is saved in Control Center, prepares nobody for a buyer that is not saved, and will not offer shops the older 30-day trial. The buyer Krish ruled on, online sales leads at larger shops not on Shopify and their agencies, has its groups, its angles and the exact words for him to save (docs/SHOP-BUYER.md). (2026-12-26)
 - Held. The first group of the growth plan is merged behind the hold (pull requests 87 to 96), and the operating guide now says what is true of AEO-Engine's win kits and of a green pull request that does not merge. (2026-12-26)
@@ -74,7 +75,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): Build the invitation for shops and the drafting that fills it, S2 in docs/GET-GOING.md.
+- Next (2026-12-26): Prepare the questions for the research desk and the watch on rivals, S4 in docs/GET-GOING.md.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");

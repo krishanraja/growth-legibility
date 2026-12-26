@@ -16,7 +16,7 @@
     },
     {
       "path": "config/policy.json",
-      "sha256": "5acb2e652531c946658a8eade9ad662a698dffbf00102041b8edf45e1c8fe554"
+      "sha256": "a7bdec5e3e5ce56592de722afb73f4482c571b0cbb610ab27b71b7bd3202e432"
     },
     {
       "path": "fixtures/snapshot.json",
@@ -24,11 +24,11 @@
     },
     {
       "path": "contracts/example-report.json",
-      "sha256": "69d4be887de5fc6dc3fb2eb8e87427eb94e98a236ed510d642ab16bc2c8ece5d"
+      "sha256": "991370be84b369f4e3b02dd7d8b24effba36bd07c68bb26a8bd9fe5096d6a0fd"
     },
     {
       "path": "contracts/example-engine-report.json",
-      "sha256": "b9080121c610152de0b2de04770a19ae69758370bd2f170648cf285961316dc8"
+      "sha256": "4447d4aaf608011bea5308c0233dfe19e82610fa9691655c3f821b3f5ca101de"
     }
   ]
 }

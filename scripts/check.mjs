@@ -6,12 +6,17 @@ import { spawnSync } from 'node:child_process';
 import { validatePolicy,validateSnapshot } from '../src/guards/wire.mjs';
 import { buildReport, engineReport, protocolRunId } from '../src/orchestrator.mjs';
 import { checkClock, formatWarning, sourceReviewWarning } from './review-due.mjs';
+import { readRepoState } from '../src/lib/engine-state.mjs';
+import { readingAge, readingAgeText } from '../src/lib/reading-age.mjs';
 const root=resolve(import.meta.dirname,'..');
 const json=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 validatePolicy(json('config/policy.json'));
 // A warning, never a failure: the source review is due a week before the lock (scripts/review-due.mjs).
 const reviewWarning=sourceReviewWarning(json('config/policy.json').source_review_due,checkClock());
 if(reviewWarning)console.log(formatWarning(reviewWarning));
+// The same kind of warning for the North Star number: over a week old, or with no dated reading (src/lib/reading-age.mjs).
+const ageWarning=readingAgeText(readingAge({reading:readRepoState(root).reading,at:checkClock()}));
+if(ageWarning)console.log(formatWarning(`${ageWarning} Krish can start a held run by hand to read it (docs/OPERATIONS.md, "Held").`,process.env,'North Star number'));
 validateSnapshot(json('fixtures/snapshot.json'),'2026-10-18T12:00:00Z');
 const c=json('_corpus/manifest.json');
 const sources=verifySources(join(root,'_corpus'),c);

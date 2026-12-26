@@ -46,10 +46,10 @@ The first two parts are built and held. Work on them reaches nobody until Krish 
 - **Bar.** Outside accounts with at least one trusted read through the API or MCP since Monday 00:00 UTC. Krish's own and internal accounts are left out. Trusted means a product came back at 0.7 or higher with a calibration version. An incomplete source gives no number, never a zero. The weekly targets are Krish's, set on 23 October ([NORTH_STAR.md](NORTH_STAR.md)).
 - **Good.** Actions run 40595794935 on 27 October, the first to read the app's export and measure the count ([history log](history/LOG.md)).
 - **Bad.** The first 11 live runs, in October, were green and measured nothing (FAILURES F20).
-- **Check.** Blocks the merge: `node --test tests/measure.test.mjs tests/export-client.test.mjs tests/attribution.test.mjs`. They use invented records. No check notices that the live number has gone stale.
+- **Check.** Blocks the merge: `node --test tests/measure.test.mjs tests/export-client.test.mjs tests/attribution.test.mjs`. They use invented records. `node --test tests/reading-age.test.mjs` proves that a number over a week old is said first in the report; `npm run check` warns about it and does not fail.
 - **Judge.** The app, which keeps its own daily count. On 21 December it found 0 outside production keys with a trusted read. It counts keys and we count accounts, so the two can differ ([NOW.md](../NOW.md)).
 - **Last result.** 0 on 14 November. Five weeks old, so treat this week's number as unknown.
-- **Raise it.** Take a fresh reading. Krish can start "Operate with Control Center" by hand on GitHub while the engine is held. It spends nothing and proposes nothing, and it files one held report. Next, make a run that measures nothing for three days say so as a fault, which is planned for F20 and not built.
+- **Raise it.** Take a fresh reading. Krish can start "Operate with Control Center" by hand on GitHub while the engine is held. It spends nothing and proposes nothing, and it files one held report. A run now says how old the number is. Next, make a run that measures nothing for three days a fault in its own right, which is planned for F20 and not built.
 - **Stop when.** The count is read every week and agrees with the app's, or the difference is explained in one line.
 
 ### The run and its report to Control Center

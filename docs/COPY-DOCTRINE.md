@@ -12,6 +12,10 @@ It serves the North Star directly: 75 builders with a first trusted read and 30 
 
 Krish's explicit copy correction governs the pilot invitations: introduce the sender and business, explain Legibility in plain English, say where it adds to or could replace existing extraction, state the intended benefit and test criteria, and offer a 30-day free trial for feedback. Use [OUTREACH-TEMPLATE.md](OUTREACH-TEMPLATE.md), tailoring the workflow and contact channel. Demo evidence supports the explanation; do not open with unexplained test prices or jargon. This overrides the demonstration-first ordering below for these invitations without weakening evidence requirements or authorising sends.
 
+### Shops, 26 December 2026
+
+Krish ruled that online sales leads at mid-sized and large retailers not on Shopify, and their agencies, are this engine's buyer. Their note has its own words and rules in [SHOP-INVITATION.md](SHOP-INVITATION.md), and nothing below was written for them. It applies once he saves that buyer in Control Center.
+
 ### Commercial-leader route, 27 October 2026
 
 Krish chose to go in through commercial leaders (Ruling, Krish, 2026-10-27). Wave 1 writes to commercial leaders at companies that buy product data for their own agents or products; commercial leaders at retailers and brands are a separate, later pool with its own wording, never in the same wave, and brands wanting SEO or GEO consultancy are not prospected. The note leads with one commercial outcome the pilot will measure (cost and speed, revenue from agents, or trust and risk: "test and learn what works"), never a measured lift, then the one offer, and the one ask is to reply to book a 25-minute call. The call ends with the test report on their own product pages and an introduction to the engineer who gets the trial key; that engineer's first trusted read is what counts.

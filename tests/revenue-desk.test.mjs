@@ -64,3 +64,23 @@ test('the adapter carries no em dash, exclamation or dollar figure, and AGENTS.m
   assert.match(agents, /## Revenue desk/);
   assert.match(agents, /config\/revenue-desk\.json/);
 });
+
+// Ruling (Krish, 2026-12-26): "yes, treat them as the buyer and build the steps". docs/SHOP-BUYER.md; FAILURES F91.
+test('the path to money for shops is blind at every step, says why, and carries no price, trial or target', async () => {
+  const { shop_path: path, money_path: earlier } = adapter();
+  assert.deepEqual(path.steps.map(s => s.step), ['invitation_sent', 'reply', 'conversation', 'shop_sees_its_result', 'shop_pays', 'shop_pays_again']);
+  assert.equal(earlier.length, 5, 'the earlier path is unchanged');
+  for (const s of path.steps) {
+    assert.equal(s.stage, 'measure_first', s.step);
+    assert.ok(s.blind_because.length > 20, s.step);
+    if (!s.read.length) assert.ok(s.waits_on_decision, `${s.step} has no source, so it names the decision it waits on`);
+    for (const r of s.read) {
+      assert.ok(existsSync(join(root, r.path)), r.path);
+      if (r.export) assert.equal(typeof (await import(pathToFileURL(join(root, r.path)).href))[r.export], 'function');
+      if (r.field) assert.match(readFileSync(join(root, r.path), 'utf8'), new RegExp(`\\b${r.field}\\b`));
+    }
+  }
+  const words = JSON.stringify(path);
+  assert.doesNotMatch(words, /\d|trial|\b(?:USD|GBP|EUR)\b/, 'no figure of any kind, and never the older offer');
+  assert.deepEqual(path.steps.map(s => s.waits_on_decision).filter(Boolean).length, 3);
+});

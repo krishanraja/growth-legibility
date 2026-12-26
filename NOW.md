@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. Once released, a run whose weekly count of builders is over a week old also holds with Control Center's own reason for it, reading_stale. A held report still carries its one hold. (2026-12-26)
 - Held. Once released, the engine brings Krish the best page to make for AI assistants, one at a time, and can watch listed public pages for changes. The list of rivals is empty until the business is chosen, and before it is filled the last readings need a private place that outlives a run. (2026-12-26)
 - Held. The way in for a source of people is built with nobody in it: once Control Center serves contacts that fit the approved buyer, a released run can take them, bound to that buyer. A held run asks for nobody. (2026-12-26)
 - Held. Once released, the engine says each run whether its present way of working reaches this week's step of the North Star, from real counts of the last four weeks, and says unknown when it cannot count them. No target or date moved. (2026-12-26)

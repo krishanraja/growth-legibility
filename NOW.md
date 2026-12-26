@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The first group of the growth plan is merged behind the hold (pull requests 87 to 96), and the operating guide now says what is true of AEO-Engine's win kits and of a green pull request that does not merge. (2026-12-26)
 - Held. The protocol copy is Control Center's final 1.62.0, byte for byte. What came of each invitation is read from the route Control Center built for this engine, and every page of Krish's decisions is read. (2026-12-26)
 - Held. Once released, a run whose weekly count of builders is over a week old also holds with Control Center's own reason for it, reading_stale. A held report still carries its one hold. (2026-12-26)
 - Held. Once released, the engine brings Krish the best page to make for AI assistants, one at a time, and can watch listed public pages for changes. The list of rivals is empty until the business is chosen, and before it is filled the last readings need a private place that outlives a run. (2026-12-26)

@@ -91,14 +91,14 @@ export function applyOutcomes(raw, rows) {
   return snapshot;
 }
 
-/** The input the reader's calibration takes (validOutcomes in src/lib/reader.mjs), by candidate id. `reads` are trusted reads: { account_id, occurred_at }. Pure. */
+/** The input the reader's calibration takes (validOutcomes in src/lib/reader.mjs), by candidate id. `reads` are trusted reads: { account_id, at }. Pure. */
 export function calibrationInput(snapshot, rows, { at, reads = [] }) {
   const by = new Map(rows.map(r => [r.proposal_id, r]));
   const outcomes = [];
   for (const c of whole(snapshot)) {
     const r = by.get(invitationId({ candidate:c, candidate_id:c.id }));
     if (!r) continue;
-    const first = reads.filter(x => c.account_id && x.account_id === c.account_id).map(x => x.occurred_at).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+    const first = reads.filter(x => c.account_id && x.account_id === c.account_id).map(x => x.at).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
     outcomes.push({ id:c.id, sent_at:r.sent_at, replied_at:r.replied_at, first_read_at:first });
   }
   return { captured_at:new Date(at).toISOString(), outcomes };

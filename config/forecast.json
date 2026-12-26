@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "source": "docs/ENGINE-ARCHITECTURE.md, section 11, Ladder budget (27 October 2026)",
+  "weeks": 4,
+  "october_assumptions": {
+    "first_reads_a_week_from_calls": 3,
+    "inbound_first_reads_a_week": [5, 15, 20, 25],
+    "earlier_builders_active_share": 0.45
+  }
+}

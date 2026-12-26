@@ -630,7 +630,7 @@ A run loads only the cards its spec names. **Wave 1 loads the five marked ★, p
 | 21 Dec | 203 | about 67 | Holiday |
 | 28 Dec | 300 | about 68 | Holiday |
 
-**On these assumptions the plan misses the ladder from 16 Nov.** Hitting 300 needs inbound first reads of about 80 a week by early December, roughly 3 times the assumption. That depends on partners, framework listings and agent-native usage proving out by 30 Nov. If they don't, U5 recovery plays apply. These are rough figures to be replaced by measured rates.
+**On these assumptions the plan misses the ladder from 16 Nov.** Hitting 300 needs inbound first reads of about 80 a week by early December, roughly 3 times the assumption. That depends on partners, framework listings and agent-native usage proving out by 30 Nov. If they don't, U5 recovery plays apply. These are rough figures to be replaced by measured rates. *Since 26 December 2026 `src/lib/forecast.mjs` does that on every released run; the assumptions above stay in `config/forecast.json` for comparison.*
 
 ## 12. The 20x target, against real baselines from this repo
 

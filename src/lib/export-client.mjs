@@ -87,10 +87,11 @@ async function discard(response) { try { await response.body?.cancel(); } catch 
 
 // The window the engine asks for: the campaign to date (when the clock is activated) plus the trailing seven days and
 // the ISO week to date, ending at the run clock, never longer than the app serves.
-export function exportWindow(at, policy) {
+// `weeks` reaches back that many whole ISO weeks more, for the forecast (src/lib/forecast.mjs).
+export function exportWindow(at, policy, weeks = 0) {
   const end = Date.parse(at);
   if (!Number.isFinite(end)) throw fault('export_window_invalid');
-  const starts = [end - 7 * DAY, isoWeek(end).start];
+  const starts = [end - 7 * DAY, isoWeek(end).start - weeks * 7 * DAY];
   const activated = Date.parse(policy?.campaign?.activated_at ?? '');
   if (Number.isFinite(activated) && activated < end) starts.push(activated);
   const start = Math.max(Math.min(...starts), end - MAX_WINDOW_DAYS * DAY);
@@ -130,8 +131,8 @@ export function composeSnapshot(e, { testMode = false } = {}) {
 
 // Fetch, compose and validate. Returns the snapshot and the clock to measure it at: the later of the run clock and the
 // app's capture time, so a capture a moment after the run started is not refused as future.
-export async function captureExport(client, { at, policy, clock = () => new Date().toISOString(), attribution = false }) {
-  const window = exportWindow(at, policy);
+export async function captureExport(client, { at, policy, clock = () => new Date().toISOString(), attribution = false, weeks = 0 }) {
+  const window = exportWindow(at, policy, weeks);
   const body = await client.fetchExport({ ...window, attribution:attribution === true });
   const snapshot = composeSnapshot(body, { testMode:client.local });
   const captured = Date.parse(snapshot.captured_at);

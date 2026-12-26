@@ -4,6 +4,11 @@
   "why": "The revenue desk is ai-harness's revenue-desk method: it reads each step from work to money, says which step is blind, where the money is stuck and whether this week's rung can be reached, and proposes one 7-day test. This file is the thin adapter that tells the method where this engine reads each step. It holds no figures and no people.",
   "venture": "legibility",
   "repo": "krishanraja/growth-legibility",
+  "buyer": {
+    "ruled": "Online sales leads at mid-sized and large retailers not on Shopify, and their agencies (Ruling, Krish, 2026-12-26: \"yes, treat them as the buyer and build the steps\").",
+    "saved": "Control Center still holds the earlier buyer until Krish saves the new words; src/lib/shop-buyer.mjs buyerKind says which one is saved.",
+    "applies": "The money path and trial entry gate below belong to the earlier buyer. They are not read for shops, whose offer, price and measure of success are not decided (docs/SHOP-BUYER.md)."
+  },
   "method": {
     "name": "revenue-desk",
     "read": "get_skill('revenue-desk') once ai-harness admits it; until then a local ai-harness checkout, else unavailable and the engine runs as before",

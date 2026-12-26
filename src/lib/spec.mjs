@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { calendarDay, canonical, sha256 } from '../guards/wire.mjs';
 import { ladderRung } from './engine-state.mjs';
+import { buyerKind } from './shop-buyer.mjs';
 
 // The wave spec: the one plan Krish signs (docs/ENGINE-ARCHITECTURE.md, section 2). It is compiled by rule from what the
 // repository and Control Center already hold: the week, the approved buyer's revision, the approved template's revision, the
 // policy and the North Star's ladder. Nothing in it is measured or guessed, so the same facts always compile to the same
 // bytes, and a yes is checked by compiling the spec again and comparing digests: when the buyer, the template or a limit has
-// moved since, the digest differs, his yes no longer applies and the plan goes back to him. It names no kind of buyer.
+// moved since, the digest differs, his yes no longer applies and the plan goes back to him. The plan's one offer, the 30-day free
+// trial, was approved for the earlier buyer only. What a shop is offered is not decided, so a shop buyer has no plan (docs/SHOP-BUYER.md).
 export const WAVE_DAYS = 14;
 const DAY = 86_400_000;
 const SCHEMA = JSON.parse(readFileSync(new URL('../../specs/wave-spec.schema.json', import.meta.url), 'utf8'));
@@ -47,9 +49,9 @@ export function validateSpec(spec) {
   return spec;
 }
 
-/** The spec for the wave that starts on the Monday `starts`, or null when no approved buyer or no template revision is known. */
+/** The spec for the wave that starts on the Monday `starts`, or null when no approved buyer, no template revision or no decided offer is known. */
 export function compileSpec({ starts, buyer, template, policy, northStar = null }) {
-  if (buyer?.status !== 'approved' || !buyer.revision || !/^[0-9a-f]{40}$/.test(template?.sha ?? '')) return null;
+  if (buyer?.status !== 'approved' || !buyer.revision || !/^[0-9a-f]{40}$/.test(template?.sha ?? '') || buyerKind(buyer) !== 'earlier') return null;
   const ends = day(Date.parse(`${starts}T00:00:00Z`) + (WAVE_DAYS - 1) * DAY);
   const perRun = Math.min(policy.max_actions, 5);
   const rung = ladderRung(northStar, `${ends}T00:00:00Z`);

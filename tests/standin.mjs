@@ -169,6 +169,19 @@ export function ccPress(p, { record, shas }) {
   return { draft:{ to:a.value.recipient_contact_id, subject:a.value.subject, body:a.value.body, mailbox:'krish' } };
 }
 
+// A port of parseForecast (control-center src/lib/objectiveForecast.ts, pull request 1240): a sentence when refused, else null.
+export function ccForecastRefusal(v) {
+  const count = n => n === null || (typeof n === 'number' && Number.isFinite(n) && n >= 0);
+  const extra = (o, keys) => Object.keys(o).some(k => !keys.includes(k));
+  if (!v || typeof v !== 'object' || extra(v, ['from', 'to', 'needed', 'happened', 'reaches', 'basis', 'inputs'])) return 'shape';
+  if (![v.from, v.to].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) || v.to < v.from) return 'days';
+  if (!count(v.needed) || !count(v.happened) || !['yes', 'no', 'unknown'].includes(v.reaches)) return 'counts';
+  if (typeof v.basis !== 'string' || !v.basis.trim() || v.basis.length > 1000) return 'basis';
+  const inputs = v.inputs ?? [];
+  if (!Array.isArray(inputs) || inputs.length > 8 || inputs.some(n => extra(n, ['measure', 'needed', 'happened']) || !n.measure?.trim() || n.measure.length > 120 || !count(n.needed) || !count(n.happened))) return 'inputs';
+  return v.reaches !== 'unknown' && [v, ...inputs].some(n => n.needed === null || n.happened === null) ? 'blind' : null;
+}
+
 export const DIRECTIVE = {
   // Control Center serves its newest 1.x; this engine still sends 1.0.0, which it accepts.
   schema_version:'1.2.0', directive_id:'legibility:2026-10-19', engine_id:'growth-legibility', for_date:'2026-10-19',
@@ -191,13 +204,15 @@ export async function standIn(t, options = {}) {
     stages = false,
     // Serve what happened after each draft (features.context and mail_outcomes): the context answer, or a status to refuse with.
     context = null,
+    // Serve 1.62.0 (features.forecast), as control-center pull request 1240 writes it: read with the ported parseForecast below.
+    forecast = false,
   } = options;
   const reports = new Map(), attempts = new Map(), log = [], priorOutreachReads = [];
   const capabilitiesBody = () => {
-    const served = context ? { schema_version:'1.23.0', schema_versions:[...CC_VERSIONS] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
+    const served = forecast ? { schema_version:'1.62.0', schema_versions:[...CC_VERSIONS, '1.62.0'] } : context ? { schema_version:'1.23.0', schema_versions:[...CC_VERSIONS] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
       : priorOutreach ? { schema_version:'1.11.0', schema_versions:['1.0.0','1.1.0','1.2.0','1.11.0'] } : { schema_version:'1.2.0', schema_versions:['1.0.0','1.1.0','1.2.0'] };
     return { ...served, engine_id:'growth-legibility', product_slug:wrongCapability ? 'other' : 'legibility', idempotency:true, activation:{ state:'active', activated_on:'2026-10-18' },
-      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(context ? { context:true, mail_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) } };
+      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(context ? { context:true, mail_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) } };
   };
   let posts = 0, hidden = 0;
   if (conflictWith) reports.set(conflictWith.run_id, conflictWith);
@@ -245,7 +260,9 @@ export async function standIn(t, options = {}) {
     if (route === '/reports' && req.method === 'POST') {
       posts++; if (beforePost) await beforePost();
       let r; try { r = JSON.parse(body); validateEngineEnvelope(r); } catch { return send(400, { error:'invalid_report' }); }
-      if (schemaErrors(r, REPORT_SCHEMA).length) return send(400, { error:'schema' });
+      // The vendored schema is 1.61.0, so a 1.62.0 forecast is read by the ported rule and the rest by the schema.
+      if (r.objectives.some(o => o.forecast && (r.schema_version !== '1.62.0' || ccForecastRefusal(o.forecast)))) return send(400, { error:'forecast' });
+      if (schemaErrors({ ...r, schema_version:r.schema_version === '1.62.0' ? '1.61.0' : r.schema_version, objectives:r.objectives.map(({ forecast:_, ...o }) => o) }, REPORT_SCHEMA).length) return send(400, { error:'schema' });
       // As Control Center: a version it does not take, or a proposal its parser refuses, is a 400 and nothing is stored.
       const cap = capabilities(capabilitiesBody());
       if (!(Array.isArray(cap.schema_versions) ? cap.schema_versions : [cap.schema_version]).includes(r.schema_version)) return send(400, { error:'schema_version' });

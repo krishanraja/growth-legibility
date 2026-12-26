@@ -83,6 +83,21 @@ function identityIndex(accounts) {
   return { resolve, entities, byCanonical: new Map(entities.map((entity) => [entity.id, entity])) };
 }
 
+// The three marks of a trusted read: the product was found, at or above the gate, by a named calibration.
+const trustedBy = (policy) => (read) => read.product_present && Number.isFinite(read.confidence)
+  && read.confidence >= policy.trust_gate && Boolean(read.calibration_version?.trim());
+
+/** Every trusted read by a real builder in a snapshot, as weekly_builders counts them: { builder, account_id, at }. */
+export function trustedReads(snapshot, policy) {
+  const index = identityIndex(unique(snapshot.accounts));
+  return unique(snapshot.reads).filter((read) => ['api', 'mcp'].includes(read.interface) && trustedBy(policy)(read))
+    .map((read) => ({ builder: index.resolve(read.account_id), account_id: read.account_id, at: read.occurred_at }))
+    .filter((read) => {
+      const entity = index.byCanonical.get(read.builder);
+      return entity && !entity.internal && Date.parse(read.at) >= entity.enrolled;
+    });
+}
+
 /**
  * Pure measurement of a validated snapshot. Window boundaries are [start, end);
  * records after `at` never count. Missing coverage produces null, including zero.
@@ -137,8 +152,7 @@ export function measure(snapshot, at, policy) {
       const entity = index.byCanonical.get(read.canonical);
       return entity && !entity.internal && Date.parse(read.occurred_at) >= entity.enrolled;
     }).sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at) || a.id.localeCompare(b.id));
-  const trusted = (read) => read.product_present && Number.isFinite(read.confidence)
-    && read.confidence >= policy.trust_gate && Boolean(read.calibration_version?.trim());
+  const trusted = trustedBy(policy);
   const firstTrusted = new Map();
   for (const read of apiReads) {
     if (qualifiedIds.has(read.canonical) && inCampaign(read.occurred_at) && trusted(read) && !firstTrusted.has(read.canonical)) firstTrusted.set(read.canonical, read);

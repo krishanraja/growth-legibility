@@ -4,11 +4,11 @@
   "artifacts": [
     {
       "path": "src/guards/wire.mjs",
-      "sha256": "4febb8276a46162ad0f2dba606ace1fb66912d5f9885d663e874beb8dafb3f65"
+      "sha256": "2c4c55ee858e568cd4664592aea77baf8f67fd902b2dc766c651f567ec2540d6"
     },
     {
       "path": "src/stages/measure.mjs",
-      "sha256": "51e3e37b5de97772d2cb0338f9ab863bb3438c23b37588ed04769daa765e4210"
+      "sha256": "d6e987378cfd909c364e0097e2dae63c3ad94d3e7a5f090b4d1bc6170cc31e50"
     },
     {
       "path": "src/stages/prepare.mjs",

@@ -165,3 +165,9 @@ manifest.json was refrozen for `src/guards/wire.mjs`. Both frozen examples are u
 ## What happened after a draft (protocol 1.3.0 and 1.23.0, 26 December 2026)
 
 With `features.context` and `features.mail_outcomes`, `operate` reads `GET .../context` once, and only `records.drafts` and that source's coverage line leave the transport. From each row whose `proposal_id` is one of this engine's invitations it keeps `sent_at`, `replied_at`, `booked_at`, `opted_out_at` and `bounced_at`, and nothing else. Control Center serves this to Mindmake alone today. If it serves this engine another shape, `invitationOutcomes` in `src/lib/outcomes.mjs` is the one place to change. An incomplete or malformed answer is unknown, and unknown holds everyone already written to.
+
+## The weekly forecast (protocol 1.62.0, 26 December 2026)
+
+When the capabilities say `features.forecast` and take 1.62.0, `weekly_builders` carries `forecast`: `from`, `to`, `needed`, `happened`, `reaches` (`yes`, `no` or `unknown`), `basis` and up to 8 `inputs`, each `{ measure, needed, happened }`. The field names are Control Center's own, read from its pull request 1240 before it merged, and the vendored protocol copy here is still 1.61.0: check them against the merged text when the copy is refreshed. `validateForecast` refuses a yes or a no that rests on anything null. Without the feature, the forecast is one activity line and the report keeps its version.
+
+The forecast reads the app export a second time, over five more whole weeks. A held run never makes that request. If it fails the forecast is unknown and the number is unchanged. manifest.json was refrozen for `src/guards/wire.mjs` and `src/stages/measure.mjs` (`trustedReads`, the same rule exported). Both frozen examples are unchanged.

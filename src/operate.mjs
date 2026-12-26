@@ -12,6 +12,8 @@ import { activationState, heldBy, heldReport, localFlag } from './lib/hold.mjs';
 import { sourceReviewHold } from './lib/review-due.mjs';
 import { readingAge, whyNotRead, withReadingAge } from './lib/reading-age.mjs';
 import { autonomyServed, withAutonomy } from './lib/autonomy.mjs';
+import { forecastWeek, readForecastConfig, withForecast } from './lib/forecast.mjs';
+import { trustedReads } from './stages/measure.mjs';
 import { applyOutcomes, calibrationInput, outcomesLine, readOutcomes } from './lib/outcomes.mjs';
 import { icpCurrent } from './stages/prepare.mjs';
 import { instructionAcks, instructionSummary, readInstruction, servesEngineState } from './lib/engine-state.mjs';
@@ -30,10 +32,6 @@ const UNCERTAIN = new Set(['receiver_transport_uncertain']);
 export function privateFiles({ summary, privateReport, outcomes }) {
   return [...(privateReport ? [[`${privateReport.run_id}.json`, privateReport]] : []), ...(outcomes?.outcomes.length ? [[`${summary.run_id}.outcomes.json`, outcomes]] : [])];
 }
-
-// A read this engine counts as trusted, by the same three marks measure uses (src/stages/measure.mjs).
-const trustedReads = (snapshot, policy) => (Array.isArray(snapshot?.reads) ? snapshot.reads : []).filter(r => r && ['api', 'mcp'].includes(r.interface) && r.product_present
-  && Number.isFinite(r.confidence) && r.confidence >= policy.trust_gate && Boolean(r.calibration_version?.trim()));
 
 export function errorCode(e) {
   if (SNAKE.test(e?.code ?? '')) return e.code;
@@ -205,12 +203,12 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         if (ccFeatures?.mail_outcomes === true && snapshot.candidates?.length && mayContinue(ccActivation)) {
           phase = 'outcomes';
           ({ rows:outcomeRows, summary:summary.outcomes } = await readOutcomes(client, { mayContinue, at:attempt.started_at }));
-          if (outcomeRows) outcomes = calibrationInput(snapshot, outcomeRows, { at:attempt.started_at, reads:trustedReads(snapshot, policy) });
           if (summary.outcomes.state !== 'not_served') snapshot = applyOutcomes(snapshot, outcomeRows);
         }
       }
       phase = 'plan';
       privateReport = buildReport(snapshot, policy, observedAt, corpusSha);
+      if (outcomeRows) outcomes = calibrationInput(snapshot, outcomeRows, { at:attempt.started_at, reads:trustedReads(snapshot, policy) });
       // A later hold must also remove the copied records from the CLI's private report.
       if (summary.prior_outreach?.copied) withoutHistory = () => buildReport(dropPriorMindmake(snapshot).snapshot, policy, observedAt, corpusSha);
       // 1.12.0: an invitation that can be a version 2 email action travels as one only when Control Center serves the Draft
@@ -285,6 +283,18 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       const age = readingAge({ reading:repo.reading ?? null, measured:Number.isFinite(metric?.value) && !old, at:attempt.started_at });
       summary.reading = { state:age.state, days:age.days };
       envelope = withReadingAge(envelope, age, { why:whyNotRead({ metric, old, holds:extraHolds }), held:by.length > 0, instructed:state.served && Boolean(state.instruction) });
+    }
+    // Whether the present way of working reaches this week's step, from real counts only (src/lib/forecast.mjs). The longer
+    // reading of the app it needs is a second request, so a held run never makes it, and its failure never touches the number.
+    summary.forecast = { state:'held', reaches:null };
+    if (!state.served || !repo?.northStar) summary.forecast.state = 'not_served';
+    else if (mayContinue(ccActivation)) {
+      const config = readForecastConfig();
+      let history = snapshot;
+      if (snapshot && !loadSnapshot) try { ({ snapshot:history } = await captureExport(appExport.client, { at:attempt.started_at, policy, clock, weeks:config.weeks + 1 })); } catch { history = null; }
+      const said = forecastWeek({ history, at:attempt.started_at, policy, northStar:repo.northStar, config });
+      envelope = withForecast(envelope, said, { served:ccFeatures?.forecast === true });
+      summary.forecast = { state:said.forecast.reaches === 'unknown' ? 'unknown' : 'measured', reaches:said.forecast.reaches };
     }
     outbox.put(envelope);
     summary.report = { status:envelope.status, mode:envelope.mode, schema_version:envelope.schema_version, payload_sha256:envelope.payload_sha256,

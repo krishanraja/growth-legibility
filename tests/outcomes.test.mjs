@@ -114,7 +114,7 @@ test('served and unreadable, everyone already written to holds and nothing is gu
 test('the calibration input is the shape the reader takes, with the first trusted read when the account is known', () => {
   const rows = invitationOutcomes(served([draft({ replied_at:before(20) })]), AT), snapshot = fixture();
   snapshot.candidates[0].account_id = 'acct-1';
-  const reads = [{ account_id:'acct-1', occurred_at:before(5) }, { account_id:'acct-1', occurred_at:before(9) }, { account_id:'other', occurred_at:before(30) }];
+  const reads = [{ account_id:'acct-1', at:before(5) }, { account_id:'acct-1', at:before(9) }, { account_id:'other', at:before(30) }];
   const input = validOutcomes(calibrationInput(snapshot, rows, { at:AT, reads }));
   assert.deepEqual(input.outcomes, [{ id:C.id, sent_at:before(48), replied_at:before(20), first_read_at:before(9) }]);
   snapshot.candidates[0].account_id = null;

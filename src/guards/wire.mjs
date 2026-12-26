@@ -4,6 +4,8 @@ export const VERSION = '1.0.0';
 // Control Center protocol 1.1.0: a proposal may carry stage and parent_proposal_id, the steps of the approval loop
 // (ENGINE-PROTOCOL.md, "Autonomy: plan, then go-live"). The report says 1.1.0 only for them, or a later version it needs anyway.
 export const STAGE_VERSION = '1.1.0';
+// 1.62.0: a forecast on an objective (features.forecast), whether the present way of working reaches this week's step.
+export const FORECAST_VERSION = '1.62.0';
 // Control Center protocol 1.12.0: a send may carry a version 2 email action, which Krish's Clear drafts into his own Gmail
 // (ENGINE-PROTOCOL.md, "Legibility drafts in his own box"). This engine raises its report to 1.12.0 only for that field, only
 // when the capabilities serve it (features.draft_press), and otherwise sends 1.0.0 exactly as before.
@@ -314,22 +316,39 @@ export function validateSourceRevision(revs) {
 }
 const SUBJECT_REF = /^contact:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+const civilDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+/** A forecast on an objective (1.62.0), as Control Center's parseForecast reads it: anything not measured makes the answer unknown. */
+export function validateForecast(f) {
+  const count = v => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0);
+  keys(f, ['from','to','needed','happened','reaches','basis','inputs'], 'engine_forecast');
+  fail(civilDay(f.from) && civilDay(f.to) && f.to >= f.from, 'engine_forecast_days');
+  fail(count(f.needed) && count(f.happened) && allowed(f.reaches, ['yes','no','unknown']), 'engine_forecast_counts');
+  fail(line(f.basis, 1000) && f.basis.trim() === f.basis, 'engine_forecast_basis');
+  fail(Array.isArray(f.inputs) && f.inputs.length <= 8, 'engine_forecast_inputs');
+  for (const i of f.inputs) { keys(i, ['measure','needed','happened'], 'engine_forecast_input'); fail(line(i.measure, 120) && count(i.needed) && count(i.happened), 'engine_forecast_input'); }
+  fail(f.reaches === 'unknown' || ![f, ...f.inputs].some(x => x.needed === null || x.happened === null), 'engine_forecast_blind');
+  return f;
+}
+
 export function validateEngineEnvelope(r) {
   keys(r,['schema_version','engine_id','product_slug','run_id','mode','observed_at','source','status','objectives','activity','proposals','events','holds','credits_spent',...ENGINE_STATE_KEYS,'payload_sha256'],'engine_report');
-  fail([VERSION, STAGE_VERSION, DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION].includes(r.schema_version) && line(r.engine_id, 64) && line(r.product_slug, 64), 'engine_report_identity');
-  const draftPress = [DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION].includes(r.schema_version);
+  fail([VERSION, STAGE_VERSION, DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION, FORECAST_VERSION].includes(r.schema_version) && line(r.engine_id, 64) && line(r.product_slug, 64), 'engine_report_identity');
+  const draftPress = [DRAFT_PRESS_VERSION, CREDITS_VERSION, ENGINE_STATE_VERSION, FORECAST_VERSION].includes(r.schema_version);
   fail(protocolId(r.run_id) && allowed(r.mode,['live','synthetic']) && dateTime(r.observed_at), 'engine_report_run');
   fail(allowed(r.status,['ready','held','degraded']), 'engine_report_status');
   keys(r.source,['revision','captured_at'],'engine_report_source');
   fail(str(r.source.revision, 128) && dateTime(r.source.captured_at), 'engine_report_source');
   list(r.objectives, 20, 'engine_report_objectives');
   for (const o of r.objectives ?? []) {
-    keys(o,['key','value','unit','window_start','window_end','timezone','availability','reason'],'engine_objective');
+    keys(o,['key','value','unit','window_start','window_end','timezone','availability','reason',...(r.schema_version === FORECAST_VERSION ? ['forecast'] : [])],'engine_objective');
+    if (o.forecast !== undefined) validateForecast(o.forecast);
     fail(snake(o.key) && (o.value === null || (typeof o.value === 'number' && Number.isFinite(o.value))) && str(o.unit, 40), 'engine_objective_value');
     fail(allowed(o.availability,['measured','missing','stale']) && orNull(o.reason, v => str(v, 500)), 'engine_objective_availability');
     fail(o.availability === 'measured' ? o.value !== null : line(o.reason ?? '', 500), 'engine_objective_unknown_needs_reason');
     fail(orNull(o.window_start, dateTime) && orNull(o.window_end, dateTime) && orNull(o.timezone, v => str(v, 64)), 'engine_objective_window');
   }
+  // 1.62.0: the version only for a forecast.
+  fail(r.schema_version !== FORECAST_VERSION || (r.objectives ?? []).some(o => o.forecast), 'engine_report_1_62_0_without_forecast');
   list(r.activity, 40, 'engine_report_activity');
   for (const a of r.activity ?? []) { keys(a,['line','evidence_url'],'engine_activity'); fail(line(a.line, 500) && orNull(a.evidence_url, https), 'engine_activity'); }
   list(r.proposals, 10, 'engine_report_proposals');
@@ -372,7 +391,7 @@ export function validateEngineEnvelope(r) {
   // Raise the version only for the field it is for: a 1.12.0 report carries at least one version 2 email action.
   fail(r.schema_version !== DRAFT_PRESS_VERSION || (r.proposals ?? []).some(p => isActionV2Text(p.exact_payload)), 'engine_report_1_12_0_without_action_v2');
   // 1.16.0: the credits this run spent, at most 40, and the version only for them (or 1.20.0, which also carries the state).
-  fail(r.credits_spent === undefined ? r.schema_version !== CREDITS_VERSION : [CREDITS_VERSION, ENGINE_STATE_VERSION].includes(r.schema_version) && Array.isArray(r.credits_spent) && r.credits_spent.length >= 1 && r.credits_spent.length <= 40, 'engine_report_credits_spent_version');
+  fail(r.credits_spent === undefined ? r.schema_version !== CREDITS_VERSION : [CREDITS_VERSION, ENGINE_STATE_VERSION, FORECAST_VERSION].includes(r.schema_version) && Array.isArray(r.credits_spent) && r.credits_spent.length >= 1 && r.credits_spent.length <= 40, 'engine_report_credits_spent_version');
   validateEngineState(r);
   for (const c of r.credits_spent ?? []) {
     keys(c,['pool','amount','asset','objective_key'],'engine_credit_spent');
@@ -392,7 +411,7 @@ export function validateEngineEnvelope(r) {
 // boundary refuses it first.
 export function validateEngineState(r) {
   const has = ENGINE_STATE_KEYS.some(k => r[k] !== undefined);
-  fail(has ? r.schema_version === ENGINE_STATE_VERSION : r.schema_version !== ENGINE_STATE_VERSION, 'engine_report_state_version');
+  fail(has ? [ENGINE_STATE_VERSION, FORECAST_VERSION].includes(r.schema_version) : r.schema_version !== ENGINE_STATE_VERSION, 'engine_report_state_version');
   const max = STATE_LIMITS;
   for (const k of ENGINE_STATE_KEYS) fail(r[k] === undefined || (Array.isArray(r[k]) && r[k].length <= max[k]), `engine_report_${k}`);
   for (const p of r.priorities ?? []) {

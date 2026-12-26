@@ -1,0 +1,3 @@
+Status: Held. The engine can now tell whether a shop, an agency and a person fit the buyer Krish ruled on, from dated public evidence on their own record, and says unknown when a part has none. The smallest size and the job titles come from the words he saves. It looks nobody up, and someone who fits still waits for a visit that is on record.
+Next: Build the invitation for shops and the drafting that fills it, S2 in docs/GET-GOING.md.
+North Star check (2026-12-26): recalibration proposed. The number counts builders making trusted reads, and the buyer Krish ruled on is shops, so this work moves no counted number until he rules on the goal.

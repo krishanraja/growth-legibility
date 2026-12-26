@@ -32,6 +32,20 @@ Proposed, not saved. Each line is one field on the Buyers page. The places field
 
 Saving these words also changes who Control Center's own daily search for new people looks for, because that search reads the same row. That search is not part of this engine and this engine's hold does not stop it.
 
+## Who fits
+
+`shopFit` in `src/lib/shop-fit.mjs` reads each part from the person's own record. Every fact is a value, the public page it came from and the day it was read, no more than 30 days ago. A part with no such fact is unknown, and an unknown part holds the person as `shop_fit_unknown`. A certain no leaves them out as `shop_does_not_fit`.
+
+| Part | Fits when | Evidence |
+|---|---|---|
+| Retailer | The shop sells to shoppers from its own site | A page on the shop's own site |
+| Size | It has at least the number of staff in Krish's saved words. If they give no number, every size is unknown | A public page that gives the number of staff |
+| Not on Shopify | It runs on a named platform that is not Shopify | A public page that names the platform. Finding no sign of Shopify proves nothing, so that stays unknown |
+| Right person | Their present job title is one of the titles in his saved words | A public page that names their job |
+| Agency, for a person at one | The agency builds or runs this shop, and the shop itself fits | A public page that says so |
+
+The engine looks none of this up. It reads what a source brings with the person, and no source is attached. No list is bought.
+
 ## Groups and angles
 
 Two groups of people: `shop`, someone who runs online sales at a retailer, and `agency`, someone at an agency that runs a retailer's shop.

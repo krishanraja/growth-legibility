@@ -231,7 +231,7 @@ export function validateMindmakeRecord(m, before) {
   return m;
 }
 export function validateCandidate(c, before) {
-  keys(c,['id','account_id','pool','company','project','channel','current_signal','relationship','scores','draft','contact','partner_id'],'candidate');
+  keys(c,['id','account_id','pool','company','project','channel','current_signal','relationship','scores','draft','contact','partner_id','shop'],'candidate');
   keys(c.current_signal,['text','url','observed_at'],'candidate_signal');
   keys(c.relationship,['kind','evidence','url'],'candidate_relationship');
   keys(c.scores,['fit','project','relationship','distribution','timing'],'candidate_scores');
@@ -240,7 +240,20 @@ export function validateCandidate(c, before) {
   fail(date(c.current_signal.observed_at) && (c.contact.last_sent_at===null||before(c.contact.last_sent_at)), 'candidate_dates');
   fail(!Object.hasOwn(c.contact,'contact_id') || isContactId(c.contact.contact_id), 'candidate_contact_id');
   if(Object.hasOwn(c.contact,'prior_mindmake')) validateMindmakeRecord(c.contact.prior_mindmake, before);
+  if(Object.hasOwn(c,'shop')) validateShop(c.shop, before);
   return c;
+}
+// What was read about the shop a person answers for (docs/SHOP-BUYER.md, "Who fits"): each fact is a value or null for unknown,
+// with the public page it was read on and when. The shape only; src/lib/shop-fit.mjs decides what the facts mean.
+const SHOP_FACTS = { sells_online:bool, staff:v => Number.isSafeInteger(v) && v >= 0, platform:v => text(v,120), title:v => text(v,160), agency_runs:bool };
+function validateShop(s, before) {
+  keys(s,['site',...Object.keys(SHOP_FACTS)],'candidate_shop');
+  fail(text(s.site,253) && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(s.site) && !s.site.startsWith('www.'), 'candidate_shop_site');
+  for (const [name, valid] of Object.entries(SHOP_FACTS)) {
+    if (!Object.hasOwn(s,name)) continue;
+    keys(s[name],['value','url','observed_at'],'candidate_shop_fact');
+    fail((s[name].value === null || valid(s[name].value)) && recordLink(s[name].url) && before(s[name].observed_at), 'candidate_shop_fact');
+  }
 }
 export function validateReport(r) {
   keys(r,['schema_version','engine_id','product_slug','run_id','mode','observed_at','source','status','scorecard','actions','holds','opportunities','payload_sha256'],'report');

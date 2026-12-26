@@ -183,3 +183,5 @@ The forecast reads the app export a second time, over five more whole weeks. A h
 ## Which buyer a person belongs to (26 December 2026)
 
 A candidate's `pool` may also be `shop` or `agency`, for the buyer Krish ruled on that day ([SHOP-BUYER.md](../docs/SHOP-BUYER.md)). `prepare` prepares a person only when their pool belongs to the buyer saved in Control Center, and holds the rest as `pool_not_for_saved_buyer`. The manifest digest of `src/stages/prepare.mjs` was refrozen for this.
+
+Such a candidate may also carry `shop`: `site` (a bare host) and any of `sells_online`, `staff`, `platform`, `title` and `agency_runs`, each `{ value, url, observed_at }`, where a null value means unknown. `src/lib/shop-fit.mjs` decides what they mean. The digests of `src/guards/wire.mjs` and `src/stages/prepare.mjs` were refrozen for this on 26 December 2026; no example changed.

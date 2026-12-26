@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fitGaps, shopFit } from '../lib/shop-fit.mjs';
 import { EARLIER_POOLS, SHOP_POOLS, buyerKind, isShopPool, poolFits } from '../lib/shop-buyer.mjs';
 
 const DAY = 86_400_000;
@@ -87,6 +88,8 @@ const HOLD_ACTIONS = {
   invalid_contact_history: 'Correct the missing, invalid, or future last-contact timestamp.',
   ...MINDMAKE_HOLD_ACTIONS,
   shop_fit_unknown: 'Read whether this shop and this person fit the buyer (docs/SHOP-BUYER.md); until each part is read with its evidence, they are unknown and nobody is written to.',
+  shop_does_not_fit: 'Leave this person out: their record shows the shop or their job is not one the saved buyer describes.',
+  visit_not_on_record: 'Wait. An invitation to a shop rests on one dated visit that is on record and may be quoted, and there is none yet (docs/SHOP-BUYER.md).',
   signal_not_current_verified_reference: 'Research a relevant signal with an HTTP(S) source URL and a non-future observation inside the configured freshness window.',
   missing_channel: 'Name the proposed contact channel before drafting.',
   relationship_not_evidenced: 'Verify the relationship or introduction path; names and shared employment do not prove familiarity.',
@@ -289,6 +292,8 @@ function candidatePacket(candidate) {
       prior_mindmake: isRecord(candidate.contact.prior_mindmake) ? Object.fromEntries(MINDMAKE_RECORD.map(key => [key, stringOrNull(candidate.contact.prior_mindmake[key])])) : null,
     },
     partner_id: stringOrNull(candidate.partner_id),
+    // What was read about the shop, bound into the approval; absent for everyone else, so their digests do not change.
+    ...(isRecord(candidate.shop) ? { shop: structuredClone(candidate.shop) } : {}),
   };
 }
 
@@ -401,9 +406,10 @@ function limitsOf(policy) {
 /**
  * Prepare's checks of one candidate, in its order, after its ICP and coverage line and without lineage: the first hold, with
  * the research task it asks for, or else the draft problems. scripts/check-invitation.mjs runs the same gate on the items a
- * session prepares by hand, so the two never disagree.
+ * session prepares by hand, so the two never disagree. `words` are the saved buyer's, which a person at a shop is read against;
+ * without them their fit is unknown.
  */
-export function candidateGate(candidate, now, policy = {}) {
+export function candidateGate(candidate, now, policy = {}, words = null) {
   const clock = clockOf(now);
   const { maxAge, maxFollowups } = limitsOf(policy);
   const score = weightScore(candidate?.scores);
@@ -416,7 +422,11 @@ export function candidateGate(candidate, now, policy = {}) {
   if (contact.last_sent_at !== null && (!Number.isFinite(timestamp(contact.last_sent_at)) || timestamp(contact.last_sent_at) > clock)) return held('invalid_contact_history');
   const [mindmakeHold] = mindmakeHolds(candidate, clock);
   if (mindmakeHold) return held(mindmakeHold);
-  if (isShopPool(candidate.pool)) return held('shop_fit_unknown');
+  if (isShopPool(candidate.pool)) {
+    const fit = shopFit(candidate, { words, at: new Date(clock).toISOString(), maxAgeDays: maxAge });
+    if (fit.verdict !== 'fits') return { ...held(fit.verdict === 'unknown' ? 'shop_fit_unknown' : 'shop_does_not_fit'), gaps: fitGaps(fit) };
+    return held('visit_not_on_record');
+  }
   if (!present(candidate.current_signal?.text) || !validUrl(candidate.current_signal?.url) || !fresh(candidate.current_signal?.observed_at, clock, maxAge)) {
     return held('signal_not_current_verified_reference', 'research_candidate', 'Replace missing, stale, invalid, or future relevance evidence with a current sourced signal.', ['evidence_required']);
   }
@@ -490,7 +500,7 @@ export function prepare(snapshot, at, policy = {}) {
       continue;
     }
     const candidate = entries[0];
-    const gate = candidateGate(candidate, now, policy);
+    const gate = candidateGate(candidate, now, policy, kind === 'shop' ? snapshot.icp.buyer_definition : null);
     if (gate.codes[0] === 'invalid_candidate') {
       holds.push(makeHold('invalid_candidate', target, HOLD_ACTIONS.invalid_candidate));
       continue;
@@ -504,7 +514,7 @@ export function prepare(snapshot, at, policy = {}) {
     const task = gate.task ? [candidateTask(snapshot, candidate, gate.score, gate.task.type, gate.task.work, gate.task.flags)] : [];
     if (!gate.type) {
       const [code] = gate.codes;
-      holds.push(makeHold(code, target, HOLD_ACTIONS[code], ['research_below_threshold', 'introduction_path_required'].includes(code) ? { score: gate.score } : {}));
+      holds.push(makeHold(code, target, HOLD_ACTIONS[code], ['research_below_threshold', 'introduction_path_required'].includes(code) ? { score: gate.score } : gate.gaps ? { gaps: gate.gaps } : {}));
       candidateActions.push(...task);
       continue;
     }

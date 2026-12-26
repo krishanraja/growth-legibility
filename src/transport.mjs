@@ -97,6 +97,8 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     const engineState = cap.features?.engine_state === true && atLeast(cap.schema_version, ENGINE_STATE_VERSION) && receiverTakes(cap, ENGINE_STATE_VERSION);
     const ai_answers = cap.features?.ai_answers === true && atLeast(cap.schema_version,'1.22.0');
     const ai_answers_detail = ai_answers && cap.features?.ai_answers_detail === true && atLeast(cap.schema_version,'1.26.0');
+    // 1.3.0 and 1.23.0: the scoped context, and in its drafts what happened after each one (src/lib/outcomes.mjs).
+    const mail_outcomes = cap.features?.context === true && cap.features?.mail_outcomes === true && atLeast(cap.schema_version,'1.23.0');
     const library = cap.features?.library === true && atLeast(cap.schema_version,'1.35.0');
     const bundle = cap.protocol_bundle;
     const verifiedShape = typeof bundle?.version === 'string' && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(bundle.version)
@@ -104,7 +106,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return { activation:activationState(cap.activation?.state),
       ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
       features:{ prior_outreach:cap.features?.prior_outreach === true, stages, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
-        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, library }, research };
+        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, mail_outcomes, library }, research };
   }
 
   // 1.11.0: each person's Mindmake record, for 1 to 50 distinct contact ids. Only the asked ids leave this function, each
@@ -118,6 +120,18 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     const body = await jsonResponse(res);
     if (body?.ok !== true || !SERVED.test(body.schema_version ?? '') || !plainObject(body.prior_outreach)) throw fault('prior_outreach_invalid');
     return Object.fromEntries(ids.filter(id => Object.hasOwn(body.prior_outreach, id)).map(id => [id, body.prior_outreach[id]]));
+  }
+
+  // 1.3.0 (features.context): the drafts and their coverage line, and nothing else in the context leaves this function.
+  async function context() {
+    const res = await request('/context');
+    if (res.status === 404) { await discard(res); throw fault('context_not_supported'); }
+    if (res.status === 429) { await discard(res); throw fault('receiver_rate_limited'); }
+    if (!res.ok) { await discard(res); throw fault('context_unavailable'); }
+    const body = await jsonResponse(res);
+    if (body?.ok !== true || !plainObject(body.context)) throw fault('context_invalid');
+    const { records, coverage } = body.context;
+    return { records:{ drafts:records?.drafts ?? null }, coverage:(Array.isArray(coverage) ? coverage : []).filter(c => c?.source === 'drafts') };
   }
 
   async function readAttempt(attemptId) {
@@ -260,7 +274,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return value;
   }
 
-  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, readReport, postReport, answers, divergent, humour };
+  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, context, readReport, postReport, answers, divergent, humour };
 }
 
 const POST_REFUSALS = { 400:'receiver_report_refused', 403:'receiver_identity_refused', 413:'receiver_report_too_large', 429:'receiver_rate_limited' };

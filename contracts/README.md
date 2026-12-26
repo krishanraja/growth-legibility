@@ -161,3 +161,7 @@ A proposal may carry `stage` (`plan`, `go_live` or `check_in`) and `parent_propo
 - **Proposal ids**: `legibility:plan:wave-<Monday>`, `legibility:check_in:wave-<Monday>:<day>`, and an invitation keeps `legibility:invite:<person>:<channel>`.
 
 manifest.json was refrozen for `src/guards/wire.mjs`. Both frozen examples are unchanged.
+
+## What happened after a draft (protocol 1.3.0 and 1.23.0, 26 December 2026)
+
+With `features.context` and `features.mail_outcomes`, `operate` reads `GET .../context` once, and only `records.drafts` and that source's coverage line leave the transport. From each row whose `proposal_id` is one of this engine's invitations it keeps `sent_at`, `replied_at`, `booked_at`, `opted_out_at` and `bounced_at`, and nothing else. Control Center serves this to Mindmake alone today. If it serves this engine another shape, `invitationOutcomes` in `src/lib/outcomes.mjs` is the one place to change. An incomplete or malformed answer is unknown, and unknown holds everyone already written to.

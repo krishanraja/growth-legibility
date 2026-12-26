@@ -8,7 +8,7 @@ import { buildReport, engineReport, manualRunId, publicSummary, loadJson } from 
 import { utcInstant, validatePolicy } from './guards/wire.mjs';
 import { Outbox } from './outbox.mjs';
 import { APPROVED_ORIGIN, controlCenter, deliver } from './transport.mjs';
-import { operate } from './operate.mjs';
+import { operate, privateFiles } from './operate.mjs';
 import { exportFromEnv } from './lib/export-client.mjs';
 import { dropPriorMindmake } from './lib/prior-outreach.mjs';
 import { heldReport, readActivation } from './lib/hold.mjs';
@@ -86,7 +86,7 @@ async function main() {
       for (const [name,body] of files) writePrivateJson(output,name,body);
       console.log(JSON.stringify({...summary,control_center_run_id:envelope.run_id},null,2));
     } else if(opts.command==='operate') {
-      const {summary,privateReport}=await operate({client,outbox:db,policy,corpusSha,
+      const ran=await operate({client,outbox:db,policy,corpusSha,
         loadSnapshot:opts.snapshot?()=>loadJson(resolve(opts.snapshot)):null,invocation:plan.invocation,revision:plan.revision,directiveDate:plan.date,
         // Krish's own hold (Ruling, Krish, 2026-10-29): a missing or unreadable file reads as held.
         activation:readActivation,
@@ -94,7 +94,8 @@ async function main() {
         repo:readRepoState(root),
         // The app export is read only when both variables are set; neither set holds exactly as before (attribution_export_missing).
         appExport:opts.snapshot?{state:'absent'}:exportFromEnv(process.env)});
-      if(privateReport) writePrivateJson(output,`${privateReport.run_id}.json`,privateReport);
+      const {summary}=ran;
+      for (const [name,body] of privateFiles(ran)) writePrivateJson(output,name,body);
       console.log(JSON.stringify(summary,null,2));
       if(summary.status!=='succeeded'||summary.journal!=='closed') process.exitCode=1;
     } else if(opts.command==='deliver') {

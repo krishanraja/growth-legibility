@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The five steps for the shop buyer are built. The path from an invitation to money has six steps, all blind, with no price in it. Nothing works on this buyer until Krish saves it in Control Center, approves the invitation's words, and the product opens its record of visits. (2026-12-26)
 - Held. Ten questions about the shop buyer and about rivals are written in the research desk's own shape, and the engine can write the question that would settle an unknown part of a shop's fit. None has been sent and nothing sends them. The list of rivals to watch is still empty. (2026-12-26)
 - Held. The engine has an invitation for shops and fills it by rule from one dated visit on the product's public record, for one named person at a time. No note can be written yet: the product's visits are not open, and Krish has not approved the words (docs/SHOP-INVITATION.md). His October template is unchanged. (2026-12-26)
 - Held. The engine can now tell whether a shop, an agency and a person fit the buyer Krish ruled on, from dated public evidence on their own record, and says unknown when a part has none. The smallest size and the job titles come from the words he saves. It looks nobody up, and someone who fits still waits for a visit that is on record. (2026-12-26)
@@ -76,7 +77,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): Write the path from an invitation to money for shops, every step blind, S5 in docs/GET-GOING.md.
+- Next (2026-12-26): Krish saves the buyer's words and approves the invitation, both on his list as one item.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");

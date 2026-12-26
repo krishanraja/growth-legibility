@@ -12,6 +12,7 @@ import { operate, privateFiles } from './operate.mjs';
 import { exportFromEnv } from './lib/export-client.mjs';
 import { dropPriorMindmake } from './lib/prior-outreach.mjs';
 import { heldReport, readActivation } from './lib/hold.mjs';
+import { lastReadings, readWatch } from './lib/market-watch.mjs';
 import { readRepoState } from './lib/engine-state.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -92,6 +93,7 @@ async function main() {
         activation:readActivation,
         // 1.20.0: the engine's priorities, obsessions and next steps, from this repository's own files (never a model).
         repo:readRepoState(root),
+        market:{watch:readWatch(),last:lastReadings(privateFile(output,'market-watch.json'))},
         // The app export is read only when both variables are set; neither set holds exactly as before (attribution_export_missing).
         appExport:opts.snapshot?{state:'absent'}:exportFromEnv(process.env)});
       const {summary}=ran;

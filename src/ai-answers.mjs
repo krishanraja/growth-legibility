@@ -52,8 +52,8 @@ export function answersLine(s) {
 }
 
 /**
- * What the 1.26.0 detail (features.ai_answers_detail) brings that this engine does not act on yet, counted and never
- * quoted: this repository's Actions logs are public. AEO-Engine proposes no kit of its own once venture engines carry
+ * What the 1.26.0 detail (features.ai_answers_detail) brings counted and never quoted: this repository's Actions logs are
+ * public. Kits go to Krish through src/lib/answer-kits.mjs; the cited pages are not acted on yet. AEO-Engine proposes no kit of its own once venture engines carry
  * them, so a kit that waits here is said out loud on every run, never dropped in silence. Pure.
  */
 export function detailLines(directive) {
@@ -61,7 +61,7 @@ export function detailLines(directive) {
   const s = readAiAnswers(directive);
   const count = v => (Array.isArray(v) ? v.length : 0);
   const lines = [];
-  if (count(s?.kits)) lines.push(`AEO-Engine has ${plural(count(s.kits), 'win kit')} for Legibility. This engine does not carry kits to Krish yet.`);
+  if (count(s?.kits)) lines.push(`AEO-Engine has ${plural(count(s.kits), 'win kit')} for Legibility. This engine brings Krish the best one he has not answered.`);
   if (count(s?.cited_pages)) lines.push(`AEO-Engine names ${plural(count(s.cited_pages), 'cited page')} worth reaching out to. This engine does not draft from them yet.`);
   return lines;
 }

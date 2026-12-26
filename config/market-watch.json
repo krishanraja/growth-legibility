@@ -1,0 +1,5 @@
+{
+  "_about": "Public pages the market watch reads once a run while the engine is released (src/lib/market-watch.mjs). Each is { id, kind, url }: kind page is one public page, shop_feed is a shop's own public product feed. Empty on purpose: who a rival is depends on the business Krish chooses. This repository is public, so never list a company being pursued as a customer.",
+  "schema_version": 1,
+  "watch": []
+}

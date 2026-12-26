@@ -1,5 +1,5 @@
 import { scan as librarianScan } from './lib/librarian.mjs';
-import { answersStep } from './ai-answers.mjs';
+import { answersStep, configured, readAiAnswers, servesAiAnswers } from './ai-answers.mjs';
 import { utcInstant } from './guards/wire.mjs';
 import { bundleLine, verifyBundle } from './lib/protocol-bundle.mjs';
 import { deliver } from './transport.mjs';
@@ -14,6 +14,8 @@ import { readingAge, whyNotRead, withReadingAge } from './lib/reading-age.mjs';
 import { autonomyServed, withAutonomy } from './lib/autonomy.mjs';
 import { forecastWeek, readForecastConfig, withForecast } from './lib/forecast.mjs';
 import { trustedReads } from './stages/measure.mjs';
+import { withKit } from './lib/answer-kits.mjs';
+import { marketWatch } from './lib/market-watch.mjs';
 import { applyCandidates, readCandidates } from './lib/candidate-source.mjs';
 import { applyOutcomes, calibrationInput, outcomesLine, readOutcomes } from './lib/outcomes.mjs';
 import { icpCurrent } from './stages/prepare.mjs';
@@ -30,8 +32,8 @@ const SNAKE = /^[a-z][a-z0-9_]{0,63}$/;
 const UNCERTAIN = new Set(['receiver_transport_uncertain']);
 
 /** What a run leaves in the private spool: its report, and what happened after each draft for `npm run reader -- calibrate --outcomes`, ids and times only. */
-export function privateFiles({ summary, privateReport, outcomes }) {
-  return [...(privateReport ? [[`${privateReport.run_id}.json`, privateReport]] : []), ...(outcomes?.outcomes.length ? [[`${summary.run_id}.outcomes.json`, outcomes]] : [])];
+export function privateFiles({ summary, privateReport, outcomes, readings = null }) {
+  return [...(privateReport ? [[`${privateReport.run_id}.json`, privateReport]] : []), ...(outcomes?.outcomes.length ? [[`${summary.run_id}.outcomes.json`, outcomes]] : []), ...(readings ? [['market-watch.json', readings]] : [])];
 }
 
 export function errorCode(e) {
@@ -63,12 +65,13 @@ export function matchDecisions(decisions, envelope) {
 // passes it, and a missing file reads as held). Held here or by Control Center, the run measures, proposes nothing and
 // reports one hold (Ruling, Krish, 2026-10-29).
 // candidateSource is where people would come from (src/lib/candidate-source.mjs). None exists, so the CLI passes none.
+// market is the public pages to watch and the last readings of them (src/lib/market-watch.mjs); the list is empty today.
 // repo is this repository's own state (readRepoState in src/lib/engine-state.mjs; the CLI passes it): with Control Center's
 // 1.20.0 the report carries the engine's priorities, obsessions and next steps from it, and acks Krish's instruction by id
 // (Ruling, Krish, 2026-11-11). His words never reach the summary, which is printed: only the id and a digest do.
 export async function operate({ client, outbox, policy, corpusSha, at = new Date().toISOString(), loadSnapshot = null, invocation,
   synthetic = false, revision = 'unversioned-local', directiveDate = null, clock = () => new Date().toISOString(), appExport = { state:'absent' },
-  sourceRevision = templateRevision, activation, repo = null, candidateSource = { state:'absent' } }) {
+  sourceRevision = templateRevision, activation, repo = null, candidateSource = { state:'absent' }, market = { watch:[] } }) {
   const command = 'operate';
   const runId = protocolRunId(command, at, invocation);
   const attempt = { attempt_id:runId, command, run_id:runId, status:'started', phase:'start', error_code:null, started_at:new Date(at).toISOString() };
@@ -77,7 +80,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
   try { await client.postAttempt(attempt); }
   catch (e) { return { summary:{ ...summary, error_code:errorCode(e), journal:'not_started' }, privateReport:null }; }
 
-  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null, outcomeRows = null, outcomes = null;
+  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null, outcomeRows = null, outcomes = null, readings = null;
   try {
     let directive = null, directiveHold = null;
     try { directive = (await client.directive(directiveDate)).directive; }
@@ -276,11 +279,17 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
     // The approval loop (src/lib/autonomy.mjs), only while Control Center serves its steps, says the engine is autonomous and
     // nothing holds it: a held run reads no decision before its report and proposes no step.
     summary.autonomy = { state:'not_served' };
+    let past;
+    const readPast = async () => {
+      if (past !== undefined) return past;
+      try { past = await client.decisionHistory(FIRST_RUN); }
+      catch (e) { if (errorCode(e) === 'receiver_unauthorized') throw e; past = null; }
+      return past;
+    };
     if (autonomyServed(directive, ccFeatures) && mayContinue(ccActivation)) {
       phase = 'autonomy';
-      let decisions = null, template = null;
-      try { decisions = await client.decisionHistory(FIRST_RUN); }
-      catch (e) { if (errorCode(e) === 'receiver_unauthorized') throw e; }
+      const decisions = await readPast();
+      let template = null;
       try { [template] = sourceRevision(); } catch { /* no plan is written without the approved template */ }
       const icp = snapshot?.icp ?? served.icp;
       const measured = Boolean(privateReport) && privateReport.status !== 'held';
@@ -289,6 +298,24 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         outcomes:outcomeRows, actions:new Map((privateReport?.actions ?? []).filter(a => a.status === 'pending_human').map(a => [invitationId(a), a])) }));
       phase = 'plan';
     }
+    // AEO-Engine's best win kit he has not answered, as one ask, and the watch on public pages. Neither while held.
+    summary.answer_kits = { state:'not_served', kits:0, unusable:0, proposed:0 };
+    if (ccFeatures?.ai_answers_detail === true && directive?.features?.ai_answers_detail === true && servesAiAnswers(directive) && mayContinue(ccActivation)) {
+      phase = 'answer_kits';
+      const kits = readAiAnswers(directive)?.kits;
+      ({ envelope, summary:summary.answer_kits } = withKit(envelope, { kits, decisions:kits?.length ? await readPast() : [], hosts:configured().domains, at:attempt.started_at }));
+    }
+    summary.market_watch = { state:'held', read:0, unread:0, changed:0, first:0 };
+    if (mayContinue(ccActivation)) {
+      phase = 'market_watch';
+      const watched = await marketWatch({ ...market, client, mayContinue });
+      summary.market_watch = watched.summary; readings = watched.readings;
+      if (watched.line) {
+        const { payload_sha256, ...body } = envelope;
+        envelope = seal({ ...body, activity:[...body.activity.slice(0, 39), { line:watched.line, evidence_url:null }] });
+      }
+    }
+    phase = 'plan';
     if (by.length) envelope = heldReport(envelope, { by, policy, unconfirmed:!directive || !['active','held'].includes(ccActivation) });
     // The age of the North Star number comes first when this run did not measure it and the last reading is over a week old.
     if (repo) {
@@ -335,5 +362,5 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
   try { await client.postAttempt(terminal); summary.journal = 'closed'; }
   catch (e) { summary.journal = 'unclosed'; summary.journal_error = errorCode(e); }
   // The private report stays with the caller, for the ignored runtime spool only; the summary is safe to print.
-  return { summary, privateReport, outcomes };
+  return { summary, privateReport, outcomes, readings };
 }

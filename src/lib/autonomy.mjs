@@ -2,6 +2,7 @@ import { DRAFT_PRESS_VERSION, STAGE_VERSION, VERSION, sha256 } from '../guards/w
 import { seal } from '../orchestrator.mjs';
 import { longDate } from './engine-state.mjs';
 import { outcomesLine } from './outcomes.mjs';
+import { buyerKind } from './shop-buyer.mjs';
 import { amendmentHolds, compileSpec, signedSpec, specPayload, weekStart } from './spec.mjs';
 
 // The approval loop (AGENTS.md, "Autonomy"; protocol 1.1.0): a plan, then each go-live under it, with a check-in every Monday
@@ -94,6 +95,7 @@ const HOLD = {
   payload_changed:'An invitation Krish approved has changed since, so his yes no longer covers it. It is not asked again.',
   amended_digest_mismatch:'The digest of the version Krish approved does not match its words, so that invitation goes nowhere.',
   plan_needs_buyer:'No plan can be written: it needs an approved buyer from Control Center and the approved template.',
+  plan_needs_offer:'No plan can be written for the buyer now saved: what a shop is offered, its price and what counts as a success are not decided. The 30-day free trial was approved for the earlier buyer only.',
   plan_needs_measurement:'No plan was proposed, because this run could not measure or prepare anything to rest it on.',
 };
 const holdFor = reason => ({ reason, detail:HOLD[reason] });
@@ -163,7 +165,7 @@ export function withAutonomy(envelope, { decisions, at, buyer, template, policy,
       // The week's own plan, already answered and finished early, is not asked a second time.
       const again = now.state === 'none' && spec && by.get(planId(spec.window.starts))?.payload_sha256 === sha256(specPayload(spec));
       if (!measured) holds.push(holdFor('plan_needs_measurement'));
-      else if (!spec) holds.push(holdFor('plan_needs_buyer'));
+      else if (!spec) holds.push(holdFor(['shop', 'unrecognised'].includes(buyerKind(buyer)) ? 'plan_needs_offer' : 'plan_needs_buyer'));
       else if (!again && now.reason !== 'amended_spec_invalid') staged.push(planProposal(spec, now.state === 'changed' ? plus(spec.window.ends, 1) : plus(spec.window.starts, 7)));
       if (invites.length) holds.push(holdFor('go_live_waits_on_plan'));
     }

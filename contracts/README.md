@@ -179,3 +179,7 @@ The forecast reads the app export a second time, over five more whole weeks. A h
 `operate` takes an optional `candidateSource`: `{ state: "ready", read({ revision }) }`, whose answer is `{ buyer_revision, observed_at, complete, candidates, suppressions }`, each candidate in this contract's own shape. This is the engine's inside shape, not a Control Center route: none is published for contacts that fit the approved buyer, and an adapter is written when one is. The command line passes no source.
 
 `research` in `src/transport.mjs` follows Control Center's published research desk (`POST /research`, opened to this engine by protocol 1.13.0): 1 to 10 requests of kind `search` or `question`, inside the daily caps the capabilities state, never with an address or a phone number. `askResearch` refuses while anything holds the engine, before the request. No report field, manifest digest or frozen example changes.
+
+## Which buyer a person belongs to (26 December 2026)
+
+A candidate's `pool` may also be `shop` or `agency`, for the buyer Krish ruled on that day ([SHOP-BUYER.md](../docs/SHOP-BUYER.md)). `prepare` prepares a person only when their pool belongs to the buyer saved in Control Center, and holds the rest as `pool_not_for_saved_buyer`. The manifest digest of `src/stages/prepare.mjs` was refrozen for this.

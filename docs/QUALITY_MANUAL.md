@@ -37,6 +37,7 @@ The first two parts are built and held. Work on them reaches nobody until Krish 
 - **Bad.** Until 24 December a first note that opened on prices passed, two months after Krish rejected one (FAILURES F18).
 - **Check.** Blocks the merge: `node --test tests/prepare.test.mjs tests/engine.test.mjs`. Run by hand: `npm run check:invitation` on notes prepared outside a run. Three things are missed: a price written without a currency sign or code, a price given after Legibility is named and before it is explained, and the rule that two of three own product pages must be trusted, which no code reads.
 - **Judge.** Krish, from the source links on the item. The wording checks are patterns and cannot be complete, so the linked record is what he should open.
+- **Two buyers.** People are prepared only for the buyer saved in Control Center. A person at a shop is held until their fit is read ([SHOP-BUYER.md](SHOP-BUYER.md), `tests/shop-buyer.test.mjs`).
 - **Last result.** 24 December: 46 single rules were removed one at a time in a disposable copy, and each removal failed a test. Before that day's new tests several removals passed (FAILURES F70).
 - **Raise it.** Carry the three page results on each candidate (page, confidence, time) and hold the note when fewer than two reach 0.7. This changes the snapshot contract, so follow [the contract guide](../contracts/README.md) and refreeze `contracts/manifest.json`.
 - **Stop when.** Every rejection Krish has given is held by a test, and no approved wording is.

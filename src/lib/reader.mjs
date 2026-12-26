@@ -10,6 +10,7 @@
 // is retired. The answers come from fresh-context sub-agents in a Claude session, one per brief, never from the
 // session that wrote the draft (scripts/reader.mjs). Pure: briefs in, answers checked, counts out.
 import { createHash } from 'node:crypto';
+import { SHOP_IMPACTS, isShopPool } from './shop-buyer.mjs';
 
 /** The nine links of the persuasion chain (docs/COPY-DOCTRINE.md), and none. */
 export const LINKS = Object.freeze(['relevance', 'attention', 'desire', 'difference', 'belief', 'value', 'safety', 'timing', 'action', 'none']);
@@ -28,18 +29,27 @@ const sha = text => createHash('sha256').update(String(text)).digest('hex');
 const ROLE_LINE = {
   commercial_leader: 'You lead the commercial side of the company named below. It buys product data for its own agents or products. You are busy, and most emails like this one go unanswered.',
   builder: 'You build the agent or product named below and decide what data it relies on. You have seen many product data APIs, and most emails like this one go unanswered.',
+  shop_lead: 'You lead online sales at the retailer named below, and you answer for what its shop sells. You are busy, and most emails like this one go unanswered.',
+  agency: 'You lead online shops for clients at the agency named below. You are busy, and most emails like this one go unanswered.',
   recipient: 'You are the person this email is written to. You are busy, and most emails like this one go unanswered.'
 };
 
-/** The reader a candidate's pool gives: a commercial leader for `buyer`, a builder for `builder`, else a recipient. Pure. */
-export const roleOf = c => (c?.pool === 'buyer' ? 'commercial_leader' : c?.pool === 'builder' ? 'builder' : 'recipient');
+/** What the reader decides about the offer, and what each link means to them. A shop is offered nothing yet, so it is asked about the email's own question. */
+const TEST_ASK = 'would you, or an engineer you pass it to, run the offered test on your own products this week';
+const SHOP_ASK = 'would you, or someone you pass it to, do the one thing the email asks this week';
+const LINK_WORDS = 'relevance is it for me, attention why notice it, desire do I want the result, difference why this over scraping or another data vendor, belief will it read my products, value is it worth the integration, safety what if my sources are not covered, timing why now, action what exactly do I do';
+const SHOP_LINK_WORDS = 'relevance is it for me, attention why notice it, desire do I want to know this about my shop, difference why this over what my own team or agency can check, belief did it really visit my shop, value is it worth my time, safety what happens with what it found, timing why now, action what exactly do I do';
+const isShopRole = role => role === 'shop_lead' || role === 'agency';
+
+/** The reader a candidate's pool gives: an online sales lead for `shop`, an agency lead for `agency`, a commercial leader for `buyer`, a builder for `builder`, else a recipient. Pure. */
+export const roleOf = c => (c?.pool === 'shop' ? 'shop_lead' : c?.pool === 'agency' ? 'agency' : c?.pool === 'buyer' ? 'commercial_leader' : c?.pool === 'builder' ? 'builder' : 'recipient');
 
 /** What is true about the reader: only the record's own lines, never an invented age, income or habit. Pure. */
 export function readerFacts(c) {
   if (!c || typeof c !== 'object') return [];
   const out = [];
   if (str(c.company)) out.push(`Your company: ${str(c.company)}.`);
-  if (str(c.project)) out.push(`What you are building: ${str(c.project)}.`);
+  if (str(c.project)) out.push(`${isShopPool(c.pool) ? 'The shop you answer for' : 'What you are building'}: ${str(c.project)}.`);
   if (str(c.current_signal?.text)) out.push(`Something you did recently: ${str(c.current_signal.text)}`);
   const rel = c.relationship?.kind;
   if (rel === 'cold') out.push('You have never been in touch with the sender.');
@@ -49,23 +59,22 @@ export function readerFacts(c) {
 
 /**
  * The angles a draft may name: the three fixed ones, plus any an insight sheet adds (`insight:<idea id>`, from
- * src/lib/insight-sheet.mjs `sheetAngles`, only when the session passes a sheet). Pure.
+ * src/lib/insight-sheet.mjs `sheetAngles`, only when the session passes a sheet). The shop buyer has three of its own. Pure.
  */
-export const impactsWith = (angles = []) => [...IMPACTS, ...(Array.isArray(angles) ? angles.filter(a => typeof a === 'string' && a.startsWith('insight:') && !IMPACTS.includes(a)) : [])];
+export const impactsWith = (angles = [], pool = null) => [...(isShopPool(pool) ? SHOP_IMPACTS : IMPACTS), ...(Array.isArray(angles) ? angles.filter(a => typeof a === 'string' && a.startsWith('insight:')) : [])];
 
 /**
  * The candidates this run reads, in order: a draft with words and a record with facts, at most `n`. With no `angles`
  * the three fixed angles are the only ones a draft may name, exactly as before. Pure.
  */
 export function selectDrafts(candidates, n = DEFAULT_PER_RUN, { angles = [] } = {}) {
-  const allowed = impactsWith(angles);
   const cap = Math.max(1, Math.min(MAX_PER_RUN, Number.isInteger(n) ? n : DEFAULT_PER_RUN));
   const out = [];
   for (const c of Array.isArray(candidates) ? candidates : []) {
     if (out.length >= cap) break;
     const text = str(c?.draft?.text), facts = readerFacts(c);
     if (typeof c?.id !== 'string' || !text || facts.length < 2) continue;
-    out.push({ id: c.id, role: roleOf(c), impact: allowed.includes(c.draft.impact) ? c.draft.impact : null, facts, draft: text });
+    out.push({ id: c.id, role: roleOf(c), impact: impactsWith(angles, c.pool).includes(c.draft.impact) ? c.draft.impact : null, facts, draft: text });
   }
   return out;
 }
@@ -91,8 +100,8 @@ Create the file ${out} with your file-writing tool (do not just print it in your
   "id": "${item.id}",
   "replies": true or false (would you reply within 7 days),
   "reply": "what you would write back, in one or two sentences, or empty if you would not reply",
-  "would_test": true or false (would you, or an engineer you pass it to, run the offered test on your own products this week),
-  "weakest_link": one of ${JSON.stringify(LINKS)} (the part that most stops you: relevance is it for me, attention why notice it, desire do I want the result, difference why this over scraping or another data vendor, belief will it read my products, value is it worth the integration, safety what if my sources are not covered, timing why now, action what exactly do I do; none if nothing does),
+  "would_test": true or false (${isShopRole(item.role) ? SHOP_ASK : TEST_ASK}),
+  "weakest_link": one of ${JSON.stringify(LINKS)} (the part that most stops you: ${isShopRole(item.role) ? SHOP_LINK_WORDS : LINK_WORDS}; none if nothing does),
   "why": "the one line of the email that decided it, quoted, and why, in one sentence",
   "feels": one of ${JSON.stringify(FEELS)} (did it make you feel remembered as a person, or worked as a target)
 }

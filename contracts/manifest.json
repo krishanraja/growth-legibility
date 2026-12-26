@@ -12,7 +12,7 @@
     },
     {
       "path": "src/stages/prepare.mjs",
-      "sha256": "4c3c4bf75dfd50009f402fbac53d2e58a83d32b2fd1595052d5ecdd155c01977"
+      "sha256": "9599920a8a8946f88bf232ce1f22dd79ed1d7d247cbc34a583d96994b955f3d0"
     },
     {
       "path": "config/policy.json",

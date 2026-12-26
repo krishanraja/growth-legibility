@@ -1,0 +1,73 @@
+# The shop buyer
+
+Status: Built behind the hold, 26 December 2026. Nothing here runs until Krish saves the words below in Control Center and releases the engine.
+
+Krish was asked on 26 December 2026: "Should the Legibility engine treat online sales leads at mid-sized and large retailers not on Shopify, and their agencies, as its buyer, and build its invitation and sales steps for them while it stays on hold?" He typed: "yes, treat them as the buyer and build the steps".
+
+The business, as the product's own plan describes it: Legibility sends its own AI shopper, which gives its real name, to online shops. AI agents can ask free where that shopper could and could not buy. A shop pays to see where shoppers stop on its own site, beside its rivals. None of that is live. The plan is `docs-internal/ai-shopper.md` in krishanraja/legibility, on the branch `claude/eager-euler-42yvbw`.
+
+## Ruled, and saved
+
+The buyer this engine works for is the one saved in Control Center, on Engines, then Buyers. That is still the earlier buyer: commercial leaders at companies that buy product data. Only Krish saves it. `buyerKind` in `src/lib/shop-buyer.mjs` reads which one is saved:
+
+| Saved row | What the engine does |
+|---|---|
+| Saved before his ruling | The earlier buyer. Everything works as it did, and a person at a shop is held as `pool_not_for_saved_buyer` |
+| Saved since, and names retailers "not on Shopify" | The shop buyer. A person from the earlier buyer's groups is held the same way |
+| Saved since, in other words | Held as `buyer_not_recognised`, and Krish is asked which buyer it is |
+
+## The words for Krish to save
+
+Proposed, not saved. Each line is one field on the Buyers page. The places field is left as it is, because he has not said where these shops are.
+
+- **Who:** Online sales leads at mid-sized and large retailers whose online shop is not on Shopify, and the agencies that run those shops for them.
+- **Buyer titles:** Head of Ecommerce, Ecommerce Director, Director of Ecommerce, VP Ecommerce, Head of Online, Head of Digital Commerce, Chief Digital Officer, Ecommerce Account Director
+- **Seniority:** C-suite, VP, Head of, Director
+- **Companies:** Retailers with 50 or more staff that sell to shoppers from their own online shop, on something other than Shopify. Agencies that build or run such a shop for a retailer.
+- **They buy when:** An AI shopper is stopped on their site, they are changing their site or checkout, or they are deciding which AI agents to let in.
+- **Not for:** Shops on Shopify, marketplaces, retailers with fewer than 50 staff, companies that do not sell online, and anyone looking for help with search rankings.
+- **Notes:** Only a dated visit that is on record may be quoted. The price, and what a shop is offered free, are not decided.
+
+"50 or more staff" is a proposal. Krish said "mid-sized and large" and gave no number; 50 is where the usual official size bands begin to say "medium". "They buy when" is a guess until shops answer. Changing either is his choice, and the engine reads whatever he saves.
+
+Saving these words also changes who Control Center's own daily search for new people looks for, because that search reads the same row. That search is not part of this engine and this engine's hold does not stop it.
+
+## Groups and angles
+
+Two groups of people: `shop`, someone who runs online sales at a retailer, and `agency`, someone at an agency that runs a retailer's shop.
+
+An invitation leads on one of three angles, named in `draft.impact`:
+
+| Angle | What it says |
+|---|---|
+| `unseen_stop` | A shopper that is stopped shows up nowhere in the shop's own figures |
+| `own_rules` | The shop's own rules for robots can keep AI shoppers out of the basket, which may not be what the sales team wants |
+| `beside_rivals` | The same visit can be made to rival shops, so the shop can see where it stands |
+
+None is measured. An angle is a reason to read on, never a promised result.
+
+## Not decided
+
+Each of these is a named gap. The step that needs it holds, and nothing fills it with a guess.
+
+| Not decided | What holds |
+|---|---|
+| Legibility's goal, and what counts as a success with a shop | No target, no objective and no band is set for this buyer |
+| What a shop is offered free, and the price | `plan_needs_offer`: no two-week plan is written, and the 30-day free trial is never offered to a shop |
+| When the product's page goes live | No invitation may quote a visit or link to a result |
+| Whether his 24 December words "autonomous and opportunistic only" allow plans from this engine | The approval steps stay as built, behind the hold |
+
+## What still describes builders of AI tools, and why it stays
+
+| File | Why it stays |
+|---|---|
+| `docs/NORTH_STAR.md`, `NOW.md` | The goal and its number are Krish's. The number counts builders making trusted reads, so work for shops moves no counted number until he rules |
+| `src/stages/measure.mjs`, `src/lib/forecast.mjs`, `src/lib/engine-state.mjs`, `config/forecast.json` | They measure that number |
+| `config/policy.json` | The campaign targets in it are Krish's |
+| `config/engine-state.json` | The obsessions are his quoted words |
+| `src/lib/spec.mjs`, `specs/wave-spec.schema.json`, `docs/OUTREACH-TEMPLATE.md` (first three versions) | The offer and words he approved in October, for the buyer they were written for |
+| `docs/COPY-DOCTRINE.md`, `docs/BETA-HANDOFF.md`, `docs/ENGINE-ARCHITECTURE.md`, `docs/BRIEF.md` | The method and history for the earlier buyer, which is still the saved one |
+| `config/revenue-desk.json` (money path and trial gate) | The path to money for the earlier buyer |
+| `fixtures/`, `contracts/` examples | Invented records of the earlier buyer, which the tests of its rules rest on |
+
+The objectives this engine reports (`activated`, `returning`, `net` and the weekly count) are Control Center's and Krish's, so none was changed or added.

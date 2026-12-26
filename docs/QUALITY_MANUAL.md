@@ -121,4 +121,4 @@ The full register is [FAILURES.md](FAILURES.md). These are the ones that bear on
 - **The Founding 200 page.** Built in the app and paused until its bot check is set up. Krish's move ([NOW.md](../NOW.md)).
 - **The source of people, and the page results on each note.** A session's move, in Phase 2 of [GET-GOING.md](GET-GOING.md).
 - **The reader check.** Built, and never run on a note that was sent. It stays "too early" until 20 sent notes are a week old and at least 3 have replies.
-- **The next source review.** A session's move by 14 January 2027. From 21 January every run holds until it is done ([SOURCE-REGISTER.md](SOURCE-REGISTER.md)).
+- **The next source review.** A session's move by 18 January 2027. From 25 January every run holds until it is done ([SOURCE-REGISTER.md](SOURCE-REGISTER.md)).

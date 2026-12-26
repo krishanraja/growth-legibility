@@ -4,7 +4,7 @@
   "artifacts": [
     {
       "path": "src/guards/wire.mjs",
-      "sha256": "2aedac639c7331503b6b2211e948c244fef6a8c0357f122104027ca958f242e0"
+      "sha256": "4febb8276a46162ad0f2dba606ace1fb66912d5f9885d663e874beb8dafb3f65"
     },
     {
       "path": "src/stages/measure.mjs",

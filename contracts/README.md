@@ -151,3 +151,13 @@ They travel only when the directive says `features.engine_state` and the capabil
 
 manifest.json was refrozen for `src/guards/wire.mjs` only; both frozen examples are unchanged, because they are built with no directive. docs/control-center/ENGINE-PROTOCOL.md and both schemas were copied again from Control Center at 1.20.0 (`14379de`), and the stand-in (tests/standin.mjs) takes the versions through 1.20.0 and refuses the state as Control Center's `parseEngineState` does. They were copied again on 12 November at 1.21.0 (`7c9f8fb`), which adds only growth-makeyourmindup's inspiration instructions and changes nothing this engine sends or reads, and the protocol again the same day at `212379e1` (the schemas are unchanged there), which lists the 16 voice-check channels and says the directive takes `weekly_builders`' target from `docs/NORTH_STAR.md`'s north-star block.
 
+## The approval loop: stage and parent_proposal_id (protocol 1.1.0, 26 December 2026)
+
+A proposal may carry `stage` (`plan`, `go_live` or `check_in`) and `parent_proposal_id`, only when the capabilities say `features.stages`, the directive says `constraints.autonomy: autonomous` and nothing holds the engine. The report says 1.1.0 for them alone, or the later version another field needs. `src/guards/wire.mjs` refuses what Control Center refuses: a plan with no wall, a go-live that names no plan or has no send, post or spend wall, and a check-in that is not a strategy call on a plan with its progress in words.
+
+- **The plan** is `specs/wave-spec.schema.json`, compiled by rule in `src/lib/spec.mjs` from the week, the approved buyer's revision, the template's git blob, `config/policy.json` and the North Star's ladder. Its canonical JSON is the `exact_payload`. The engine keeps no copy: it compiles the plan again and compares digests, so his yes lapses when any of those has moved.
+- **Decisions** are read whole before the report, from the engine's first live run on 19 October 2026, because a no is for good. A page that cannot be read to its end proposes nothing (`decisions_unread`).
+- **An amendment** counts only when `amended_sha256` is the SHA-256 of the canonical JSON of exactly `{"amount_usd", "exact_payload"}`.
+- **Proposal ids**: `legibility:plan:wave-<Monday>`, `legibility:check_in:wave-<Monday>:<day>`, and an invitation keeps `legibility:invite:<person>:<channel>`.
+
+manifest.json was refrozen for `src/guards/wire.mjs`. Both frozen examples are unchanged.

@@ -105,14 +105,19 @@ function constraintProposal(rec) {
   };
 }
 
+/** An invitation's proposal id: it binds the person and the channel, and the digest binds the words. */
+export function invitationId(a) {
+  const channel = String(a.candidate.channel).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'channel';
+  return `legibility:invite:${short(a.candidate_id)}:${channel}`;
+}
+
 function actionProposal(a, draftPress) {
   if (a.status === 'pending_human') {
     // Krish approves these exact words for this target on this channel; the id binds target and channel, the digest binds the words.
     const target = short(a.candidate_id);
-    const channel = String(a.candidate.channel).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'channel';
     const mindmake = a.candidate.contact?.prior_mindmake;
     const base = {
-      proposal_id:`legibility:invite:${target}:${channel}`,
+      proposal_id:invitationId(a),
       title:clip(`Send a researched ${a.candidate.relationship?.kind ?? 'named'} invitation to a ${a.candidate.pool} prospect`, 160),
       why:clip([`Scored ${a.score} of 100 against the approved buyer definition, from a signal observed ${a.lineage.signal_observed_at}.`, mindmakeWhy(mindmake), 'If Krish approves these exact words he sends them himself; the engine never sends.'].filter(Boolean).join(' '), 1000),
       kind:'prepared', wall:'send', amount_usd:null, channel:clip(String(a.candidate.channel), 60), objective_key:'activated',

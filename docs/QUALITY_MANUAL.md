@@ -57,7 +57,7 @@ The first two parts are built and held. Work on them reaches nobody until Krish 
 - **Bar.** One run files one report, and the report is read back and matched before the run calls itself done. A held run carries one hold, `engine_held`, and no proposal. A lost reply never causes a second report ([OPERATIONS.md](OPERATIONS.md)).
 - **Good.** Actions run 43586077870 on 14 November: stored at 10:39 UTC, held, one hold, no proposal, read back.
 - **Bad.** 20 to 21 October: reporting stopped for 33.5 hours because the engine accepted only protocol 1.0.0 back (commit 2b65ea6).
-- **Check.** Blocks the merge: `node --test tests/protocol.test.mjs tests/guards-transport.test.mjs tests/public-cli.test.mjs`. They run against a local stand-in. They cannot show that Control Center still accepts the report today.
+- **Check.** Blocks the merge: `node --test tests/protocol.test.mjs tests/guards-transport.test.mjs tests/public-cli.test.mjs`, and `tests/autonomy.test.mjs` for the plan, the go-lives and the check-ins. They run against a local stand-in. They cannot show that Control Center still accepts the report today.
 - **Judge.** Control Center's stored copy, read back by the run. It is a separate system with its own validator.
 - **Last result.** 14 November, as above. No run is recorded since ([OPERATIONS.md](OPERATIONS.md), checked 23 December).
 - **Raise it.** Turn the win kits that AEO-Engine leaves for Legibility into proposals before the release. `src/ai-answers.mjs` only counts them, so Krish would not see a kit that waits here. Leave the transport alone unless it fails: `src/operate.mjs` has 16 commits and `src/transport.mjs` 15, and `src/stages/prepare.mjs` had 5 before 24 December.

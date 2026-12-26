@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The proposed invitation to shops no longer says what a shop's own figures show, because nobody has measured it. A shop whose software is read as "unknown" no longer counts as not on Shopify. Krish has not approved the words, and no invitation can be written yet. (2026-12-26)
 - Held. The five steps for the shop buyer are built. The path from an invitation to money has six steps, all blind, with no price in it. Nothing works on this buyer until Krish saves it in Control Center, approves the invitation's words, and the product opens its record of visits. (2026-12-26)
 - Held. Ten questions about the shop buyer and about rivals are written in the research desk's own shape, and the engine can write the question that would settle an unknown part of a shop's fit. None has been sent and nothing sends them. The list of rivals to watch is still empty. (2026-12-26)
 - Held. The engine has an invitation for shops and fills it by rule from one dated visit on the product's public record, for one named person at a time. No note can be written yet: the product's visits are not open, and Krish has not approved the words (docs/SHOP-INVITATION.md). His October template is unchanged. (2026-12-26)

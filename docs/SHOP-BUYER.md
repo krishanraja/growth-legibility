@@ -68,6 +68,19 @@ An invitation leads on one of three angles, named in `draft.impact`:
 
 None is measured. An angle is a reason to read on, never a promised result.
 
+## From an invitation to money
+
+Six steps, in `config/revenue-desk.json` under `shop_path`. Every one is blind today, which means unknown, never zero.
+
+| Step | Read from | Why it is blind |
+|---|---|---|
+| A note Krish sent | Control Center's record of each draft | Nothing has been written, and it does not follow sends yet |
+| A reply | The same record | Nothing has been sent |
+| A conversation held | His calendar, through the same record | Nobody has been written to |
+| A shop sees its own result | Nothing yet | Not open in the product. Waits on what a shop is offered free |
+| A shop pays | Nothing yet | Card payment is not open. Waits on the price |
+| A shop pays again | Nothing yet | No shop has paid once. Waits on what counts as a success |
+
 ## Not decided
 
 Each of these is a named gap. The step that needs it holds, and nothing fills it with a guess.
@@ -89,7 +102,7 @@ Each of these is a named gap. The step that needs it holds, and nothing fills it
 | `config/engine-state.json` | The obsessions are his quoted words |
 | `src/lib/spec.mjs`, `specs/wave-spec.schema.json`, `docs/OUTREACH-TEMPLATE.md` (first three versions) | The offer and words he approved in October, for the buyer they were written for |
 | `docs/COPY-DOCTRINE.md`, `docs/BETA-HANDOFF.md`, `docs/ENGINE-ARCHITECTURE.md`, `docs/BRIEF.md` | The method and history for the earlier buyer, which is still the saved one |
-| `config/revenue-desk.json` (money path and trial gate) | The path to money for the earlier buyer |
+| `config/revenue-desk.json` (`money_path` and the trial gate) | The path to money for the earlier buyer. Shops have their own, `shop_path` |
 | `fixtures/`, `contracts/` examples | Invented records of the earlier buyer, which the tests of its rules rest on |
 
 The objectives this engine reports (`activated`, `returning`, `net` and the weekly count) are Control Center's and Krish's, so none was changed or added.

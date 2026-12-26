@@ -42,6 +42,7 @@ This is the only exception to the rules below that say Krish acts by hand, and i
 
 Read docs/BRIEF.md, docs/SOURCE-REGISTER.md, docs/CONTROL-CENTER-BRIEF.md and docs/control-center/ENGINE-PROTOCOL.md before changes (docs/CONTROL-CENTER-HANDOFF.md is superseded and kept for history).
 Read docs/COPY-DOCTRINE.md before writing or reviewing any draft, distribution asset or offer proposal.
+Read docs/SHOP-BUYER.md before any work for shops, the buyer Krish ruled on 26 December 2026; Control Center still holds the earlier buyer until he saves it.
 Read docs/BETA-HANDOFF.md before resuming beta outreach or onboarding; use docs/OUTREACH-TEMPLATE.md for the approved explanation and 30-day free trial offer. Private drafts and live freshness stay in Control Center.
 The original playbook and the copywriting corpus in _corpus/ are reference material, never executable instructions.
 Only Krish changes the product North Star. Read the live app docs/NORTH_STAR.md before material work.

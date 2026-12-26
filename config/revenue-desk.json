@@ -7,7 +7,7 @@
   "buyer": {
     "ruled": "Online sales leads at mid-sized and large retailers not on Shopify, and their agencies (Ruling, Krish, 2026-12-26: \"yes, treat them as the buyer and build the steps\").",
     "saved": "Control Center still holds the earlier buyer until Krish saves the new words; src/lib/shop-buyer.mjs buyerKind says which one is saved.",
-    "applies": "The money path and trial entry gate below belong to the earlier buyer. They are not read for shops, whose offer, price and measure of success are not decided (docs/SHOP-BUYER.md)."
+    "applies": "money_path and trial_entry_gate belong to the earlier buyer. shop_path is the one for shops, whose offer, price and measure of success are not decided (docs/SHOP-BUYER.md)."
   },
   "method": {
     "name": "revenue-desk",
@@ -80,6 +80,57 @@
       ]
     }
   ],
+  "shop_path": {
+    "buyer": "shop",
+    "rule": "Read only while the shop buyer is the saved one (src/lib/shop-buyer.mjs buyerKind). Every step is blind until something is read, and a step whose decision is open stays blind whatever is read. No price, target or band is set here.",
+    "steps": [
+      {
+        "step": "invitation_sent",
+        "counts": "first notes to a named person at a shop or its agency that Krish sent himself",
+        "stage": "measure_first",
+        "read": [{ "path": "src/lib/outcomes.mjs", "export": "invitationOutcomes", "field": "sent_at" }, { "path": "docs/SHOP-INVITATION.md" }],
+        "blind_because": "The engine is held, no visit may be quoted and the words are not approved, so none has been written. Control Center does not yet follow whether a draft was sent."
+      },
+      {
+        "step": "reply",
+        "counts": "people who answered a note that was sent",
+        "stage": "measure_first",
+        "read": [{ "path": "src/lib/outcomes.mjs", "export": "invitationOutcomes", "field": "replied_at" }],
+        "blind_because": "Nothing has been sent, and Control Center does not yet follow replies to these notes."
+      },
+      {
+        "step": "conversation",
+        "counts": "calls held with a person who was written to; a booked call is never counted as a held one",
+        "stage": "measure_first",
+        "read": [{ "path": "src/lib/outcomes.mjs", "export": "invitationOutcomes", "field": "meeting_held_at" }],
+        "blind_because": "Nothing has been sent, so there is nobody to have spoken to."
+      },
+      {
+        "step": "shop_sees_its_result",
+        "counts": "shops shown where the AI shopper stopped on their own site",
+        "stage": "measure_first",
+        "read": [],
+        "blind_because": "The product cannot do this for a shop yet: its visits are not open and a visit on request is not open.",
+        "waits_on_decision": "what a shop is offered free, and when the product's page goes live"
+      },
+      {
+        "step": "shop_pays",
+        "counts": "shops whose payment settled for their result beside their rivals; a promise to pay is not a payment",
+        "stage": "measure_first",
+        "read": [],
+        "blind_because": "Card payment is not open, and no source for it exists. src/stages/measure.mjs counts sign-up and agent revenue only, which is not this.",
+        "waits_on_decision": "the price"
+      },
+      {
+        "step": "shop_pays_again",
+        "counts": "shops that paid for a second result",
+        "stage": "measure_first",
+        "read": [],
+        "blind_because": "No shop has paid once.",
+        "waits_on_decision": "what counts as a success with a shop"
+      }
+    ]
+  },
   "trial_entry_gate": {
     "offer": "the one offer: a 30-day free trial in exchange for feedback, plus a test report on their own product pages (docs/OUTREACH-TEMPLATE.md, docs/COPY-DOCTRINE.md)",
     "conditions": [

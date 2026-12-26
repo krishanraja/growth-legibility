@@ -1,8 +1,10 @@
 // How old the North Star number is. The number is weekly, so a reading more than READING_MAX_DAYS old says nothing about
 // this week, and a run that could not take a new one says so first, with why, before anything else it reports. The
 // reading is NOW.md's own (parseReading in src/lib/engine-state.mjs). `npm run check` warns by the same rule and never
-// fails for it: an old number is a reason to read it again, not to stop a build. This is an activity line, not a hold:
-// Control Center's own code for it (reading_stale) is not in the protocol copy here, so none is guessed.
+// fails for it: an old number is a reason to read it again, not to stop a build. It is an activity line,
+// and once the engine is released also Control Center's own hold for it, reading_stale (protocol 1.62.0): a held report
+// carries engine_held and nothing else.
+import { FORECAST_VERSION, READING_STALE } from '../guards/wire.mjs';
 import { seal } from '../orchestrator.mjs';
 import { longDate, READING_MAX_DAYS } from './engine-state.mjs';
 
@@ -33,14 +35,16 @@ export function readingAgeText(age) {
  * The report with the age as its first line and why this run could not read the number again, sealed again; the same report
  * when the reading is current. Only Krish's own instruction stays ahead of it, because the run puts that first (AGENTS.md).
  */
-export function withReadingAge(envelope, age, { why, held = false, instructed = false }) {
+export function withReadingAge(envelope, age, { why, held = false, instructed = false, served = false }) {
   const text = readingAgeText(age);
   if (!text) return envelope;
   const line = `${text} This run could not read it again: ${why}${held ? ' The engine is held, so nothing wakes it to read the number each day.' : ''}`;
   const { payload_sha256, ...body } = envelope;
   const first = instructed ? 1 : 0;
   const activity = [...body.activity.slice(0, first), { line:line.slice(0, 500), evidence_url:null }, ...body.activity.slice(first)].slice(0, 40);
-  return seal({ ...body, activity });
+  if (held || !served) return seal({ ...body, activity });
+  const hold = { reason:READING_STALE, objective_key:'weekly_builders', age_days:age.days, detail:line.slice(0, 1000) };
+  return seal({ ...body, schema_version:FORECAST_VERSION, activity, holds:[hold, ...body.holds].slice(0, 40) });
 }
 
 /** Why the count was not read, in the words the run already has: an old copy, the measure's own reason, the export's hold, or no copy. */

@@ -101,6 +101,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     const mail_outcomes = cap.features?.context === true && cap.features?.mail_outcomes === true && atLeast(cap.schema_version,'1.23.0');
     // 1.62.0: a forecast beside the number, only when a report carrying one would be taken.
     const forecast = cap.features?.forecast === true && atLeast(cap.schema_version, FORECAST_VERSION) && receiverTakes(cap, FORECAST_VERSION);
+    const reading_stale = cap.features?.reading_stale === true && atLeast(cap.schema_version, FORECAST_VERSION) && receiverTakes(cap, FORECAST_VERSION);
     const library = cap.features?.library === true && atLeast(cap.schema_version,'1.35.0');
     const bundle = cap.protocol_bundle;
     const verifiedShape = typeof bundle?.version === 'string' && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(bundle.version)
@@ -108,7 +109,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return { activation:activationState(cap.activation?.state),
       ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
       features:{ prior_outreach:cap.features?.prior_outreach === true, stages, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
-        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, mail_outcomes, forecast, library }, research };
+        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, mail_outcomes, forecast, reading_stale, library }, research };
   }
 
   // 1.11.0: each person's Mindmake record, for 1 to 50 distinct contact ids. Only the asked ids leave this function, each

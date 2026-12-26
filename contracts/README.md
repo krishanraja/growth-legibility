@@ -170,6 +170,8 @@ With `features.context` and `features.mail_outcomes`, `operate` reads `GET .../c
 
 When the capabilities say `features.forecast` and take 1.62.0, `weekly_builders` carries `forecast`: `from`, `to`, `needed`, `happened`, `reaches` (`yes`, `no` or `unknown`), `basis` and up to 8 `inputs`, each `{ measure, needed, happened }`. The field names are Control Center's own, checked against its merged protocol 1.62.0, which `docs/control-center/` now holds byte for byte; the local stand-in reads every report by that schema. `validateForecast` refuses a yes or a no that rests on anything null. Without the feature, the forecast is one activity line and the report keeps its version.
 
+`reading_stale` (`features.reading_stale`) is the same version's hold for an old reading: `{ reason, detail, objective_key, age_days }`, with `age_days` null when no dated reading exists. A released run sends it for `weekly_builders` when the reading is over 7 days old (`src/lib/reading-age.mjs`). A held report still carries `engine_held` alone.
+
 The forecast reads the app export a second time, over five more whole weeks. A held run never makes that request. If it fails the forecast is unknown and the number is unchanged. manifest.json was refrozen for `src/guards/wire.mjs` and `src/stages/measure.mjs` (`trustedReads`, the same rule exported). Both frozen examples are unchanged.
 
 ## A source of people, and the research desk (26 December 2026)

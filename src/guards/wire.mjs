@@ -6,6 +6,7 @@ export const VERSION = '1.0.0';
 export const STAGE_VERSION = '1.1.0';
 // 1.62.0: a forecast on an objective (features.forecast), whether the present way of working reaches this week's step.
 export const FORECAST_VERSION = '1.62.0';
+export const READING_STALE = 'reading_stale';
 // Control Center protocol 1.12.0: a send may carry a version 2 email action, which Krish's Clear drafts into his own Gmail
 // (ENGINE-PROTOCOL.md, "Legibility drafts in his own box"). This engine raises its report to 1.12.0 only for that field, only
 // when the capabilities serve it (features.draft_press), and otherwise sends 1.0.0 exactly as before.
@@ -347,8 +348,8 @@ export function validateEngineEnvelope(r) {
     fail(o.availability === 'measured' ? o.value !== null : line(o.reason ?? '', 500), 'engine_objective_unknown_needs_reason');
     fail(orNull(o.window_start, dateTime) && orNull(o.window_end, dateTime) && orNull(o.timezone, v => str(v, 64)), 'engine_objective_window');
   }
-  // 1.62.0: the version only for a forecast.
-  fail(r.schema_version !== FORECAST_VERSION || (r.objectives ?? []).some(o => o.forecast), 'engine_report_1_62_0_without_forecast');
+  // 1.62.0: the version only for a forecast or an old reading.
+  fail(r.schema_version !== FORECAST_VERSION || (r.objectives ?? []).some(o => o.forecast) || (r.holds ?? []).some(h => h.reason === READING_STALE), 'engine_report_1_62_0_without_forecast');
   list(r.activity, 40, 'engine_report_activity');
   for (const a of r.activity ?? []) { keys(a,['line','evidence_url'],'engine_activity'); fail(line(a.line, 500) && orNull(a.evidence_url, https), 'engine_activity'); }
   list(r.proposals, 10, 'engine_report_proposals');
@@ -401,7 +402,12 @@ export function validateEngineEnvelope(r) {
   list(r.events, 40, 'engine_report_events');
   for (const e of r.events ?? []) { keys(e,['event','proposal_id','at','evidence_url'],'engine_event'); fail(snake(e.event) && orNull(e.proposal_id, v => typeof v === 'string') && dateTime(e.at) && orNull(e.evidence_url, https), 'engine_event'); }
   list(r.holds, 40, 'engine_report_holds');
-  for (const h of r.holds ?? []) { keys(h,['reason','detail'],'engine_hold'); fail(line(h.reason, 200) && orNull(h.detail, v => str(v, 1000)), 'engine_hold'); }
+  for (const h of r.holds ?? []) {
+    // 1.62.0: an old reading names whose number it is and its age in days, null when it was never read; no other hold carries them.
+    const stale = r.schema_version === FORECAST_VERSION && h.reason === READING_STALE;
+    keys(h,['reason','detail',...(stale ? ['objective_key','age_days'] : [])],'engine_hold');
+    fail(!stale || (snake(h.objective_key) && (h.age_days === null || (Number.isFinite(h.age_days) && h.age_days >= 0))), 'engine_hold_reading_stale');
+    fail(line(h.reason, 200) && orNull(h.detail, v => str(v, 1000)), 'engine_hold'); }
   const { payload_sha256, ...body } = r;
   fail(hex64(payload_sha256) && payload_sha256 === sha256(body), 'engine_report_digest');
   return r;

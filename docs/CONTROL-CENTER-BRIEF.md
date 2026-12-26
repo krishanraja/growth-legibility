@@ -23,7 +23,7 @@ Written 2026-10-18 by Control Center. This brief **supersedes `docs/CONTROL-CENT
 | Slug in the path | `legibility` |
 | `engine_id` | `growth-legibility` |
 | `product_slug` | `legibility` |
-| Aim | The Founding 200 targets are met for real: 75 builders with a first trusted read and 30 returning, each earned by a useful product test or a rich named invitation, never a list. By 2026-12-31 |
+| Aim | The Founding 200 targets are met for real: 75 builders with a first trusted read and 30 returning, each earned by a useful product test or a rich named invitation, never a list. By 2026-12-31 in Control Center's own row, as last read. Krish moved the goal to 29 March 2027 on 26 December, and that row changes in Control Center |
 | Objectives | `activated`: 75; `returning`: 30; `net`: 200 (campaign window). Since protocol 1.13.0 (Control Center migration `20261112150000`) also `weekly_builders`: 300 (this ISO week, the North Star number, which Control Center's North Star reader takes from your latest live report) and `conversations_held`: 4 (a fortnight) |
 | Cadence | daily |
 | State | Switched on 2026-10-18, with dispatch on; held by Krish since 2026-10-29 (`activation_state: held`, read 12 Nov): no wake, no asks on his list, and the bearer stays valid. The bearer is in this repository's secrets as `CONTROL_CENTER_ENGINE_TOKEN`, with `CONTROL_CENTER_URL` as a variable; build against `mode: synthetic` and the stand-in |

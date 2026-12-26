@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. When a run cannot read the weekly count of builders and the last reading is more than a week old, its report now opens with how old that reading is and why. The repository check warns about it too, and never fails for it. The last reading is still 14 November 2026. (2026-12-26)
 - Held. The sources this engine relies on were read again at their current versions, four days after the last review, because the Legibility app had been rewritten in between. Nothing that changed alters a run. Every run would now stop on 25 January 2027 if the next review is missed, and a session owes it by 18 January. (2026-12-26)
 - The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
 - The number missed its date of 28 December 2026 and keeps its size. Its date is now 29 March 2027, by Krish's ruling of 25 December 2026, with new weekly steps from 28 December. The missed date and the last reading stay in `docs/NORTH_STAR.md`. (2026-12-25)

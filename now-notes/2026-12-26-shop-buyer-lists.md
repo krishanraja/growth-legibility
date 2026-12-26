@@ -1,3 +1,0 @@
-Status: Held. The engine now knows which buyer is saved in Control Center, prepares nobody for a buyer that is not saved, and will not offer shops the older 30-day trial. The buyer Krish ruled on, online sales leads at larger shops not on Shopify and their agencies, has its groups, its angles and the exact words for him to save (docs/SHOP-BUYER.md).
-Next: Build who counts as a fit for this buyer, S3 in docs/GET-GOING.md.
-North Star check (2026-12-26): recalibration proposed. The number counts builders making trusted reads, and the buyer Krish ruled on is shops, so this work moves no counted number until he rules on the goal.

@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The engine now knows which buyer is saved in Control Center, prepares nobody for a buyer that is not saved, and will not offer shops the older 30-day trial. The buyer Krish ruled on, online sales leads at larger shops not on Shopify and their agencies, has its groups, its angles and the exact words for him to save (docs/SHOP-BUYER.md). (2026-12-26)
 - Held. The first group of the growth plan is merged behind the hold (pull requests 87 to 96), and the operating guide now says what is true of AEO-Engine's win kits and of a green pull request that does not merge. (2026-12-26)
 - Held. The protocol copy is Control Center's final 1.62.0, byte for byte. What came of each invitation is read from the route Control Center built for this engine, and every page of Krish's decisions is read. (2026-12-26)
 - Held. Once released, a run whose weekly count of builders is over a week old also holds with Control Center's own reason for it, reading_stale. A held report still carries its one hold. (2026-12-26)
@@ -72,7 +73,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): Privately reconcile service health and an existing permitted own-input result with the original client reply, server meter and source cost before crediting documentation.
+- Next (2026-12-26): Build who counts as a fit for this buyer, S3 in docs/GET-GOING.md.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
@@ -88,7 +89,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-26): holds.
+- North Star check (2026-12-26): recalibration proposed. The number counts builders making trusted reads, and the buyer Krish ruled on is shops, so this work moves no counted number until he rules on the goal.
 
 ## Read next
 

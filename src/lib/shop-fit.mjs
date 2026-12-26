@@ -28,7 +28,7 @@ const onSite = (url, site) => { const host = hostOf(url); return host !== null &
  * 'does_not_fit' when any part is a certain no, else 'unknown'. `parts` says yes, no or unknown for:
  *   retailer   the shop sells to shoppers from its own site, read on that site
  *   size       it has at least the staff his saved words ask for
- *   platform   it runs on a named platform that is not Shopify. No sign of Shopify is not evidence, so it stays unknown
+ *   platform   it runs on a named platform that is not Shopify. No sign of Shopify is not evidence, so it stays unknown, and so does the shopper's own answer "unknown"
  *   person     their present job title is one his saved words name. Someone who used to hold it, or assists them, is a no
  *   agency     for a person at an agency only: a public page says the agency builds or runs this shop
  */
@@ -45,7 +45,7 @@ export function shopFit(candidate, { words, at, maxAgeDays = 30 }) {
   const parts = {
     retailer:say(typeof sells === 'boolean' ? sells : null, v => v),
     size:say(smallest !== null && Number.isInteger(staff) ? staff : null, v => v >= smallest),
-    platform:say(text(platform) ? plain(platform) : null, v => !/\bshopify\b/.test(v)),
+    platform:say(text(platform) && plain(platform) !== 'unknown' ? plain(platform) : null, v => !/\bshopify\b/.test(v)),
     person:say(titles.length && text(title) ? ` ${plain(title)} ` : null, v => !/ (?:former|formerly|ex|previously|assistant) /.test(v) && titles.some(t => v.includes(` ${t} `))),
   };
   if (candidate?.pool === 'agency') { const runs = known(shop?.agency_runs); parts.agency = say(typeof runs === 'boolean' ? runs : null, v => v); }

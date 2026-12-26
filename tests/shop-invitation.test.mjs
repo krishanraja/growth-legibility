@@ -61,13 +61,15 @@ test('every claim about the shop comes from its own dated visit on record, and a
 
 test('the note is filled by rule for a shop and for an agency, and is what the page shows', () => {
   const shop = write(person());
-  assert.equal(shop.text, `Subject: AI shoppers\n\nHi Alex,\n\n${SHOP_COPY.opening}\n\nOn 8 January it went to Example Garden's shop, examplegarden.example, and had to stop before the basket, because the shop's own rules keep machines out. ${SHOP_COPY.limits}\n\n${SHOP_COPY.angle.unseen_stop}\n\nIs that on purpose?\n\nKrish`);
+  assert.equal(shop.text, `Subject: AI shoppers\n\nHi Alex,\n\n${SHOP_COPY.opening}\n\nOn 8 January it went to Example Garden's shop, examplegarden.example, and had to stop before the basket, because the shop's own rules keep machines out. ${SHOP_COPY.limits}\n\n${SHOP_COPY.angle.own_rules}\n\nIs that on purpose?\n\nKrish`);
   assert.deepEqual(shop.source_refs, [RECORD, 'https://examplegarden.example/news', CC]);
-  const other = write(agency(), { angle:'own_rules' });
+  const other = write(agency());
   assert.match(other.text, /On 8 January it went to examplegarden\.example, one of the shops Example Agency looks after, and had to stop before the basket/);
   const door = { ...agency(), visit:{ ...VISIT, stopped_at:'Let in' } };
   assert.match(write(door).text, /and the shop turned it away before it saw a product\./);
-  assert.equal(write(door, { angle:'own_rules' }).reason, 'angle_not_ready', 'a refusal may not come from a rule');
+  assert.doesNotMatch(write(door).text, /rules/, 'a refusal may not come from a rule');
+  assert.deepEqual([shop.impact, write(door).impact], ['own_rules', null]);
+  assert.doesNotMatch(shop.text, /figures|lost sale/, 'what a shop\'s own figures show is not measured');
   assert.match(other.text, /Is that what your client wants\?\n\nKrish$/);
   for (const { text } of [shop, other]) {
     assert.doesNotMatch(text, /free|trial|price|report|\[|\$|https?:/i, 'no offer, no price, no link');
@@ -75,13 +77,13 @@ test('the note is filled by rule for a shop and for an agency, and is what the p
     assert.ok(text.split('\n\n').slice(1).join(' ').split(/\s+/).length <= 120);
   }
   // The page holds the same words as the code, line for line.
-  for (const line of [`Subject: ${SHOP_COPY.subject}`, SHOP_COPY.opening, `${SHOP_COPY.visit.shop} ${SHOP_COPY.limits}`, SHOP_COPY.visit.agency, SHOP_COPY.question.shop, SHOP_COPY.question.agency]) assert.ok(DOC.includes(`\n${line}\n`), line);
-  for (const [k, v] of [...Object.entries(SHOP_COPY.stop), ...Object.entries(SHOP_COPY.angle).map(([k, v]) => [`\`${k}\``, v])]) assert.ok(DOC.includes(`| ${k} | ${v} |`), k);
+  for (const line of [`Subject: ${SHOP_COPY.subject}`, SHOP_COPY.opening, `${SHOP_COPY.visit.shop} ${SHOP_COPY.limits}`, SHOP_COPY.visit.agency, SHOP_COPY.angle.own_rules, SHOP_COPY.question.shop, SHOP_COPY.question.agency]) assert.ok(DOC.includes(`\n${line}\n`), line);
+  for (const [k, v] of Object.entries(SHOP_COPY.stop)) assert.ok(DOC.includes(`| ${k} | ${v} |`), k);
 });
 
 test('what has no words yet is held: a rival comparison, a follow-up, an introduction, or a person with no name', () => {
   const p = person();
-  for (const angle of ['beside_rivals', 'cost_speed', 'toString']) assert.equal(write(p, { angle }).reason, 'angle_not_ready');
+  for (const angle of ['unseen_stop', 'beside_rivals', 'cost_speed', 'toString']) assert.equal(write(p, { angle }).reason, 'angle_not_ready');
   assert.equal(reason({ ...p, contact:{ ...p.contact, last_sent_at:'2026-12-01T00:00:00Z' } }), 'only_a_first_note_is_written');
   assert.equal(reason({ ...p, relationship:{ kind:'introducer', evidence:'x', url:'https://example.com/x' } }), 'only_a_first_note_is_written');
   assert.equal(reason({ ...p, shop:{ ...p.shop, first_name:undefined } }), 'name_or_company_missing');
@@ -97,7 +99,7 @@ test('a run writes the note for a person who came without words, and holds one t
   assert.deepEqual([action.type, action.status, action.exact_text], ['direct_invitation', 'pending_human', write(person()).text]);
   assert.deepEqual(action.candidate.visit, VISIT, 'the visit is bound into what he approves');
   const gate = (text, c = person()) => candidateGate({ ...c, draft:{ text, source_refs:write(person()).source_refs } }, AT, {}, WORDS, OPEN).codes;
-  assert.deepEqual(gate(write(person(), { angle:'own_rules' }).text), []);
+  assert.deepEqual(gate(write(person()).text), []);
   assert.deepEqual(gate(write(person()).text.replace('Is that on purpose?', 'It loses you sales every day.')), ['shop_words_not_from_visit']);
   assert.equal(wordsFromVisit(person(), { at:AT, opening:OPEN }), false);
   assert.deepEqual(candidateGate(person(), AT, {}, WORDS, { ...OPEN, template:{} }).codes, ['template_not_approved']);

@@ -17,7 +17,7 @@ At Legibility I've built an AI shopper that goes round online shops the way a cu
 
 On [day] it went to [company]'s shop, [site], and [stop]. That's one visit by one shopper, and another assistant may get further.
 
-[angle]
+An assistant that follows the same rules stops in the same place, even with a customer behind it.
 
 Is that on purpose?
 
@@ -39,14 +39,11 @@ Is that what your client wants?
 | Let in | the shop turned it away before it saw a product |
 | Basket open to machines | had to stop before the basket, because the shop's own rules keep machines out |
 
-`[angle]` is one of two:
+The third paragraph is the `own_rules` angle. It is left out where the shop turned the shopper away, because a refusal may not come from a rule.
 
-| Angle | What the note says |
-|---|---|
-| `unseen_stop` | A customer whose assistant stops there won't show up in the shop's figures as a lost sale. |
-| `own_rules` | An assistant that follows the same rules stops in the same place, even with a customer behind it. |
+Two angles have no words yet. `unseen_stop` would say what a shop's own figures show, which nobody has measured, so it waits until a shop confirms it. `beside_rivals` waits for a reading of rival shops.
 
-The second is used only where the shop's own rules stopped the shopper, because a refusal at the door may have another cause. The third angle, `beside_rivals`, has no words yet, because no reading of rival shops is on record.
+The note asks one thing: whether the stop is on purpose. That is the smallest true ask, because nothing can be offered to a shop today.
 
 ## How it is filled
 
@@ -72,9 +69,11 @@ Then each note still needs a saved buyer, a person who fits, a clear contact rec
 
 ## Voice
 
-The words were drafted from the live `krish-voice` skill and checked with Control Center's `check_voice` as a cold email on 26 December 2026. Both pass with no hard fail and no warning. Zero is most like his own writing. Run it again on any changed word before he sees it.
+The words were drafted from the live `krish-voice` skill and checked with Control Center's `check_voice` as a cold email on 26 December 2026. All four versions pass with no hard fail and no warning. Zero is most like his own writing. Run it again on any changed word before he sees it.
 
 | Filled for | Distance | Words |
 |---|---|---|
-| A shop, `unseen_stop` | 0.2 | 96 |
-| An agency, `own_rules` | 0.167 | 104 |
+| A shop, stopped by its own rules | 0.2 | 97 |
+| An agency, stopped by the shop's own rules | 0.167 | 104 |
+| A shop that turned the shopper away | 0.2 | 75 |
+| An agency whose client's shop turned it away | 0.15 | 82 |

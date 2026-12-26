@@ -26,7 +26,7 @@ test('every part needs its own dated public evidence, and anything missing, old 
   const cases = [
     ['retailer', 'sells_online', [undefined, fact(null), fact('yes', 'https://examplegarden.example/x'), fact(true, 'https://another-site.example/x'), fact(true, 'https://notexamplegarden.example/x')]],
     ['size', 'staff', [undefined, fact(null), fact('120'), fact(120, 'http://example-directory.example/garden'), fact(120, 'not a page'), fact(120, `https://${['user:secret', 'example-directory.example'].join('@')}/`)]],
-    ['platform', 'platform', [undefined, fact(null), fact(''), fact('Example Commerce Cloud', undefined, '2026-12-01T00:00:00Z'), fact('Example Commerce Cloud', undefined, '2027-02-01T00:00:00Z'), fact('Example Commerce Cloud', undefined, 'soon')]],
+    ['platform', 'platform', [undefined, fact(null), fact(''), fact('unknown'), fact('Unknown'), fact('Example Commerce Cloud', undefined, '2026-12-01T00:00:00Z'), fact('Example Commerce Cloud', undefined, '2027-02-01T00:00:00Z'), fact('Example Commerce Cloud', undefined, 'soon')]],
     ['person', 'title', [undefined, fact(null), fact('  ')]],
   ];
   for (const [part, name, values] of cases) for (const value of values) {

@@ -224,7 +224,7 @@ test('decisions it cannot read whole, a missing buyer and a run that measured no
   const many = Array.from({ length:150 }, (_, i) => ({ ...twin(i), decided_at:new Date(Date.parse('2026-10-19T00:00:00Z') + (i + 1) * 1000).toISOString() }));
   const paged = await serve(t, [...many, decide(plan, 'declined', '2026-10-19T09:00:00Z')]);
   assert.ok(reasons((await run(t, paged, TUESDAY)).report).includes('plan_declined'));
-  assert.equal(paged.log.filter(x => x.route === '/decisions').length, 3);
+  assert.equal(paged.log.filter(x => x.route === '/decisions').length, 4, 'both reads go to the end');
 
   const noBuyer = await run(t, await serve(t), MONDAY, { snapshot:fixture(s => { s.icp = { status:'missing' }; }) });
   assert.ok(reasons(noBuyer.report).includes('plan_needs_buyer'));
@@ -293,10 +293,10 @@ test('a sent invitation closes its go-live with the time he sent it, and the che
   const { of } = await run(t, await serve(t, [yes]), TUESDAY);
   const go = decide(of('go_live')[0], 'approved', '2026-10-20T09:00:00Z', { carried_out:'draft' });
   const sent_at = '2026-10-20T10:00:00.000Z';
-  const context = { records:{ drafts:[{ proposal_id:go.proposal_id, sent_at }] }, coverage:[{ source:'drafts', available:true, complete:true }] };
-  const later = await run(t, await serve(t, [yes, go], { context }), THURSDAY);
+  const outcomes = { proposals:[{ proposal_id:go.proposal_id, drafted_at:'2026-10-20T09:00:00Z', sent_at }], coverage:['proposals', 'mail', 'meetings', 'upcoming_meetings'].map(source => ({ source, available:true, complete:true })) };
+  const later = await run(t, await serve(t, [yes, go], { outcomes }), THURSDAY);
   assert.deepEqual(later.report.events.filter(e => e.event === 'invitation_sent'), [{ event:'invitation_sent', proposal_id:go.proposal_id, at:sent_at, evidence_url:null }]);
-  assert.match(later.of('check_in')[0].exact_payload, /1 sent, 0 answered and 0 calls booked/);
+  assert.match(later.of('check_in')[0].exact_payload, /1 sent and 0 answered\. 0 calls booked and 0 held/);
   const blind = await run(t, await serve(t, [yes, go]), THURSDAY);
   assert.equal(blind.report.events.filter(e => e.event === 'invitation_sent').length, 0);
   assert.match(blind.of('check_in')[0].exact_payload, /What happened after each draft is not known/);

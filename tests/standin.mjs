@@ -202,8 +202,10 @@ export async function standIn(t, options = {}) {
     engineState = false,
     // Serve the approval loop's steps (1.1.0, features.stages); the directive says who acts in constraints.autonomy.
     stages = false,
-    // Serve what happened after each draft (features.context and mail_outcomes): the context answer, or a status to refuse with.
-    context = null,
+    // Serve what came of each invitation (features.proposal_outcomes): the outcomes answer, or a status to refuse with.
+    outcomes = null,
+    // The most decisions in one answer: 1,000 since 26 December 2026, 100 before (DECISIONS_MAX in api/_growthEngines.ts).
+    decisionsMax = 1000,
     // Serve 1.62.0 (features.forecast), as control-center pull request 1240 writes it: read with the ported parseForecast below.
     forecast = false,
     // Serve the research desk (features.research): (requests) => rows, or a status to refuse with.
@@ -211,10 +213,10 @@ export async function standIn(t, options = {}) {
   } = options;
   const reports = new Map(), attempts = new Map(), log = [], priorOutreachReads = [];
   const capabilitiesBody = () => {
-    const served = forecast ? { schema_version:'1.62.0', schema_versions:[...CC_VERSIONS, '1.62.0'] } : context ? { schema_version:'1.23.0', schema_versions:[...CC_VERSIONS] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
+    const served = forecast ? { schema_version:'1.62.0', schema_versions:[...CC_VERSIONS, '1.62.0'] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
       : priorOutreach ? { schema_version:'1.11.0', schema_versions:['1.0.0','1.1.0','1.2.0','1.11.0'] } : { schema_version:'1.2.0', schema_versions:['1.0.0','1.1.0','1.2.0'] };
     return { ...served, engine_id:'growth-legibility', product_slug:wrongCapability ? 'other' : 'legibility', idempotency:true, activation:{ state:'active', activated_on:'2026-10-18' },
-      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(research ? { research:true } : {}), ...(context ? { context:true, mail_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) }, ...(research ? { research:{ kinds:['search', 'question'], per_day:{ search:10, question:5 } } } : {}) };
+      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(research ? { research:true } : {}), ...(outcomes ? { proposal_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) }, ...(research ? { research:{ kinds:['search', 'question'], per_day:{ search:10, question:5 } } } : {}) };
   };
   let posts = 0, hidden = 0;
   if (conflictWith) reports.set(conflictWith.run_id, conflictWith);
@@ -239,13 +241,13 @@ export async function standIn(t, options = {}) {
       if (typeof priorOutreach === 'function') return send(200, priorOutreach(ids));
       return send(200, { ok:true, schema_version:'1.11.0', read_at:'2026-10-19T05:10:30.000Z', prior_outreach:Object.fromEntries(ids.map(id => [id, priorOutreach[id] ?? UNKNOWN_RECORD])) });
     }
-    if (route === '/context' && req.method === 'GET') return !context ? send(404, { error:'context_not_supported' }) : typeof context === 'number' ? send(context, { error:'refused' }) : send(200, { ok:true, context });
+    if (route === '/outcomes' && req.method === 'GET') return !outcomes ? send(404, { error:'context_not_supported' }) : typeof outcomes === 'number' ? send(outcomes, { error:'refused' }) : send(200, { ok:true, outcomes });
     if (route === '/research' && req.method === 'POST') return !research ? send(404, { error:'research_not_supported' }) : typeof research === 'number' ? send(research, { error:'refused' }) : send(200, { ok:true, research:research(JSON.parse(body).requests) });
     if (route === '/directive' && req.method === 'GET') return directiveStatus === 200 ? send(200, { ok:true, chosen_by:'rule', directive }) : send(directiveStatus, { error:'unavailable' });
     if (route === '/decisions' && req.method === 'GET') {
-      // As Control Center: those after `since`, oldest first, at most 100 (decisionsSince in api/_growthEngines.ts).
+      // As Control Center: those after `since`, oldest first, at most decisionsMax (decisionsSince in api/_growthEngines.ts).
       const after = Date.parse(url.searchParams.get('since') ?? '');
-      return send(200, { ok:true, decisions:decisions.filter(d => stages ? Date.parse(d.decided_at) > after : true).sort((a, b) => stages ? Date.parse(a.decided_at) - Date.parse(b.decided_at) : 0).slice(0, 100) });
+      return send(200, { ok:true, decisions:decisions.filter(d => stages ? Date.parse(d.decided_at) > after : true).sort((a, b) => stages ? Date.parse(a.decided_at) - Date.parse(b.decided_at) : 0).slice(0, decisionsMax) });
     }
     if (route === '/attempts' && req.method === 'POST') {
       const a = JSON.parse(body); const old = attempts.get(a.attempt_id);

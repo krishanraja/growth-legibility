@@ -109,13 +109,13 @@ function planProposal(spec, expires) {
   };
 }
 
-function checkInProposal(plan, on, { tally, builders, next, outcomes }) {
+function checkInProposal(plan, on, { tally, builders, next, outcomes, outcomesKnown }) {
   const goal = plan.spec.success[0];
   const words = [
     `The plan runs from ${longDate(plan.spec.window.starts)} to ${longDate(plan.spec.window.ends)}.`,
     `Weekly builders: ${builders}. The plan aims for ${goal.metric.replace(/_/g, ' ')} of at least ${goal.at_least}.`,
     `Invitations you answered: ${tally.drafted} drafted into your Gmail, ${tally.approved} approved and not yet drafted, ${tally.declined} declined${tally.reasons.length ? ` (${tally.reasons.join(', ')})` : ''}.`,
-    outcomes ? outcomesLine(outcomes) : 'What happened after each draft is not known: Control Center does not serve it to this engine yet, or it could not be read.',
+    outcomes ? outcomesLine(outcomes, outcomesKnown) : 'What happened after each draft is not known: Control Center does not serve it to this engine yet, or it could not be read.',
     `Next: ${next}`,
   ].join('\n');
   return {
@@ -141,7 +141,7 @@ export function goLiveTally(decisions, since) {
  * read before this report, or null when they could not be read. `actions` are prepare's packets, by the proposal id each
  * became. Invitations leave the report unless an open plan covers them.
  */
-export function withAutonomy(envelope, { decisions, at, buyer, template, policy, northStar = null, measured, builders = null, outcomes = null, actions = new Map() }) {
+export function withAutonomy(envelope, { decisions, at, buyer, template, policy, northStar = null, measured, builders = null, outcomes = null, outcomesKnown = null, actions = new Map() }) {
   const invites = envelope.proposals.filter(p => p.proposal_id.startsWith(INVITE) && p.wall === 'send');
   const rest = envelope.proposals.filter(p => !invites.includes(p));
   const staged = [], events = [], holds = [];
@@ -188,7 +188,7 @@ export function withAutonomy(envelope, { decisions, at, buyer, template, policy,
       const on = checkInDay(at);
       const id = `legibility:check_in:${now.plan.spec.wave_id}:${on}`;
       if (on > dayOf(now.plan.decided_at) && !by.has(id)) {
-        staged.push(checkInProposal(now.plan, on, { tally, outcomes, builders:Number.isFinite(builders) ? `${builders} this week` : 'unknown, because this run could not read the count',
+        staged.push(checkInProposal(now.plan, on, { tally, outcomes, outcomesKnown, builders:Number.isFinite(builders) ? `${builders} this week` : 'unknown, because this run could not read the count',
           next:now.state === 'paused' ? 'nothing new until your last change has been acted on.' : summary.go_live ? `${s(summary.go_live, 'invitation')} waiting for your yes.` : 'no invitation is ready yet.' }));
       }
     }

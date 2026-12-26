@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { OPENING, visitHold, wordsFromVisit, writeInvitation } from '../lib/shop-invitation.mjs';
 import { fitGaps, shopFit } from '../lib/shop-fit.mjs';
 import { EARLIER_POOLS, SHOP_POOLS, buyerKind, isShopPool, poolFits } from '../lib/shop-buyer.mjs';
 
@@ -77,6 +78,10 @@ const DRAFT_HOLD_ACTIONS = {
   mindmake_named_without_touch: 'Keep the 21 October opening unchanged; Mindmake is named only to someone the record shows was reached for it.',
   prior_contact_claim_unsupported: MINDMAKE_COPY ? 'Remove the claim of earlier contact; the only one allowed is the approved line for the record.' : 'Remove the claim of earlier contact; Krish has not approved any line that makes one yet.',
   mindmake_offer_mentioned: 'Keep the one offer: the 30-day free trial of Legibility in exchange for feedback.',
+  template_not_approved: 'Ask Krish to approve the invitation for shops, word for word (docs/SHOP-INVITATION.md), then record the digest of what he approved.',
+  only_a_first_note_is_written: 'Write nothing yet: only the first note to the person themselves has words for this buyer.',
+  name_or_company_missing: 'Read the person\'s first name and company from the record before writing to them.',
+  shop_words_not_from_visit: 'Use the words the engine writes from the visit on record; nothing else may be said to a shop.',
   mindmake_record_not_cited: 'Cite the person record in Control Center in the draft sources.',
 };
 // What prepare asks for when the per-candidate gate holds a candidate before its draft is read.
@@ -89,7 +94,11 @@ const HOLD_ACTIONS = {
   ...MINDMAKE_HOLD_ACTIONS,
   shop_fit_unknown: 'Read whether this shop and this person fit the buyer (docs/SHOP-BUYER.md); until each part is read with its evidence, they are unknown and nobody is written to.',
   shop_does_not_fit: 'Leave this person out: their record shows the shop or their job is not one the saved buyer describes.',
-  visit_not_on_record: 'Wait. An invitation to a shop rests on one dated visit that is on record and may be quoted, and there is none yet (docs/SHOP-BUYER.md).',
+  visits_not_open: 'Wait. No visit may be quoted to a shop until the product opens its record of visits (config/shop-invitation.json says what that needs).',
+  visit_not_on_record: 'Wait for a dated visit to this shop on the product\'s own public record; nothing is said about a shop without one.',
+  visit_of_another_shop: 'Attach the visit to the shop this person answers for.',
+  visit_too_old: 'Wait for a newer visit: one more than 7 days old is not quoted.',
+  visit_not_quotable: 'Write nothing about this visit. Only a stop made by the shop\'s own rules, or a refusal, is certain enough to tell the shop.',
   signal_not_current_verified_reference: 'Research a relevant signal with an HTTP(S) source URL and a non-future observation inside the configured freshness window.',
   missing_channel: 'Name the proposed contact channel before drafting.',
   relationship_not_evidenced: 'Verify the relationship or introduction path; names and shared employment do not prove familiarity.',
@@ -294,6 +303,7 @@ function candidatePacket(candidate) {
     partner_id: stringOrNull(candidate.partner_id),
     // What was read about the shop, bound into the approval; absent for everyone else, so their digests do not change.
     ...(isRecord(candidate.shop) ? { shop: structuredClone(candidate.shop) } : {}),
+    ...(isRecord(candidate.visit) ? { visit: structuredClone(candidate.visit) } : {}),
   };
 }
 
@@ -395,6 +405,13 @@ export function draftProblems(candidate, now) {
   return [...new Set(problems)].sort();
 }
 
+/** A person at a shop who came with no words gets the ones the rule writes from their visit. Everyone else is unchanged. */
+function withShopWords(candidate, now, opening) {
+  if (!isShopPool(candidate.pool) || candidate.draft != null) return candidate;
+  const written = writeInvitation(candidate, { at: new Date(now).toISOString(), opening });
+  return written.ok ? { ...candidate, draft: { text: written.text, source_refs: written.source_refs } } : candidate;
+}
+
 function limitsOf(policy) {
   return {
     maxActions: boundedInteger(policy.max_actions, 5, 5),
@@ -409,7 +426,7 @@ function limitsOf(policy) {
  * session prepares by hand, so the two never disagree. `words` are the saved buyer's, which a person at a shop is read against;
  * without them their fit is unknown.
  */
-export function candidateGate(candidate, now, policy = {}, words = null) {
+export function candidateGate(candidate, now, policy = {}, words = null, opening = OPENING) {
   const clock = clockOf(now);
   const { maxAge, maxFollowups } = limitsOf(policy);
   const score = weightScore(candidate?.scores);
@@ -425,7 +442,8 @@ export function candidateGate(candidate, now, policy = {}, words = null) {
   if (isShopPool(candidate.pool)) {
     const fit = shopFit(candidate, { words, at: new Date(clock).toISOString(), maxAgeDays: maxAge });
     if (fit.verdict !== 'fits') return { ...held(fit.verdict === 'unknown' ? 'shop_fit_unknown' : 'shop_does_not_fit'), gaps: fitGaps(fit) };
-    return held('visit_not_on_record');
+    const visit = visitHold(candidate, { at: new Date(clock).toISOString(), opening });
+    if (visit) return held(visit);
   }
   if (!present(candidate.current_signal?.text) || !validUrl(candidate.current_signal?.url) || !fresh(candidate.current_signal?.observed_at, clock, maxAge)) {
     return held('signal_not_current_verified_reference', 'research_candidate', 'Replace missing, stale, invalid, or future relevance evidence with a current sourced signal.', ['evidence_required']);
@@ -444,13 +462,20 @@ export function candidateGate(candidate, now, policy = {}, words = null) {
   if (contact.last_sent_at !== null) flags.push('single_followup_only');
   if (MINDMAKE_TOUCHED.has(priorMindmake(contact, clock).state)) flags.push('prior_mindmake_outreach');
   const codes = draftProblems(candidate, clock);
+  if (isShopPool(candidate.pool)) {
+    // A shop is told only what the rule writes from its visit. With no draft, the reason nothing was written says more.
+    const written = writeInvitation(candidate, { at: new Date(clock).toISOString(), opening });
+    if (!written.ok) codes.splice(0, codes.length, written.reason);
+    else if (!wordsFromVisit(candidate, { at: new Date(clock).toISOString(), opening })) codes.push('shop_words_not_from_visit');
+  }
   const task = codes.length ? { type: intro ? 'draft_introduction_request' : type === 'single_followup' ? 'draft_single_followup' : 'draft_direct_invitation', work: 'Write or repair a single evidence-backed message, preserving product limitations and citing the relevance signal and any relationship claim.', flags: [...flags, ...codes] } : null;
   return { codes, score, type, flags, task };
 }
 
 /**
  * Prepare private work and approval packets from a supplied, validated evidence snapshot.
- * This pure stage never fetches, drafts copy, approves, publishes, or sends anything.
+ * This pure stage never fetches, approves, publishes, or sends anything. The only words it writes are the first note to a shop,
+ * by rule, from a visit on record and a template Krish approved (src/lib/shop-invitation.mjs).
  * A source reference proves lineage to the snapshot, not independent source verification.
  */
 /** Whether a buyer is Legibility's approved one from Control Center product_icp. An approved buyer stays current until Krish changes it
@@ -459,7 +484,7 @@ export function icpCurrent(icp, at) {
   const now = typeof at === 'number' ? at : timestamp(at);
   return icp?.product_slug === 'legibility' && icp?.source === 'control-center:product_icp' && icp?.status === 'approved' && present(icp?.buyer_definition) && present(icp?.revision) && reviewedBy(icp?.reviewed_at, now);
 }
-export function prepare(snapshot, at, policy = {}) {
+export function prepare(snapshot, at, policy = {}, opening = OPENING) {
   const now = timestamp(at);
   if (!Number.isFinite(now)) throw new TypeError('at must be an ISO timestamp with an explicit timezone.');
   if (!snapshot || typeof snapshot !== 'object') throw new TypeError('snapshot must be an object.');
@@ -499,8 +524,8 @@ export function prepare(snapshot, at, policy = {}) {
       holds.push(makeHold('conflicting_candidate', target, 'Reconcile duplicate candidate records against the authoritative source.'));
       continue;
     }
-    const candidate = entries[0];
-    const gate = candidateGate(candidate, now, policy, kind === 'shop' ? snapshot.icp.buyer_definition : null);
+    const candidate = withShopWords(entries[0], now, opening);
+    const gate = candidateGate(candidate, now, policy, kind === 'shop' ? snapshot.icp.buyer_definition : null, opening);
     if (gate.codes[0] === 'invalid_candidate') {
       holds.push(makeHold('invalid_candidate', target, HOLD_ACTIONS.invalid_candidate));
       continue;

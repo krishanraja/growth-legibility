@@ -231,7 +231,7 @@ export function validateMindmakeRecord(m, before) {
   return m;
 }
 export function validateCandidate(c, before) {
-  keys(c,['id','account_id','pool','company','project','channel','current_signal','relationship','scores','draft','contact','partner_id','shop'],'candidate');
+  keys(c,['id','account_id','pool','company','project','channel','current_signal','relationship','scores','draft','contact','partner_id','shop','visit'],'candidate');
   keys(c.current_signal,['text','url','observed_at'],'candidate_signal');
   keys(c.relationship,['kind','evidence','url'],'candidate_relationship');
   keys(c.scores,['fit','project','relationship','distribution','timing'],'candidate_scores');
@@ -241,14 +241,22 @@ export function validateCandidate(c, before) {
   fail(!Object.hasOwn(c.contact,'contact_id') || isContactId(c.contact.contact_id), 'candidate_contact_id');
   if(Object.hasOwn(c.contact,'prior_mindmake')) validateMindmakeRecord(c.contact.prior_mindmake, before);
   if(Object.hasOwn(c,'shop')) validateShop(c.shop, before);
+  if(Object.hasOwn(c,'visit')) validateVisit(c.visit, before);
   return c;
 }
 // What was read about the shop a person answers for (docs/SHOP-BUYER.md, "Who fits"): each fact is a value or null for unknown,
 // with the public page it was read on and when. The shape only; src/lib/shop-fit.mjs decides what the facts mean.
+const shopHost = v => text(v,253) && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(v) && !v.startsWith('www.');
 const SHOP_FACTS = { sells_online:bool, staff:v => Number.isSafeInteger(v) && v >= 0, platform:v => text(v,120), title:v => text(v,160), agency_runs:bool };
+// One visit, in the words of the product's own public answer about a shop: where it stopped, and whether it could buy.
+function validateVisit(v, before) {
+  keys(v,['shop','visited_at','can_buy','stopped_at','record_url'],'candidate_visit');
+  fail(shopHost(v.shop) && before(v.visited_at) && allowed(v.can_buy,['yes','no','not_known']) && (v.stopped_at === null || text(v.stopped_at,60)) && recordLink(v.record_url), 'candidate_visit');
+}
 function validateShop(s, before) {
-  keys(s,['site',...Object.keys(SHOP_FACTS)],'candidate_shop');
-  fail(text(s.site,253) && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(s.site) && !s.site.startsWith('www.'), 'candidate_shop_site');
+  keys(s,['site','first_name',...Object.keys(SHOP_FACTS)],'candidate_shop');
+  fail(shopHost(s.site), 'candidate_shop_site');
+  fail(!Object.hasOwn(s,'first_name') || (text(s.first_name,40) && /^\p{L}[\p{L}\p{M}'\u2019 -]*$/u.test(s.first_name)), 'candidate_shop_first_name');
   for (const [name, valid] of Object.entries(SHOP_FACTS)) {
     if (!Object.hasOwn(s,name)) continue;
     keys(s[name],['value','url','observed_at'],'candidate_shop_fact');

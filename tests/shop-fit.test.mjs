@@ -66,7 +66,7 @@ test('the size and the job titles come from the words Krish saves, and without t
 test('a run holds each person by what their record shows, and one who fits still waits for a visit on record', () => {
   const icp = { ...FIXTURE.icp, buyer_definition:WORDS, revision:'synthetic-shop', reviewed_at:'2027-01-11T09:00:00Z' };
   const holds = c => prepare({ ...structuredClone(FIXTURE), captured_at:'2027-01-12T08:00:00Z', icp, candidates:[c], suppressions:[], opportunities:[] }, AT);
-  const cases = [[person(), 'visit_not_on_record', undefined], [person({ staff:undefined }), 'shop_fit_unknown', ['size_unknown']], [person({ platform:fact('Shopify') }), 'shop_does_not_fit', ['platform_no']]];
+  const cases = [[person(), 'visits_not_open', undefined], [person({ staff:undefined }), 'shop_fit_unknown', ['size_unknown']], [person({ platform:fact('Shopify') }), 'shop_does_not_fit', ['platform_no']]];
   for (const [c, code, gaps] of cases) {
     const out = holds(c);
     assert.equal(out.actions.length, 0);

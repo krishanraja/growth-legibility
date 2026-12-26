@@ -1,0 +1,14 @@
+{
+  "_about": "Two switches the invitation to shops waits on (docs/SHOP-INVITATION.md). Neither is this engine's to move. visits.state becomes open only when every line under needs is true. approved_sha256 is the digest of the exact words Krish approved, printed by templateSha in src/lib/shop-invitation.mjs, recorded with his words in the commit; any later change to the words makes it lapse.",
+  "schema_version": 1,
+  "visits": {
+    "state": "held",
+    "needs": [
+      "The product keeps a public record of its visits, and that record is live.",
+      "A person has opened every page a run called shut and agreed with at least 19 in 20.",
+      "A lawyer has read the plan to publish results about named shops.",
+      "Krish has opened the record."
+    ]
+  },
+  "template": { "approved_sha256": null }
+}

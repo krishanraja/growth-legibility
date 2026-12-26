@@ -6,7 +6,7 @@ import { deliver } from './transport.mjs';
 import { buildReport, engineReport, heldEngineReport, invitationId, protocolRunId, seal } from './orchestrator.mjs';
 import { captureExport, exportHold } from './lib/export-client.mjs';
 import { dropPriorMindmake, readPriorMindmake } from './lib/prior-outreach.mjs';
-import { emailAction, templateRevision } from './lib/draft-press.mjs';
+import { SHOP_TEMPLATE_SOURCE, emailAction, templateRevision } from './lib/draft-press.mjs';
 import { applyIcp, readCredits, readIcp, researchAvailability } from './lib/cc-signals.mjs';
 import { activationState, heldBy, heldReport, localFlag } from './lib/hold.mjs';
 import { sourceReviewHold } from './lib/review-due.mjs';
@@ -249,7 +249,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         if (features && features.draft_press !== true) Object.assign(summary.draft_press, { state:'not_served', reason:'draft_press_not_served' });
         if (features?.draft_press === true) {
           try {
-            draftPress = { source_revision:sourceRevision() };
+            draftPress = { source_revision:sourceRevision(), shop_source_revision:templateRevision(undefined, SHOP_TEMPLATE_SOURCE) };
             summary.draft_press.state = 'served';
           } catch { Object.assign(summary.draft_press, { state:'unavailable', reason:'source_revision_unreadable' }); }
         }

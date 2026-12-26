@@ -40,7 +40,7 @@ Saving these words also changes who Control Center's own daily search for new pe
 |---|---|---|
 | Retailer | The shop sells to shoppers from its own site | A page on the shop's own site |
 | Size | It has at least the number of staff in Krish's saved words. If they give no number, every size is unknown | A public page that gives the number of staff |
-| Not on Shopify | It runs on a named platform that is not Shopify | A public page that names the platform. Finding no sign of Shopify proves nothing, so that stays unknown |
+| Not on Shopify | It runs on a named platform that is not Shopify | A public page that names the platform. Finding no sign of Shopify proves nothing, so that stays unknown, and so does a visit that says the platform is unknown |
 | Right person | Their present job title is one of the titles in his saved words | A public page that names their job |
 | Agency, for a person at one | The agency builds or runs this shop, and the shop itself fits | A public page that says so |
 
@@ -62,7 +62,7 @@ An invitation leads on one of three angles, named in `draft.impact`:
 
 | Angle | What it says |
 |---|---|
-| `unseen_stop` | A shopper that is stopped shows up nowhere in the shop's own figures |
+| `unseen_stop` | A shopper that is stopped shows up nowhere in the shop's own figures. Nobody has measured this, so it has no words until a shop confirms it |
 | `own_rules` | The shop's own rules for robots can keep AI shoppers out of the basket, which may not be what the sales team wants |
 | `beside_rivals` | The same visit can be made to rival shops, so the shop can see where it stands |
 

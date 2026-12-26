@@ -30,6 +30,8 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. Once released, the engine says each run whether its present way of working reaches this week's step of the North Star, from real counts of the last four weeks, and says unknown when it cannot count them. No target or date moved. (2026-12-26)
+- Held. The protocol copy is Control Center's 1.62.0, byte for byte, and the weekly forecast this engine built ahead of it passes the merged schema unchanged. (2026-12-26)
 - Held. The engine can now read whether Krish sent an invitation, whether the person answered and whether a call was booked, and it never prepares anything more for someone who replied or asked for no more email. It waits on Control Center serving that read to this engine. (2026-12-26)
 - Held. The approval loop is built and asleep: once released, the engine proposes one two-week plan, asks about each invitation only under an approved plan, checks in every Monday and Thursday, and stops for good when Krish says no. While the engine is held it reads and proposes nothing new. (2026-12-26)
 - Held. The instructions every session reads no longer say this engine runs on its own already. They say it is set to do so once the approval loop is built and Krish releases it, and a test keeps that sentence true. (2026-12-26)

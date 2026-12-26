@@ -1,6 +1,7 @@
 import { DRAFT_PRESS_VERSION, STAGE_VERSION, VERSION, sha256 } from '../guards/wire.mjs';
 import { seal } from '../orchestrator.mjs';
 import { longDate } from './engine-state.mjs';
+import { outcomesLine } from './outcomes.mjs';
 import { amendmentHolds, compileSpec, signedSpec, specPayload, weekStart } from './spec.mjs';
 
 // The approval loop (AGENTS.md, "Autonomy"; protocol 1.1.0): a plan, then each go-live under it, with a check-in every Monday
@@ -108,12 +109,13 @@ function planProposal(spec, expires) {
   };
 }
 
-function checkInProposal(plan, on, { tally, builders, next }) {
+function checkInProposal(plan, on, { tally, builders, next, outcomes }) {
   const goal = plan.spec.success[0];
   const words = [
     `The plan runs from ${longDate(plan.spec.window.starts)} to ${longDate(plan.spec.window.ends)}.`,
     `Weekly builders: ${builders}. The plan aims for ${goal.metric.replace(/_/g, ' ')} of at least ${goal.at_least}.`,
     `Invitations you answered: ${tally.drafted} drafted into your Gmail, ${tally.approved} approved and not yet drafted, ${tally.declined} declined${tally.reasons.length ? ` (${tally.reasons.join(', ')})` : ''}.`,
+    outcomes ? outcomesLine(outcomes) : 'What happened after each draft is not known: Control Center does not serve it to this engine yet, or it could not be read.',
     `Next: ${next}`,
   ].join('\n');
   return {
@@ -139,7 +141,7 @@ export function goLiveTally(decisions, since) {
  * read before this report, or null when they could not be read. `actions` are prepare's packets, by the proposal id each
  * became. Invitations leave the report unless an open plan covers them.
  */
-export function withAutonomy(envelope, { decisions, at, buyer, template, policy, northStar = null, measured, builders = null, actions = new Map() }) {
+export function withAutonomy(envelope, { decisions, at, buyer, template, policy, northStar = null, measured, builders = null, outcomes = null, actions = new Map() }) {
   const invites = envelope.proposals.filter(p => p.proposal_id.startsWith(INVITE) && p.wall === 'send');
   const rest = envelope.proposals.filter(p => !invites.includes(p));
   const staged = [], events = [], holds = [];
@@ -154,6 +156,8 @@ export function withAutonomy(envelope, { decisions, at, buyer, template, policy,
     if (now.reason) holds.push(holdFor(now.reason));
     if (now.plan?.finished) events.push({ event:'wave_finished', proposal_id:now.plan.proposal_id, at:new Date(at).toISOString(), evidence_url:null });
     for (const d of by.values()) if (CHECK_IN.test(d.proposal_id) && d.decision === 'approved') events.push({ event:'check_in_answered', proposal_id:d.proposal_id, at:d.decided_at, evidence_url:null });
+    // The closing event, with its evidence: he sent the draft. Control Center closes it only after his yes, so one still open is named.
+    for (const r of outcomes ?? []) if (r.sent_at && by.get(r.proposal_id)?.decision === 'approved') events.push({ event:'invitation_sent', proposal_id:r.proposal_id, at:r.sent_at, evidence_url:null });
     if (now.state === 'none' || now.state === 'changed') {
       const spec = compile(now.state === 'changed' ? now.plan.starts : weekStart(at));
       // The week's own plan, already answered and finished early, is not asked a second time.
@@ -184,7 +188,7 @@ export function withAutonomy(envelope, { decisions, at, buyer, template, policy,
       const on = checkInDay(at);
       const id = `legibility:check_in:${now.plan.spec.wave_id}:${on}`;
       if (on > dayOf(now.plan.decided_at) && !by.has(id)) {
-        staged.push(checkInProposal(now.plan, on, { tally, builders:Number.isFinite(builders) ? `${builders} this week` : 'unknown, because this run could not read the count',
+        staged.push(checkInProposal(now.plan, on, { tally, outcomes, builders:Number.isFinite(builders) ? `${builders} this week` : 'unknown, because this run could not read the count',
           next:now.state === 'paused' ? 'nothing new until your last change has been acted on.' : summary.go_live ? `${s(summary.go_live, 'invitation')} waiting for your yes.` : 'no invitation is ready yet.' }));
       }
     }

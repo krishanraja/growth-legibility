@@ -12,6 +12,7 @@ import { activationState, heldBy, heldReport, localFlag } from './lib/hold.mjs';
 import { sourceReviewHold } from './lib/review-due.mjs';
 import { readingAge, whyNotRead, withReadingAge } from './lib/reading-age.mjs';
 import { autonomyServed, withAutonomy } from './lib/autonomy.mjs';
+import { applyOutcomes, calibrationInput, outcomesLine, readOutcomes } from './lib/outcomes.mjs';
 import { icpCurrent } from './stages/prepare.mjs';
 import { instructionAcks, instructionSummary, readInstruction, servesEngineState } from './lib/engine-state.mjs';
 
@@ -24,6 +25,15 @@ const FIRST_RUN = '2026-10-19T00:00:00.000Z';
 const SNAKE = /^[a-z][a-z0-9_]{0,63}$/;
 // Only a lost response leaves the outcome open; every other failure is definite.
 const UNCERTAIN = new Set(['receiver_transport_uncertain']);
+
+/** What a run leaves in the private spool: its report, and what happened after each draft for `npm run reader -- calibrate --outcomes`, ids and times only. */
+export function privateFiles({ summary, privateReport, outcomes }) {
+  return [...(privateReport ? [[`${privateReport.run_id}.json`, privateReport]] : []), ...(outcomes?.outcomes.length ? [[`${summary.run_id}.outcomes.json`, outcomes]] : [])];
+}
+
+// A read this engine counts as trusted, by the same three marks measure uses (src/stages/measure.mjs).
+const trustedReads = (snapshot, policy) => (Array.isArray(snapshot?.reads) ? snapshot.reads : []).filter(r => r && ['api', 'mcp'].includes(r.interface) && r.product_present
+  && Number.isFinite(r.confidence) && r.confidence >= policy.trust_gate && Boolean(r.calibration_version?.trim()));
 
 export function errorCode(e) {
   if (SNAKE.test(e?.code ?? '')) return e.code;
@@ -67,7 +77,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
   try { await client.postAttempt(attempt); }
   catch (e) { return { summary:{ ...summary, error_code:errorCode(e), journal:'not_started' }, privateReport:null }; }
 
-  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null;
+  let phase = 'directive', status = 'succeeded', error_code = null, privateReport = null, withoutHistory = null, outcomeRows = null, outcomes = null;
   try {
     let directive = null, directiveHold = null;
     try { directive = (await client.directive(directiveDate)).directive; }
@@ -190,6 +200,14 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         let read;
         ({ snapshot, summary:read } = await readPriorMindmake(client, snapshot, mayContinue));
         summary.prior_outreach = read;
+        // What happened after each draft, before anything new is prepared: held, or not served, it is never asked for.
+        summary.outcomes = { state:'not_served', reason:'outcomes_not_served' };
+        if (ccFeatures?.mail_outcomes === true && snapshot.candidates?.length && mayContinue(ccActivation)) {
+          phase = 'outcomes';
+          ({ rows:outcomeRows, summary:summary.outcomes } = await readOutcomes(client, { mayContinue, at:attempt.started_at }));
+          if (outcomeRows) outcomes = calibrationInput(snapshot, outcomeRows, { at:attempt.started_at, reads:trustedReads(snapshot, policy) });
+          if (summary.outcomes.state !== 'not_served') snapshot = applyOutcomes(snapshot, outcomeRows);
+        }
       }
       phase = 'plan';
       privateReport = buildReport(snapshot, policy, observedAt, corpusSha);
@@ -228,6 +246,10 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         summary.draft_press.actions = 0;
       }
       envelope = engineReport(privateReport, { runId, directive, directiveHold, draftPress, credits, state });
+      if (outcomeRows?.length) {
+        const { payload_sha256, ...body } = envelope;
+        envelope = seal({ ...body, activity:[...body.activity.slice(0, 39), { line:outcomesLine(outcomeRows), evidence_url:null }] });
+      }
     } else {
       envelope = heldEngineReport({ runId, at:attempt.started_at, revision, mode:synthetic ? 'synthetic' : 'live', policy, directive, directiveHold, extraHolds, icp:served.icp, credits, state });
     }
@@ -252,7 +274,7 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       const measured = Boolean(privateReport) && privateReport.status !== 'held';
       ({ envelope, summary:summary.autonomy } = withAutonomy(envelope, { decisions, at:attempt.started_at, buyer:icpCurrent(icp, attempt.started_at) ? icp : null, template, policy,
         northStar:repo?.northStar ?? null, measured, builders:measured ? privateReport.scorecard.metrics.weekly_builders?.value ?? null : null,
-        actions:new Map((privateReport?.actions ?? []).filter(a => a.status === 'pending_human').map(a => [invitationId(a), a])) }));
+        outcomes:outcomeRows, actions:new Map((privateReport?.actions ?? []).filter(a => a.status === 'pending_human').map(a => [invitationId(a), a])) }));
       phase = 'plan';
     }
     if (by.length) envelope = heldReport(envelope, { by, policy, unconfirmed:!directive || !['active','held'].includes(ccActivation) });
@@ -289,5 +311,5 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
   try { await client.postAttempt(terminal); summary.journal = 'closed'; }
   catch (e) { summary.journal = 'unclosed'; summary.journal_error = errorCode(e); }
   // The private report stays with the caller, for the ignored runtime spool only; the summary is safe to print.
-  return { summary, privateReport };
+  return { summary, privateReport, outcomes };
 }

@@ -286,3 +286,18 @@ test('the spec is closed: the schema, the dates and the wire each refuse what th
   }
   assert.throws(() => validateDecision({ proposal_id:'x', decision:'approved', decided_at:MONDAY, payload_sha256:null, stage:'launch' }), /decision_fields/);
 });
+
+test('a sent invitation closes its go-live with the time he sent it, and the check-in says what happened', async t => {
+  const plan = await planned(t);
+  const yes = decide(plan, 'approved', '2026-10-19T09:00:00Z');
+  const { of } = await run(t, await serve(t, [yes]), TUESDAY);
+  const go = decide(of('go_live')[0], 'approved', '2026-10-20T09:00:00Z', { carried_out:'draft' });
+  const sent_at = '2026-10-20T10:00:00.000Z';
+  const context = { records:{ drafts:[{ proposal_id:go.proposal_id, sent_at }] }, coverage:[{ source:'drafts', available:true, complete:true }] };
+  const later = await run(t, await serve(t, [yes, go], { context }), THURSDAY);
+  assert.deepEqual(later.report.events.filter(e => e.event === 'invitation_sent'), [{ event:'invitation_sent', proposal_id:go.proposal_id, at:sent_at, evidence_url:null }]);
+  assert.match(later.of('check_in')[0].exact_payload, /1 sent, 0 answered and 0 calls booked/);
+  const blind = await run(t, await serve(t, [yes, go]), THURSDAY);
+  assert.equal(blind.report.events.filter(e => e.event === 'invitation_sent').length, 0);
+  assert.match(blind.of('check_in')[0].exact_payload, /What happened after each draft is not known/);
+});

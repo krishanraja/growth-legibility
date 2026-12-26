@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The approval loop is built and asleep: once released, the engine proposes one two-week plan, asks about each invitation only under an approved plan, checks in every Monday and Thursday, and stops for good when Krish says no. While the engine is held it reads and proposes nothing new. (2026-12-26)
 - Held. The instructions every session reads no longer say this engine runs on its own already. They say it is set to do so once the approval loop is built and Krish releases it, and a test keeps that sentence true. (2026-12-26)
 - Held. When a run cannot read the weekly count of builders and the last reading is more than a week old, its report now opens with how old that reading is and why. The repository check warns about it too, and never fails for it. The last reading is still 14 November 2026. (2026-12-26)
 - Held. The sources this engine relies on were read again at their current versions, four days after the last review, because the Legibility app had been rewritten in between. Nothing that changed alters a run. Every run would now stop on 25 January 2027 if the next review is missed, and a session owes it by 18 January. (2026-12-26)

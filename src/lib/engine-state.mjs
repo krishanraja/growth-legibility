@@ -26,7 +26,7 @@ const clip = (text, max) => {
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:(]+$/, '')}...`;
 };
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const longDate = day => { const d = new Date(`${day}T00:00:00Z`); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+export const longDate = day => { const d = new Date(`${day}T00:00:00Z`); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
 // A step's own deadline: "by 5 Nov", "on 2026-11-09", "before Monday 9 November 2026". Only a date after by, on or before
 // counts, so a date inside an id or in a step's history does not. A day and month with no year take the year of `today`,
@@ -187,6 +187,18 @@ export function parseNowNext(markdown) {
   return { single:single ? tidy(single) : null, krish:krish.map(tidy) };
 }
 
+/** A weekly number older than this says nothing about this week (src/lib/reading-age.mjs). */
+export const READING_MAX_DAYS = 7;
+
+/** NOW.md's last reading of the North Star number: { value, as_of }, from its north-star-state comment, or null. */
+export function parseReading(markdown) {
+  try {
+    const body = JSON.parse(/<!-- north-star-state (\{[^\n]*\}) -->/.exec(markdown ?? '')?.[1]);
+    if (!Number.isInteger(body.current) || body.current < 0 || !calendarDay(body.current_as_of ?? '')) return null;
+    return { value:body.current, as_of:body.current_as_of };
+  } catch { return null; }
+}
+
 /** Krish's quoted aims, from config/engine-state.json: [{ line, since, source }]. */
 export function parseObsessions(json) {
   try {
@@ -205,6 +217,7 @@ export function readRepoState(root) {
     obsessions:parseObsessions(read('config/engine-state.json')),
     getGoing:firstUnticked(read('docs/GET-GOING.md')),
     now:parseNowNext(read('NOW.md')),
+    reading:parseReading(read('NOW.md')),
   };
 }
 

@@ -29,8 +29,8 @@ export function checkClock(env = process.env) {
 }
 
 /** As a GitHub Actions annotation in CI, a plain line elsewhere. */
-export function formatWarning(text, env = process.env) {
-  return env.GITHUB_ACTIONS === 'true' ? `::warning title=Source review::${text}` : `WARN: ${text}`;
+export function formatWarning(text, env = process.env, title = 'Source review') {
+  return env.GITHUB_ACTIONS === 'true' ? `::warning title=${title}::${text}` : `WARN: ${text}`;
 }
 
 // The runner's side of the source review's guard (docs/GET-GOING.md, "1E again"; docs/FAILURES.md F49). From

@@ -39,7 +39,7 @@ test('npm run check prints the warning with a stubbed date near the lock and sti
   assert.match(near.stdout, /^PASS: /m);
   const far = check({ CHECK_NOW:new Date(lock - 20 * 86_400_000).toISOString() });
   assert.equal(far.status, 0, far.stderr);
-  assert.doesNotMatch(far.stdout, /WARN|::warning/);
+  assert.doesNotMatch(far.stdout, /source_review_due/);
   const ci = check({ CHECK_NOW:new Date(lock - 1 * 86_400_000).toISOString(), GITHUB_ACTIONS:'true' });
   assert.equal(ci.status, 0, ci.stderr);
   assert.match(ci.stdout, /^::warning title=Source review::source_review_due is 1 day away/m);

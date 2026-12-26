@@ -10,6 +10,7 @@ import { emailAction, templateRevision } from './lib/draft-press.mjs';
 import { applyIcp, readCredits, readIcp, researchAvailability } from './lib/cc-signals.mjs';
 import { activationState, heldBy, heldReport, localFlag } from './lib/hold.mjs';
 import { sourceReviewHold } from './lib/review-due.mjs';
+import { readingAge, whyNotRead, withReadingAge } from './lib/reading-age.mjs';
 import { instructionAcks, instructionSummary, readInstruction, servesEngineState } from './lib/engine-state.mjs';
 
 // One Control Center run, in the protocol's order: journal the attempt, pull the directive, do the engine's own work
@@ -235,6 +236,14 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
         activity:[...body.activity.slice(0, 39), { line:reviewHold.detail.slice(0, 500), evidence_url:null }] });
     }
     if (by.length) envelope = heldReport(envelope, { by, policy, unconfirmed:!directive || !['active','held'].includes(ccActivation) });
+    // The age of the North Star number comes first when this run did not measure it and the last reading is over a week old.
+    if (repo) {
+      const metric = privateReport?.scorecard.metrics.weekly_builders ?? null;
+      const old = privateReport?.holds.some(h => h.code === 'stale_snapshot') ?? false;
+      const age = readingAge({ reading:repo.reading ?? null, measured:Number.isFinite(metric?.value) && !old, at:attempt.started_at });
+      summary.reading = { state:age.state, days:age.days };
+      envelope = withReadingAge(envelope, age, { why:whyNotRead({ metric, old, holds:extraHolds }), held:by.length > 0, instructed:state.served && Boolean(state.instruction) });
+    }
     outbox.put(envelope);
     summary.report = { status:envelope.status, mode:envelope.mode, schema_version:envelope.schema_version, payload_sha256:envelope.payload_sha256,
       objectives:envelope.objectives.map(o => ({ key:o.key, availability:o.availability })), proposals:envelope.proposals.length, holds:envelope.holds.map(h => h.reason),

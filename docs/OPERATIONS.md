@@ -168,6 +168,7 @@ Held, a run proposes nothing, so these wait for the release; each is checked bef
 |---|---|---|
 | `status`, `phase`, `error_code` | `succeeded`, `failed`, `unknown`; the step reached; a code or null | The attempt's terminal record. A business hold is not an error, so a held run still `succeeded` |
 | `journal`, `journal_error` | `closed`, `unclosed`, `not_started`, plus a code for an unconfirmed finish | Whether both records were confirmed. Follow [attempt recovery](#attempt-recovery). |
+| `reading` | `state` is `current`, `stale` or `unknown`; `days` or null | How old the North Star number is. Over 7 days, or undated, and not measured by this run: the report says so first |
 | `directive` | `directive_id`, `has_next_action` | Only the expected dated ID and a boolean. Consumers of the old `directive.next_action` field must use `has_next_action` for presence and Control Center for the private reference. |
 | `icp` | `state`: `not_served`, `unread`, `refused`, `approved`, `missing`, `unavailable`; `reason`; `revision` | Buyer status and a recognised SHA-256 revision only. Other revision strings stay private |
 | `research` | `state`: `served`, `not_served`, `unavailable`; `kinds`; `per_day` | Whether the research desk is open to this engine. Recorded only |

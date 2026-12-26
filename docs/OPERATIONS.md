@@ -156,7 +156,7 @@ An invitation also needs verified candidate coverage. With both switches open, a
 Held, a run proposes nothing, so these wait for the release; each is checked before it, never left to the first live run (fleet audit, 14 November 2026).
 
 - **The protocol copy is whole, and each run checks it is the one served.** `docs/control-center/` is Control Center's bundle, copied whole from `docs/app/growth/protocol-bundle/` on its `main` and never edited, last on 26 December from `3bb3fcf`. Its version is in `docs/control-center/bundle.json` and is not repeated here, because Control Center can move on within the hour. Each run's `protocol_copy` line says whether Control Center serves a different one. When it does, copy the directory again.
-- **AEO's win kits reach Krish.** Since 1.26.0 AEO-Engine leaves its win kits to each venture's own engine, and proposes none of its own. Control Center serves none while the engine is held. `src/ai-answers.mjs` counts the kits and cited pages waiting and says so on every run, but does not yet turn a kit into a proposal. Build that before the release, or a kit will wait here unseen by him.
+- **AEO's win kits reach Krish.** Since 1.26.0 AEO-Engine leaves its win kits to each venture's own engine, and proposes none of its own. Control Center serves none while the engine is held. `src/ai-answers.mjs` counts the kits and cited pages waiting and says so on every run. Since 26 December 2026 `src/lib/answer-kits.mjs` also brings him the best kit he has not answered, one at a time, as a `strategy` proposal. It proposes none while the engine is held, and this has not yet run against a live kit.
 - **The approval loop is built and proposes a plan on the first released run** (`src/lib/autonomy.mjs`). One question is Krish's to answer before then: his ruling of 24 December 2026, in Control Center's portfolio, says Legibility is "autonomous and opportunistic only". If that means this engine should bring him no plan of its own, set it to handcrafted in Control Center when releasing it. It then prepares single invitations as before, with no plan and no check-in.
 - **The source review is done again.** Done 26 December 2026. The next is due by 18 January 2027, a week before the lock on 25 January ([SOURCE-REGISTER.md](SOURCE-REGISTER.md); GET-GOING, Phase 1E).
 - **The scheduled tasks are re-enabled, never created again** ([CREDITS-SESSION.md](CREDITS-SESSION.md)).
@@ -248,6 +248,10 @@ An app refusal sets `export.state` to `held` with a reason. A held engine lists 
 | `work_required` task, recommended constraint | Proposal with `wall: none` (activating the campaign clock is `wall: strategy`, a ruling for Krish) |
 | `opportunities[]` | One activity line; the uncovered ones already arrive as work proposals |
 | `holds[]` | `holds[]`, one per code, with the engine's own next step as the detail |
+
+## When a green pull request does not merge
+
+A pull request can stay open after all its checks pass, as pull request 92 did for about 40 minutes on 26 December 2026. A push to a branch with an open pull request starts two runs of the checks, `push` and `pull_request`, and `.github/workflows/auto-merge.yml` acts only when the `pull_request` run ends. If that run ends first, it stands down until the other is green, and the end of the other starts no merge. To spot it: every check is green, there is no `keep` label or conflict, and the log of the last Auto-merge run that was not skipped says `other Verify growth producer run(s) ... are not green yet`. Nothing is broken while it waits. Krish can merge it by hand, or the next push to the branch starts the checks again. The workflow stays as it is until Krish decides, because a fix changes what may merge by itself.
 
 ## Closeout notes
 

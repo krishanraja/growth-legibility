@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- Held. The way in for a source of people is built with nobody in it: once Control Center serves contacts that fit the approved buyer, a released run can take them, bound to that buyer. A held run asks for nobody. (2026-12-26)
 - Held. Once released, the engine says each run whether its present way of working reaches this week's step of the North Star, from real counts of the last four weeks, and says unknown when it cannot count them. No target or date moved. (2026-12-26)
 - Held. The protocol copy is Control Center's 1.62.0, byte for byte, and the weekly forecast this engine built ahead of it passes the merged schema unchanged. (2026-12-26)
 - Held. The engine can now read whether Krish sent an invitation, whether the person answered and whether a call was booked, and it never prepares anything more for someone who replied or asked for no more email. It waits on Control Center serving that read to this engine. (2026-12-26)

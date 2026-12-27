@@ -19,6 +19,19 @@ test('a wave folder counts as 02_Waves/<wave-folder>; anything else outside the 
   assert.equal(knownFolder('01_Growth/01_Strategy'), true);
 });
 
+test('the brand is read from the kit; the kit and the retired library are both read only', () => {
+  const { source, start_page, retired } = TAXONOMY.brand_library;
+  assert.equal(source, '1 Brand kit (permanent)');
+  assert.equal(start_page, '00 START HERE.md');
+  assert.deepEqual(retired, ['00_Brand-Assets']);
+  assert.deepEqual(TAXONOMY.reads_only, [source, ...retired]);
+  for (const library of TAXONOMY.reads_only) {
+    // Neither is a folder the Librarian may file into, at the root or inside 01_Growth.
+    for (const folder of [library, `${library}/logos`, `01_Growth/${library}`, `01_Growth/${library}/logos`]) assert.equal(knownFolder(folder), false, folder);
+    assert.equal(TAXONOMY.folders.includes(library) || Object.values(TAXONOMY.kinds).includes(library), false, library);
+  }
+});
+
 test('the scan counts strays, bad names and copies, and findability is the share that conform', () => {
   const r = scan(part([
     { folder: '01_Growth', title: '00_START-HERE', mime: 'x' },

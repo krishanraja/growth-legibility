@@ -96,7 +96,7 @@
    - **Sending:** Krish sends from his mindmake.co mailbox (decision 16). Control Center's Draft press is live (control-center PR 585, protocol 1.12.0, merged and deployed 27 Oct): his Clear places the approved words as a draft in his own Gmail. It drafts only for an invitation that carries a contact id and a Mindmake record; anything else he copies by hand.
 4. **Booking: reply to book** (decision 17; Appendix D). An invitation asks for a reply, and Krish books the call himself in his Google Calendar, with the invitation id in the event. The engine counts held conversations from a read-only read of those events and never writes to his calendar.
 5. **The buyer: saved 27 Oct.** Krish defines Legibility's buyer in Control Center Growth > Buyers (`product_icp`), the canonical ICP: now commercial leaders at companies that buy product data (decision 12). The proposed wording is in Drive `01_Growth/01_Strategy`. Buyer v2 was written to `product_icp` at 20:45 UTC on 27 Oct on Krish's authority; the read-back shows it defined, with 10 titles. The engine reads it from the 1.13.0 directive (built 27 Oct, PR 15); it cleared `icp_not_current_approved` on 28 Oct, the first run after control-center PR 588 deployed. Prospecting also needs a candidate source (Phase 2).
-6. **Brand kit.** Krish runs the Cowork prompt (Appendix A, v2). The next session verifies it through the Canva connector:
+6. **Brand kit.** The look comes from the folder `1 Brand kit (permanent)` in Drive `Active Ventures > Legibility` (section 4); read `00 START HERE.md` in it first. For the copy of it in Canva, Krish runs the Cowork prompt (Appendix A, v3). The next session verifies it through the Canva connector:
    - a kit named Legibility exists;
    - designs a to g exist;
    - the exports conform.
@@ -232,7 +232,8 @@ docs/ENGINE-ARCHITECTURE.md  docs/FAILURES.md  docs/history/LOG.md
 ## 4. Where everything lives: one home per thing, kept tidy by the Librarian
 
 **Drive `Active Ventures > Legibility`** (anyone with the link can edit, ruling 8).
-- `00_Brand-Assets` exists. The engine reads it and never writes to it.
+- `1 Brand kit (permanent)` is the brand library, and the only place to read Legibility's look (Ruling, Krish, 2026-12-26: "every brand gets one standard brand library in its venture folder"). Start at `00 START HERE.md` in it: it says which file is for which job and which files are only proposed. Nothing proposed is published until Krish says yes. The engine reads it and never writes to it, moves it or deletes it. It is rebuilt from the app's code by `scripts/brand-kit` in krishanraja/ai-harness, never edited by hand.
+- `00_Brand-Assets` is retired. It holds the earlier cream, navy and serif look, so nothing new is made from it. Its email files are the one exception: they are what people receive until the hosted sign-in emails are switched, which is Krish's decision. It stays read only: never written to, moved or deleted.
 - `01_Growth` is new, and it is the only place the engine writes in Drive. It holds **brand and strategy material only**:
 
 ```
@@ -294,7 +295,7 @@ A run loads only the cards its spec names. **Wave 1 loads the five marked ★, p
 | **★ Activation Engineer** (P1, P3, P10) | Time to first trusted read, key bounce, recipes, returning nudges | The failure is reproduced from data before a repair. The recipe is run before it ships | TTFC p50 and p90, 24-hour bounce after the fix, reactivation in week N+2. P10 nudges run 30 Nov to 11 Dec, ahead of the holiday | "Was the failure shown in data, and did the fix move keys created after it?" |
 | Registry Steward (P2; **Phase 1 track**) | Official MCP Registry, Claude directory, Smithery, Glama, PulseMCP, server card | Metadata matches behaviour (A7). The public manifest carries no consumer email (A6). Krish publishes and submits | Score, health, keys referred by directory or MCP client | "Would a reviewer find any tool description that overstates what it does?" |
 | Partner Lead (P4) | Framework and multiplier distribution | A converting recipe exists for that framework | Listing merged, keys by referrer | "Is there usage evidence a partner would trust?" |
-| Public Voice (P6, P7, Canva) | Show HN prep (Krish writes the text), data posts, visuals | Tryable with no signup (A3's run-first page). HN text flagged "Krish writes". No automated X replies. Subreddit rule cited. Visuals from the Legibility kit. No reliability claim without a link | Tries and keys on the day, week-2 return of those keys | "Could someone try this in two minutes without signing up?" |
+| Public Voice (P6, P7, Canva) | Show HN prep (Krish writes the text), data posts, visuals | Tryable with no signup (A3's run-first page). HN text flagged "Krish writes". No automated X replies. Subreddit rule cited. Visuals only from Drive `1 Brand kit (permanent)`. No reliability claim without a link | Tries and keys on the day, week-2 return of those keys | "Could someone try this in two minutes without signing up?" |
 | Reader Check (Ruling, Krish, 2026-11-10; built ahead of Phase 3 in src/lib/reader.mjs) | Fresh simulated readers of each invitation, in shadow, never evidence (COPY-DOCTRINE, "The reader check") | One brief per draft from the candidate record only; answers read by fixed rules | Its predictions against replies and first trusted reads; earns weight or is retired by its stop rule | "Would this person reply within a week, run the test, and which link stops them?" |
 | Agent-Commerce (P8) | x402 mainnet conversion | Parked until mainnet settlement is real (x402 is testnet-only) | | |
 
@@ -438,7 +439,7 @@ A run loads only the cards its spec names. **Wave 1 loads the five marked ★, p
 
 | Job | Route | Gate |
 |---|---|---|
-| Brand kit | Cowork on Krish's PC (Appendix A v2). The Canva connector verifies it afterwards | He runs it |
+| Brand kit | Drive `1 Brand kit (permanent)` is the source (section 4). Its copy in Canva is made by Cowork on Krish's PC (Appendix A v3). The Canva connector verifies it afterwards | He runs it |
 | Invitation proof | Plain-text results from 3 of the builder's own URLs, inline. Canva visuals only for public assets (directory preview, Founding 200 image, call deck) | Part of G2 |
 | The number, waitlist, keys, reads | The app's row-level export (A4), read by the runner. Until then, owner-approved gateway `supabase.rows` reads | Export secret: Krish adds it |
 | Visits, sources, landing pages, key events, AI referrals | **Google Analytics through Control Center** (ruling 6): `growth_metrics`, `web_analytics_daily`, `web_property_insights`, read through the engine-scoped read Control Center adds. Until then, owner-approved gateway `supabase.rows` | The Control Center change; per-request approval meanwhile |
@@ -648,7 +649,7 @@ The figures count each API response once, by `message.id`.
 1. **On approving this plan.** This approval is also the request for its pull requests. Phase 0 is one pull request from `claude/serene-clarke-hlckv1`, rebased on `main`, and it ticks GET-GOING step 0. The trial investigation is already running. Each pull request is merged once it is green (decision 19).
 2. **This week:**
    - Define the Legibility buyer in Growth > Buyers: commercial leaders at companies that buy product data (decision 12). The proposed wording is in Drive `01_Growth/01_Strategy`.
-   - Run the Cowork brand kit (Appendix A v2).
+   - Run the Cowork brand kit (Appendix A v3; the v2 text teaches a retired look and must not be run).
    - Answer the Wave 0 refresh items as they come up.
 3. **App and access, once each:**
    - approve the A1 to A8 deploys;
@@ -687,7 +688,7 @@ The figures count each API response once, by `message.id`.
 | One impact angle draws more first reads than the others | Unknown: no measured lift exists; this is what Wave 1 tests | Every angle reaches min n with no difference; then Wave 2 changes another variable |
 | Calls cannot carry the ladder; inbound must reach about 80 a week by early December | High (ladder budget) | Inbound beats 30 a week before directories go live |
 | Pending walled proposals persist whichever report carries them | High (`api/_waiting.ts:981`) | A Control Center change ties Legibility to the latest run only, as Mindmake's rows are |
-| H: is Google Drive for desktop | Likely | Cowork cannot find `00_Brand-Assets` |
+| H: is Google Drive for desktop | Likely | Cowork cannot find `1 Brand kit (permanent)` |
 | Drafts can land in the hello mailbox | **Resolved by his ruling (27 Oct, decision 16):** drafts land in Krish's mindmake.co mailbox, which Control Center already drafts into as its `krish` box. The hello mailbox stays read-only, as `api/_mailboxes.ts` says | `verifyMailbox` does not reach his box; then the press places nothing and says why |
 | The runner can draft within its budget | High once the key is added and the cap set at the provider | The provider refuses a call at the cap; then the run drafts nothing and holds, and reports it |
 | The runner can count held conversations | Unknown: the runner holds no Google credential, so it needs Control Center's read-only read of his calendar (Phase 1 asks) | Control Center does not add the read; then held conversations stay null with `calendar_read_missing` and the plan says so to Krish |
@@ -711,73 +712,60 @@ The figures count each API response once, by `message.id`.
 
 ---
 
-## Appendix A: Cowork prompt for the Canva brand kit (v2)
+## Appendix A: Cowork prompt for the Canva brand kit (v3)
 
-v2 corrects the errors the review found: heading fonts, the missing dark-mode tokens, shape rules, the authority order, the team check, asking before publishing to the team, and the offer wording. Krish pastes it into Cowork on his PC, with the Legibility folder open and Canva signed in. A copy also lives in Drive `01_Growth/01_Strategy`. On 27 Oct the call lines in designs c and d changed to the test report and the engineer introduction (decision 14), and the booking field went with Calendly (decision 17); if he has already run it, those lines are the only change.
+v3 (27 December 2026) reads the look from the folder `1 Brand kit (permanent)` in Drive `Active Ventures > Legibility`. v2 taught the earlier cream, navy and serif look, which Krish replaced on 25 December 2026, so v2 must not be run. A copy of v2 also lives in Drive `01_Growth/01_Strategy`: that copy is out of date, and this text is the current one. A Canva brand kit named Legibility exists already, and a search on 12 November found none of the seven designs; v3 says what to do with it. The designs, their fields and their words are the ones v2 had. Krish pastes the text below into Cowork on his PC, with the Legibility folder open and Canva signed in.
 
 ```text
-You are building the Legibility design system in Canva on my Windows PC, using computer use. I have opened my Legibility folder in File Explorer (on H:, under Active Ventures > Legibility; it contains a folder called 00_Brand-Assets), and I am logged in to Canva in the browser. Work only in Canva and in that Legibility folder.
+You are building the Legibility design system in Canva on my Windows PC, using computer use. I have opened my Legibility folder in File Explorer (on H:, under Active Ventures > Legibility; it contains a folder called "1 Brand kit (permanent)"), and I am logged in to Canva in the browser. Work only in Canva and in that Legibility folder.
 
 GOAL
-Close the gap my design system document names: "No Canva Brand Kit for Legibility." Create one Canva Brand Kit called "Legibility", plus seven on-brand designs my growth engine will reuse. Nothing is published, shared, sent or bought unless I say yes in this chat at that step.
+Have one Canva Brand Kit called "Legibility" that matches the folder "1 Brand kit (permanent)", plus seven on-brand designs my growth engine will reuse. Nothing is published, shared, sent or bought unless I say yes in this chat at that step.
 
 BEFORE YOU START
-Confirm which Canva team you are in: it must be the team that contains my existing design called "plinth". If you are unsure, ask me.
+- Confirm which Canva team you are in: it must be the team that contains my existing design called "plinth". If you are unsure, ask me.
+- Look for a Brand Kit called "Legibility" in that team. If one exists, it was made for an earlier look. Tell me what is in it and ask me before you change anything in it. Do not make a second one with the same name.
 
 SOURCE OF TRUTH
 The order of authority is:
-1. The Legibility app's code (src/styles.css), which is the master.
-2. 00_Brand-Assets > "Legibility Design System" (a Google Doc; open it in the browser). Its hex values are the measured screen render of the code's colour tokens, so use those hex values.
-3. These instructions. If they disagree with the document, the document wins; tell me where.
-Also read 00_Brand-Assets > "README: Legibility Brand Assets" and the files in 00_Brand-Assets > 04_Design-System (palette sheet, type specimen, tokens).
+1. The folder "1 Brand kit (permanent)". Read "00 START HERE.md" first, then "brand-book.pdf", "colours/palette.txt" and "Channel art/00 WHICH FILE GOES WHERE.txt".
+2. These instructions. If they disagree with that folder, the folder wins; tell me where.
+The folder "00_Brand-Assets" is retired. It holds the earlier cream, navy and serif look. Take nothing from it.
+"00 START HERE.md" lists some files as proposed. Proposed means I have not approved them yet: you may use one in a draft to show me, and you must not publish it until I say yes.
 
-Colours, light mode (the default). Add them with exactly these names:
-- Cream #F4EDE5 (page background)
-- Deep navy #071725 (text, primary buttons)
-- Surface #F9F4EE (cards, panels)
-- Hairline #D2CDC5 (borders)
-- Stone #797065 (quiet labels)
-- Muted #E9E4DC (muted fill)
-- Secondary text #3D4955
-- Terracotta signal #C5521C (the only accent: one key action or state per design, never large fills or body text)
-- Slate verified #385064 (confirmed, trusted states)
-- Destructive #CC2823
-Do NOT use the older approximations #F4EFE6, #0E1B2C or #C2532A.
+Colours. Add them with exactly these names, from "colours/palette.txt":
+- ink #0B0B0B (text, thick lines, buttons)
+- white #FFFFFF (the ground for reading)
+- gold #E9B626 (the main action; never words or a thin line on white)
+- stone #595959 (quieter words, on white or surface only)
+- surface #F2F2F2 (a quiet panel)
+- hairline #C8C8C8 (the thin line between two rows)
+- destructive #B3261E (an error or a refusal, on white)
+"colours/palette.txt" says which colours go on each ground. Use a gold band once on a page, or twice at most.
 
-Colours, dark mode. Add as a second palette named "Legibility dark":
-- Background #071725
-- Foreground #F4EDE5
-- Surface #13212D
-- Hairline #28343F
-- Muted #182631
-- Secondary text #ABA398
-- Signal #DD6836
-- Verified #AD9B83
+Fonts. Upload the files in "fonts" if Canva does not already have them:
+- Encode Sans Expanded, ExtraBold: Title, Heading and every headline and price. Black, for one giant figure.
+- Encode Sans, Regular, SemiBold and Bold: Subheading, Body, labels, captions and buttons.
+- Sometype Mono, Regular and Medium: commands, keys and file names only.
+Every size is in "colours/palette.txt".
 
-Fonts. Use the files in 00_Brand-Assets > 05_Fonts if Canva does not already have them:
-- Instrument Serif, regular and italic: Title, Heading and section titles (letter-spacing -0.015em where Canva allows).
-- Inter, 400 to 700: Subheading, Body, captions, UI and buttons.
-- JetBrains Mono, 400 to 600: code, API fields, numbers and small uppercase labels.
-For email designs, use Georgia for display type, because custom fonts do not load reliably in email.
-
-Logos, from 00_Brand-Assets > 01_Logos:
-- legibility-lockup-horizontal.png (the default)
-- legibility-lockup-horizontal-on-cream.png
-- legibility-wordmark.png
-- legibility-icon-2000.png
-- legibility-icon-simplified.svg
+Logos, from "logos":
+- legibility-lockup-on-light-2132w.png (the default, on white or gold)
+- legibility-wordmark-on-light-1715w.png
+- legibility-mark-on-light.svg
+- legibility-mark-on-colour-gold.svg
+- legibility-barcode-letters-on-light-2376w.png
 
 Logo rules:
-- The wordmark is lowercase "legibility" with a black-to-gold gradient. Never recolour it, stretch it or add effects.
-- Keep icon height to wordmark height at 7 to 5. Leave clear space of half the icon height on every side.
-- There is no light wordmark, so on dark backgrounds use the icon alone.
-- In the existing Canva design "plinth", pages 1 and 2 are the current wordmark and icon. Never use page 3, which is the retired plinth mark. Do not edit "plinth".
+- The least size of each logo is in "Channel art/00 WHICH FILE GOES WHERE.txt". Never go below it.
+- The white logos are proposed. Until I approve them, end a dark design with a gold foot and put the ink mark and legibility.io in it.
+- Never recolour, crop, cover or stretch a logo or the barcode.
+- Do not edit the existing Canva design "plinth", and take no logo from it.
 
 Shape and detail:
-- Corner radius: small 2px, medium 4px (buttons and inputs), large 6px (cards and dialogs), extra large 10px.
-- Use 1px hairline borders rather than shadows, and a dashed hairline rule to separate sections.
-- A small terracotta dot marks a live or active state.
-- No decorative effects.
+- Every corner is square. No rounded corners, shadows, gradients or glass.
+- No small label in spaced capitals above a heading, and no headline with half of it in italics or in a second colour.
+- No photographs and no illustrations: the brand uses none.
 
 Voice. Add this as brand voice if Canva has the field, and follow it in every design:
 - "Direct, concrete, technically credible, no hype. The reader is a technical founder or a senior engineer building an agent. Respect their time. Never fabricate proof; state limits up front."
@@ -787,9 +775,9 @@ Voice. Add this as brand voice if Canva has the field, and follow it in every de
 - Never lead with prices. Cost may appear only as a supporting detail.
 
 STEPS
-1. List what you find in 00_Brand-Assets and confirm the files above exist. Do not move, rename or change anything in 00_Brand-Assets.
-2. In Canva's Brand Hub, create the Brand Kit "Legibility". Add both palettes, the three fonts with their roles, the five logos and the voice notes.
-3. In Canva Projects, create a folder called "Legibility · Growth engine".
+1. List what you find in "1 Brand kit (permanent)" and confirm the files above exist. Do not move, rename or change anything in it, or in 00_Brand-Assets.
+2. In Canva's Brand Hub, create the Brand Kit "Legibility", or bring the existing one up to date if I said yes to that. It holds the seven colours, the three fonts with their roles, the five logos and the voice notes.
+3. In Canva Projects, use the folder called "Legibility · Growth engine", or create it if it does not exist.
 4. In that folder, create these designs using only the Legibility kit. Use placeholders in braces, never real names, companies or numbers. Where Canva supports data fields, name each field exactly as written.
    a. Result card, 1200x628. Title: "Your products, read by Legibility". Fields: {headline}, {product_label}, {trusted_count}, {checked_count}, {method_note}, {cost_per_read}. Cost goes small, at the bottom.
    b. Founding 200 image, 1200x630. Title: "The Founding 200 Builders · a 30-day free trial for feedback". Field: {subline}.
@@ -808,7 +796,7 @@ STEPS
       5. The 30-day free trial and next step: an introduction to the engineer who will get the trial key.
    e. Data finding cards, one 1080x1080 and one 1080x1350. Fields: {stat}, {method}, {snapshot_date}.
    f. Repo and directory preview, 1280x640.
-   g. Email header, 600x200, using Georgia for display type.
+   g. Email header, 600x200.
 5. Publishing as Brand Templates makes them visible to everyone in this Canva team. Ask me in this chat before you publish any. If I say no, or my plan does not allow it, keep them as designs.
 6. Inside my Legibility folder, create 01_Growth > 03_Assets > Brand-Kit if it does not already exist. Create no other folders.
 7. Export into that Brand-Kit folder:
@@ -826,8 +814,8 @@ STEPS
 NEVER
 - Post to social media, share anything publicly, or invite anyone.
 - Change billing, start a trial, upgrade, or change any Canva setting outside this brand kit.
-- Delete, rename or overwrite any existing design, the "plinth" design, or any other brand kit.
-- Change anything in 00_Brand-Assets, or anywhere on H: other than creating the Brand-Kit folder and saving the exports above.
+- Delete, rename or overwrite any existing design, the "plinth" design, or any other brand kit. The one exception is the "Legibility" kit, once I say yes.
+- Change anything in "1 Brand kit (permanent)" or in 00_Brand-Assets, or anywhere on H: other than creating the Brand-Kit folder and saving the exports above.
 - Use stock photos of real people.
 - Invent claims, customers or numbers.
 

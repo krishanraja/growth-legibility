@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-legibility
 product: Legibility growth engine
-as_of: 2026-12-26
+as_of: 2026-12-27
 head: see Git HEAD
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ Legibility's growth engine: it prepares the product tests, rich named invitation
 
 Companies whose agents or products need product data they can trust: reached, from Wave 1, through their commercial leaders, and counted when their engineers make trusted reads. It shows Mindmake growing a developer product through useful tests rather than signups.
 
-## Where it is right now (as of 2026-12-26)
+## Where it is right now (as of 2026-12-27)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":203,"current":0,"current_as_of":"2026-11-14","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% at the last reading, five weeks old)"} --> **North Star number: U5, stalled.** Builders making trusted reads every week: 0 when last read on 14 November, against 203 this week and 300 due by 28 December 2026. The engine is held, so nothing here is closing the gap.
 
@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- The engine now reads Legibility's look from the folder `1 Brand kit (permanent)` in the venture's Drive folder, which holds the black, white and gold look that is live on legibility.io. `00_Brand-Assets` is named as retired. Both stay read only: never written to, moved or deleted. The Canva prompt in docs/ENGINE-ARCHITECTURE.md, Appendix A, is rewritten as v3 from the new kit, because v2 still taught the earlier cream, navy and serif look. Where NOW.md says "Appendix A v2", read v3. No prompt was run and nothing in Drive or Canva changed; the engine is still held. (2026-12-27)
 - Held. The date in the North Star's first sentence moved from 31 December 2026 to 29 March 2027, by Krish's yes on 26 December. The Founding 200 targets, the weekly number, its steps and the hold are unchanged. Whether the goal still fits the new buyer, online shops, is not decided. (2026-12-26)
 - Held. The proposed invitation to shops no longer says what a shop's own figures show, because nobody has measured it. A shop whose software is read as "unknown" no longer counts as not on Shopify. Krish has not approved the words, and no invitation can be written yet. (2026-12-26)
 - Held. The five steps for the shop buyer are built. The path from an invitation to money has six steps, all blind, with no price in it. Nothing works on this buyer until Krish saves it in Control Center, approves the invitation's words, and the product opens its record of visits. (2026-12-26)
@@ -71,6 +72,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What changed recently
 
+- 2026-12-27 `librarian/drive-taxonomy.json` names the kit as the source and both folders as read only, and `tests/librarian.test.mjs` fails if either could become a folder the engine files into. The copy of the v2 prompt in Drive `01_Growth/01_Strategy` is out of date and was left as it is. Still to do elsewhere: the new folder should be recorded in krishanraja/filearchives if that repository does not already say so; this session could not read it.
 - 2026-12-24 `npm run check:manual` runs on every pull request and fails when the manual names a file, command or check that is not real. Draft checks that could be deleted unnoticed now have tests (FAILURES F18 and F70). README now reaches every current document.
 - 2026-12-22 A run now counts the AEO win kits and cited pages waiting for Legibility. AEO-Engine leaves carrying them to this engine, which does not do it yet, so that is said on every run.
 - 2026-12-21 The documents were checked against the code, Actions, Control Center's protocol and the live app. The outcome now leads README and AGENTS.md, missed dates are shown as missed, and NOW.md's older entries moved word for word to `docs/history/LOG.md`.
@@ -79,7 +81,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): Krish saves the buyer's words and approves the invitation, both on his list as one item.
+- Next (2026-12-27): Krish saves the buyer's words and approves the invitation, both on his list as one item.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
@@ -95,7 +97,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-26): recalibration proposed. The targets count builders, and the buyer Krish ruled on is shops, so he still has to rule on the goal.
+- North Star check (2026-12-27): recalibration proposed. The targets count builders, and the buyer Krish ruled on is shops, so he still has to rule on the goal.
 
 ## Read next
 

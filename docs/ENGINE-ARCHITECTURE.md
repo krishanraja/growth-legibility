@@ -232,7 +232,7 @@ docs/ENGINE-ARCHITECTURE.md  docs/FAILURES.md  docs/history/LOG.md
 ## 4. Where everything lives: one home per thing, kept tidy by the Librarian
 
 **Drive `Active Ventures > Legibility`** (anyone with the link can edit, ruling 8).
-- `1 Brand kit (permanent)` is the brand library, and the only place to read Legibility's look (Ruling, Krish, 2026-12-26: "every brand gets one standard brand library in its venture folder"). Start at `00 START HERE.md` in it: it says which file is for which job and which files are only proposed. Nothing proposed is published until Krish says yes. The engine reads it and never writes to it, moves it or deletes it. It is rebuilt from the app's code by `scripts/brand-kit` in krishanraja/ai-harness, never edited by hand.
+- `1 Brand kit (permanent)` is the brand library, and the only place to read Legibility's look (Ruling, Krish, 2026-12-26: every brand gets one standard brand library in its venture folder). Start at `00 START HERE.md` in it: it says which file is for which job and which files are only proposed. Nothing proposed is published until Krish says yes. The engine reads it and never writes to it, moves it or deletes it. It is rebuilt from the app's code by `scripts/brand-kit` in krishanraja/ai-harness, never edited by hand.
 - `00_Brand-Assets` is retired. It holds the earlier cream, navy and serif look, so nothing new is made from it. Its email files are the one exception: they are what people receive until the hosted sign-in emails are switched, which is Krish's decision. It stays read only: never written to, moved or deleted.
 - `01_Growth` is new, and it is the only place the engine writes in Drive. It holds **brand and strategy material only**:
 

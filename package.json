@@ -23,5 +23,8 @@
     "humour": "node scripts/humour.mjs",
     "verify:cohort": "node scripts/check-trusted-return.mjs",
     "verify:examples": "node --disable-warning=ExperimentalWarning scripts/check-product-examples.mjs"
+  },
+  "devDependencies": {
+    "zod": "4.6.6"
   }
 }

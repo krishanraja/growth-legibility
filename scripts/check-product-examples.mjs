@@ -10,14 +10,24 @@ import { buildReport, publicSummary } from '../src/orchestrator.mjs';
 import { clientConfirmsTrust } from './client-result.mjs';
 import { dollars } from './return-comparison.mjs';
 
+// Legibility 59ab097. Review every dependency before changing this list.
 const pins = {
-  'config/product':'d307c3cae67913c5bfaa77f7bf9a901d5133696a40988b1de00f6e07bc24b933',
-  'lib/api/attribution':'28456dccd826d2d0db7db9359f4925e8ecca09300ec5659c02ce84fa2497ba84',
-  'lib/api/trial':'55b7ae43f604dcaa47be1efb252a54238537fc61026340deeb26ff29c03f21a0',
-  'lib/api/founding':'5f6685b07d80c1cac3e6e63fec35b3f79c665da134f07d5585485b35ad7fc3fe',
-  'lib/api/meter':'3caa1a26657177b5bd7b262dbe50395fb59eafcd8866e2149d3ab737665be6eb',
-  'lib/api/growth-export':'e3422167709d8f7cce858d402c1d15ed9f0d0bc79cabf7cbcf605367433c428f',
-  'lib/api/mcp-tools':'41cdfe6895ad6788aaf80e5a29b65b3bdc0d7636c7699ee5ae593538f412bc00',
+  'config/product':'0b7bb27c77b8be2827ddd08a702468a5f12d73f99359528ae4ea85bb5ccae5de',
+  'lib/api/attribution':'05e9718e45db77e74d25bbc2183b2a4a3a39e0ae7a8373c1fbca473b5fd86b8c',
+  'lib/api/trial':'ffa0a8d758c55cefea1ed245be984016371081d4ef425d5d9c32a25ae413e2f3',
+  'lib/api/founding':'2a7f94d499aece965a93f9c15c5825d8dc8b2cd8ad7fb8ad87ff7954403c3f19',
+  'lib/api/meter':'118d7eef780ffc05ab2620740151badcb9993d85fbc910e4b9a177d3ed884f71',
+  'lib/api/growth-export':'4109d16a745ebff1aceb3f876fe111f8a8b1b1db0c808955e9e81d41c3d16248',
+  'lib/api/mcp-tools':'70fc6d0e6dcb5dfa2516a8c25124db93f59727d86bbf10c52a786d47b34fd1b0',
+  'lib/api/public-reference':'a245de471cd9f40270644ec7f1078b261f2a92b96255da6eb6f6b0cd9f021bb9',
+  'lib/api/product-identity':'460ceb68a4a705744397ae4a992de53f058e8372936ffbc51bff48a3ed54cc6c',
+  'lib/api/product-quantities':'457335de6a5d5f48c620a5457646d83e1a9169c6b3cf13ec38e9eab736c8693a',
+  'lib/api/worker-result':'4a31a35d7e885c837e55dc3760f27ca879e1c35597ce1bfcecea3aaaf235e8e8',
+  'lib/api/deal-tools':'0351187de9d39fc094a99b520a4c0d0bd0c9346be60ece28c605769904da24b1',
+  'lib/api/deal-questions':'f4f5ae8c6d8bc84c7de4ff4a5adf2cdea3c500e46542615dbbcdfe1912c2a4f8',
+  'lib/api/deal-adcp':'32bf8b54d193f1d4255c6c57b34894ee3b0813e7d927695fcc3ff600a39901a2',
+  'lib/api/deal-lines':'e0506e065a0e71248ecf6b8fbcb7004e97a99f15f5892d6d1664d9b581c3f421',
+  'test/worker-response':'0e52f3ece1d429b89537c660a713b707af7f5f8db90c5b408d16a149d4748744',
 };
 async function reviewedModules(root) {
   const files = new Map();
@@ -26,10 +36,15 @@ async function reviewedModules(root) {
     if (sha256(source) !== digest) throw Error('review_required:' + name);
     files.set('reviewed:' + name, source);
   }
+  // Only this checkout's locked development dependency, never the app's node_modules.
+  await import('zod');
+  const zod = import.meta.resolve('zod');
   const hooks = registerHooks({
     resolve(id, context, next) {
       if (id === 'node:crypto') return next(id, context);
-      const url = id.replace(/^@\//, 'reviewed:');
+      if (id === 'zod') return { shortCircuit:true, url:zod };
+      const local = id.startsWith('./') && context.parentURL?.startsWith('reviewed:lib/api/');
+      const url = local ? 'reviewed:lib/api/' + id.slice(2) : id.replace(/^@\//, 'reviewed:');
       if (!files.has(url)) throw Error('unreviewed_import');
       return { shortCircuit:true, url };
     },
@@ -40,13 +55,13 @@ async function reviewedModules(root) {
     },
   });
   try {
-    return await Promise.all(['config/product','lib/api/founding','lib/api/meter','lib/api/growth-export','lib/api/attribution','lib/api/mcp-tools']
+    return await Promise.all(['config/product','lib/api/founding','lib/api/meter','lib/api/growth-export','lib/api/attribution','lib/api/mcp-tools','test/worker-response']
       .map(name => import('reviewed:' + name)));
   } finally { hooks.deregister(); }
 }
 
 async function verify(root) {
-  const [product, founding, meter, app, attribution, mcp] = await reviewedModules(root);
+  const [product, founding, meter, app, attribution, mcp, fixture] = await reviewedModules(root);
   const marker = 'OFFLINE_PLACEHOLDER';
   const demo = founding.parseFoundingInput(product.DEMO_GTIN);
   const own = founding.parseFoundingInput('https://catalogue.example/item');
@@ -72,16 +87,18 @@ async function verify(root) {
   const account = { id:'fixture', email_verified:true, relevant_context:true, use_case:'Synthetic integration',
     is_internal:false, enrolled_at:start.toISOString(), api_key_created_at:'2026-12-07T00:05:00Z', acquisition_source:attribution.channelLabel(landing),
     enrolment_touch:landing, first_key_touch:{ ...landing, client:'Synthetic client' } };
-  const success = { product:{ title:'Synthetic' }, confidence:0.7, calibration_version:'test-calibration', method:'jsonld', cost_usd:0.001 };
+  const input = { url:own.value };
+  const success = fixture.sampleRead(input, { confidence:0.7, title:'Synthetic kettle' });
+  const cached = fixture.sampleRead(input, { cached:true, confidence:0.7 });
   let cases = 0, clientGaps = 0, missingCost = 0;
   // Each case goes through both interfaces, with and without the optional attribution fields.
   for (const channel of ['api','mcp']) for (const [body, expected, confirmed, status = 200] of [
-    [success,1,true], [{ ...success, cost_usd:0 },1,true],
-    [{ ...success, confidence:0.69 },0,false], [{ ...success, product:null },0,false],
+    [success,1,true], [cached,1,true], [{ ...success, cost_usd:0 },0,false],
+    [{ ...success, confidence:0.69, legibility_id:null },0,false], [{ ...success, product:null },0,false],
     [{ ...success, calibration_version:null },0,false], [{ ...success, calibration_version:'  ' },0,false],
     [{ ...success, calibration_version:'\t' },0,false], [null,0,false],
-    [{ ...success, product:'invalid' },1,false], [{ ...success, cached:'invalid' },1,false],
-    [success,1,false,201], [{ ...success, cost_usd:undefined },1,true],
+    [{ ...success, product:'invalid' },0,false], [{ ...success, cached:'invalid' },0,false],
+    [success,0,false,201], [{ ...success, cost_usd:undefined },0,false],
   ]) {
     const response = body ? JSON.stringify(body) : 'non-JSON';
     const result = channel === 'mcp' ? mcp.toolCallResult(response,status) : null;
@@ -90,12 +107,11 @@ async function verify(root) {
       product_object:!!received?.product && typeof received.product === 'object' && !Array.isArray(received.product),
       confidence:received?.confidence, calibration_version:received?.calibration_version,
       ...(result ? { is_error:result.isError, structured:!!result.structuredContent } : {}) };
-    const stamp = meter.stampFromResponse(response, { url:own.value });
+    const { stamp } = meter.assessResponse(response, input, status);
+    assert.equal(stamp.billable, Boolean(expected));
     const row = { id:'fixture-read', account_id:account.id, key_id:'fixture-ref', occurred_at:'2026-12-07T01:00:00Z',
       utc_date:'2026-12-07', interface:channel, product_present:stamp.product_returned === true, confidence:stamp.confidence,
       calibration_version:stamp.calibration_version, method:stamp.method, cost_usd:stamp.cost_usd, status };
-    // Billing alone can pass without calibration. That case must still fail the growth trust check.
-    if (row.confidence === 0.7 && row.product_present && !row.calibration_version?.trim()) assert.equal(stamp.billable, true);
     for (const include of [false, true]) {
       const raw = app.buildExport({ rows:{ accounts:[account], reads:[row], events:[], settlements:[] },
         counts:{ accounts:1, reads:1, events:0, settlements:0 }, start, end, capturedAt:end,
@@ -122,7 +138,7 @@ async function verify(root) {
       cases++;
     }
   }
-  assert.deepEqual([cases,clientGaps,missingCost],[48,12,4]);
+  assert.deepEqual([cases,clientGaps,missingCost],[52,0,0]);
   return { mode:'synthetic', verified_modules:Object.keys(pins).length, generated_examples:3,
     meter_export_cases:cases, trusted_meter_without_client_proof:clientGaps, confirmed_result_without_source_cost:missingCost,
     live_trusted_result:'unverified', acquisition_credit:null };

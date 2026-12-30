@@ -109,7 +109,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return { activation:activationState(cap.activation?.state),
       ...(verifiedShape ? { protocol_bundle:{ version:bundle.version, bundle_sha256:bundle.bundle_sha256 } } : {}),
       features:{ prior_outreach:cap.features?.prior_outreach === true, stages, draft_press:draftPress, icp:cap.features?.icp === true, research:research !== null, credits,
-        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, proposal_outcomes, forecast, reading_stale, library }, research };
+        engine_state:engineState, divergent:cap.features?.divergent === true, humour:cap.features?.humour === true, ai_answers, ai_answers_detail, proposal_outcomes, forecast, reading_stale, library, earlier_answers:cap.features?.earlier_answers === true }, research };
   }
 
   // 1.11.0: each person's Mindmake record, for 1 to 50 distinct contact ids. Only the asked ids leave this function, each
@@ -288,7 +288,15 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     return value;
   }
 
-  return { local, capabilities, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, outcomes, research, readReport, postReport, answers, divergent, humour };
+  // What Krish already decided about these questions (features.earlier_answers): codes, dates and own proposal ids, never his
+  // words. src/lib/earlier.mjs reads the answer.
+  async function earlier(body) {
+    const res = await request('/earlier', { method:'POST', body:JSON.stringify(body) });
+    if (!res.ok) { await discard(res); throw fault('earlier_unavailable'); }
+    return jsonResponse(res);
+  }
+
+  return { local, capabilities, earlier, postAttempt, readAttempt, directive, decisions, decisionHistory, priorOutreach, outcomes, research, readReport, postReport, answers, divergent, humour };
 }
 
 const POST_REFUSALS = { 400:'receiver_report_refused', 403:'receiver_identity_refused', 413:'receiver_report_too_large', 429:'receiver_rate_limited' };

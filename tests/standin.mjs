@@ -210,13 +210,15 @@ export async function standIn(t, options = {}) {
     forecast = false,
     // Serve the research desk (features.research): (requests) => rows, or a status to refuse with.
     research = null,
+    // Serve what Krish already decided (features.earlier_answers): (questions) => answers, or a status to refuse with.
+    earlier = null,
   } = options;
   const reports = new Map(), attempts = new Map(), log = [], priorOutreachReads = [];
   const capabilitiesBody = () => {
     const served = forecast ? { schema_version:'1.62.0', schema_versions:[...CC_VERSIONS, '1.62.0'] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
       : priorOutreach ? { schema_version:'1.11.0', schema_versions:['1.0.0','1.1.0','1.2.0','1.11.0'] } : { schema_version:'1.2.0', schema_versions:['1.0.0','1.1.0','1.2.0'] };
     return { ...served, engine_id:'growth-legibility', product_slug:wrongCapability ? 'other' : 'legibility', idempotency:true, activation:{ state:'active', activated_on:'2026-10-18' },
-      features:{ directive:true, ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(research ? { research:true } : {}), ...(outcomes ? { proposal_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) }, ...(research ? { research:{ kinds:['search', 'question'], per_day:{ search:10, question:5 } } } : {}) };
+      features:{ directive:true, ...(earlier ? { earlier_answers:true } : {}), ...(stages ? { stages:true, amendments:true } : {}), ...(forecast ? { forecast:true, reading_stale:true } : {}), ...(research ? { research:true } : {}), ...(outcomes ? { proposal_outcomes:true } : {}), ...(priorOutreach ? { prior_outreach:true } : {}), ...(draftPress ? { draft_press:true } : {}), ...(engineState ? { engine_state:true, krish_instruction:true } : {}) }, ...(research ? { research:{ kinds:['search', 'question'], per_day:{ search:10, question:5 } } } : {}) };
   };
   let posts = 0, hidden = 0;
   if (conflictWith) reports.set(conflictWith.run_id, conflictWith);
@@ -243,6 +245,7 @@ export async function standIn(t, options = {}) {
     }
     if (route === '/outcomes' && req.method === 'GET') return !outcomes ? send(404, { error:'context_not_supported' }) : typeof outcomes === 'number' ? send(outcomes, { error:'refused' }) : send(200, { ok:true, outcomes });
     if (route === '/research' && req.method === 'POST') return !research ? send(404, { error:'research_not_supported' }) : typeof research === 'number' ? send(research, { error:'refused' }) : send(200, { ok:true, research:research(JSON.parse(body).requests) });
+    if (route === '/earlier' && req.method === 'POST') return !earlier ? send(404, { error:'not_found' }) : typeof earlier === 'number' ? send(earlier, { error:'refused' }) : send(200, { ok:true, answers:earlier(JSON.parse(body).questions) });
     if (route === '/directive' && req.method === 'GET') return directiveStatus === 200 ? send(200, { ok:true, chosen_by:'rule', directive }) : send(directiveStatus, { error:'unavailable' });
     if (route === '/decisions' && req.method === 'GET') {
       // As Control Center: those after `since`, oldest first, at most decisionsMax (decisionsSince in api/_growthEngines.ts).

@@ -1,6 +1,6 @@
 import { scan as librarianScan } from './lib/librarian.mjs';
 import { answersStep, configured, readAiAnswers, servesAiAnswers } from './ai-answers.mjs';
-import { utcInstant } from './guards/wire.mjs';
+import { STAGE_VERSION, VERSION, utcInstant } from './guards/wire.mjs';
 import { bundleLine, verifyBundle } from './lib/protocol-bundle.mjs';
 import { deliver } from './transport.mjs';
 import { buildReport, engineReport, heldEngineReport, invitationId, protocolRunId, seal } from './orchestrator.mjs';
@@ -16,6 +16,7 @@ import { forecastWeek, readForecastConfig, withForecast } from './lib/forecast.m
 import { trustedReads } from './stages/measure.mjs';
 import { withKit } from './lib/answer-kits.mjs';
 import { marketWatch } from './lib/market-watch.mjs';
+import { askEarlier } from './lib/earlier.mjs';
 import { applyCandidates, readCandidates } from './lib/candidate-source.mjs';
 import { applyOutcomes, calibrationInput, outcomesLine, readOutcomes } from './lib/outcomes.mjs';
 import { icpCurrent } from './stages/prepare.mjs';
@@ -336,6 +337,15 @@ export async function operate({ client, outbox, policy, corpusSha, at = new Date
       const said = forecastWeek({ history, at:attempt.started_at, policy, northStar:repo.northStar, config });
       envelope = withForecast(envelope, said, { served:ccFeatures?.forecast === true });
       summary.forecast = { state:said.forecast.reaches === 'unknown' ? 'unknown' : 'measured', reaches:said.forecast.reaches };
+    }
+    // What he already decided about each ask, before the report is kept (src/lib/earlier.mjs). A held report asks nothing.
+    const earlier = await askEarlier(envelope.proposals, { features:ccFeatures, post:client.earlier, withdrawn:(envelope.withdrawn ?? []).map(w => w.proposal_id) });
+    if (earlier.line) {
+      const { payload_sha256, ...body } = envelope;
+      // 1.1.0 is said only for the stage it carries: with the last staged ask left out, the report says 1.0.0 again.
+      const schema_version = body.schema_version === STAGE_VERSION && !earlier.kept.some(p => p.stage) ? VERSION : body.schema_version;
+      envelope = seal({ ...body, schema_version, proposals:earlier.kept, activity:[...body.activity.slice(0, 39), { line:earlier.line, evidence_url:null }] });
+      summary.earlier = { left_out:earlier.held.length };
     }
     outbox.put(envelope);
     summary.report = { status:envelope.status, mode:envelope.mode, schema_version:envelope.schema_version, payload_sha256:envelope.payload_sha256,

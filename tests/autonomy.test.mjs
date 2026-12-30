@@ -301,3 +301,19 @@ test('a sent invitation closes its go-live with the time he sent it, and the che
   assert.equal(blind.report.events.filter(e => e.event === 'invitation_sent').length, 0);
   assert.match(blind.of('check_in')[0].exact_payload, /What happened after each draft is not known/);
 });
+
+test('the run asks what he already decided before it reports: a plan he refused is left out, a failed read never holds it back', async t => {
+  const found = extra => questions => questions.map(q => ({ ref:q.ref, status:'found', matches:[{ kind:'your_proposal', outcome:'declined', on:'2026-10-12', his_own:true, same:true, proposal_id:'legibility:plan:older', reason_code:'wrong_time', ...extra }] }));
+  const env = await serve(t, [], { earlier:found({}) });
+  const { report, summary, of } = await run(t, env);
+  assert.equal(report.schema_version, '1.0.0', 'the version of what it still carries');
+  assert.equal(of('plan').length, 0);
+  assert.ok(report.activity.some(a => a.line.includes(`${PLAN}, which he already turned down on 2026-10-12`)));
+  assert.deepEqual(summary.earlier, { left_out:2 }, 'the plan and the question of whether to start the campaign');
+  assert.ok(env.log.some(x => x.route === '/earlier'));
+  const later = await run(t, await serve(t, [], { earlier:found({ reason_code:'not_now' }) }));
+  assert.equal(later.of('plan').length, 1);
+  const down = await run(t, await serve(t, [], { earlier:503 }));
+  assert.equal(down.of('plan').length, 1);
+  assert.ok(down.report.activity.some(a => a.line.includes('could not be checked')));
+});

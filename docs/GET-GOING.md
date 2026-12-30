@@ -1,5 +1,11 @@
 # Get going
 
+> **Read this first (30 December 2026).** On 29 December 2026 Krish ruled that Legibility sells dated,
+> signed evidence of what shop pages showed, for disputes and audits, on a monthly subscription
+> ([the product's North Star](https://github.com/krishanraja/legibility/blob/main/docs/NORTH_STAR.md)).
+> Pay per call is parked. The phases below were written for the builder audience. Do not start a
+> new one until Krish has ruled on the buyer and the number.
+
 When Krish opens this repository and says "Get going", this is the work. AGENTS.md says how to use it; this file says what to do. Written 2026-10-19 by Control Center, from this engine's first live reports.
 
 ## What "Get going" does

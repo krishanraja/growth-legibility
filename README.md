@@ -1,5 +1,11 @@
 # Legibility growth engine
 
+> **Read this first (30 December 2026).** On 29 December 2026 Krish ruled that Legibility sells dated,
+> signed evidence of what shop pages showed, for disputes and audits, on a monthly subscription
+> ([the product's North Star](https://github.com/krishanraja/legibility/blob/main/docs/NORTH_STAR.md)).
+> Pay per call is parked. This engine was built to find builders for the product API, and its own North Star
+> still counts those builders. It stays held until Krish says which buyer and number it works for.
+
 An executable, evidence-led growth producer for [Legibility](https://legibility.io). It prepares qualified acquisition work, measures trusted product use, produces consent-safe benchmark aggregates and selects the next funnel constraint. It reports to Control Center through the one growth engine protocol that every growth engine shares. It sends version 1.0.0 and raises a report only for a field it carries: 1.12.0 for an email action for Control Center's Draft press, 1.16.0 for prepaid credits spent, 1.20.0 for its state on every place in Control Center and its acks of Krish's instruction (contracts/README.md).
 
 **What it is here to achieve:** builders making trusted reads every week. The target and deadline are in [NORTH_STAR.md](docs/NORTH_STAR.md). **It is held by Krish and has been since 29 October**, so nothing here moves that number until they release it. The reading, the gap and the release steps are in [NOW.md](NOW.md).

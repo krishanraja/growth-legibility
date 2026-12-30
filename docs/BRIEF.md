@@ -1,5 +1,10 @@
 # Engine brief and acceptance
 
+> **Read this first (30 December 2026).** On 29 December 2026 Krish ruled that Legibility sells dated,
+> signed evidence of what shop pages showed, for disputes and audits, on a monthly subscription
+> ([the product's North Star](https://github.com/krishanraja/legibility/blob/main/docs/NORTH_STAR.md)).
+> Pay per call is parked. The North Star quoted below is the one before that ruling.
+
 ## Outcome
 
 Build a runnable growth producer in krishanraja/growth-legibility, using the supplied playbook as a reference corpus. Preserve that corpus in Git and deliver a concrete Control Center reporting implementation handoff. Completion of this repository means executable producer behavior and independent local proof, not 200 customers acquired or a deployed consumer.

@@ -1,5 +1,12 @@
 # The shop buyer
 
+> **Read this first (30 December 2026).** On 29 December 2026 Krish ruled that Legibility sells dated,
+> signed evidence of what shop pages showed, for disputes and audits, on a monthly subscription
+> ([the product's North Star](https://github.com/krishanraja/legibility/blob/main/docs/NORTH_STAR.md)).
+> Pay per call is parked. The product now names payments, fraud and operations leads and the people who
+> answer card disputes as its buyer. The buyer below, online sales leads, is the ruling of 26 December.
+> Which one this engine uses is a question for Krish. Do not save the words below before he answers.
+
 Status: Built behind the hold, 26 December 2026. Nothing here runs until Krish saves the words below in Control Center and releases the engine.
 
 Krish was asked on 26 December 2026: "Should the Legibility engine treat online sales leads at mid-sized and large retailers not on Shopify, and their agencies, as its buyer, and build its invitation and sales steps for them while it stays on hold?" He typed: "yes, treat them as the buyer and build the steps".

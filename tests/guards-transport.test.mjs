@@ -84,6 +84,29 @@ test('an attempt write whose answer is lost is read back, and a stored copy is t
 });
 
 // src/transport.mjs:71 and :78-82: an unconfirmed failure (503) is read back first, and only then written once more.
+// Control Center's real answer, 31 December 2026: it stores a started attempt with finished_at null, and the engine read
+// that as a different record and stopped its first run after its release before it began.
+test('a started attempt answered with finished_at null is the one sent, on the write and on the readback', async t => {
+  const env = await scripted(t, ({ body }) => ({ status:200, body:{ ok:true, attempt:{ ...JSON.parse(body), finished_at:null } } }));
+  assert.deepEqual(await client(env).postAttempt(started()), { replayed:false });
+  assert.deepEqual(steps(env.log), ['POST /attempts']);
+  let stored = null;
+  const lost = await scripted(t, ({ method, body }) => {
+    if (method === 'POST') { stored = { ...JSON.parse(body), finished_at:null }; return { status:503, body:{ error:'busy' } }; }
+    return { status:200, body:{ ok:true, attempt:stored } };
+  });
+  assert.deepEqual(await client(lost).postAttempt(started()), { replayed:true });
+  assert.deepEqual(steps(lost.log), ['POST /attempts', 'GET /attempts/:id']);
+});
+
+test('finished_at null on a finished attempt, or any other change to a started one, is still refused', async t => {
+  for (const [sent, patch] of [[finished('succeeded'), { finished_at:null }], [started(), { finished_at:null, phase:'other' }], [started(), { finished_at:AT }]]) {
+    const env = await scripted(t, ({ method, body }) => method === 'POST'
+      ? { status:200, body:{ ok:true, attempt:{ ...JSON.parse(body), ...patch } } } : { status:404, body:{ error:'not_found' } });
+    assert.equal(await codeOf(client(env).postAttempt(sent)), 'attempt_unconfirmed', JSON.stringify(patch));
+  }
+});
+
 test('an attempt write the receiver did not take is read back before the one more write it is allowed', async t => {
   let posts = 0;
   const env = await scripted(t, ({ method, body }) => {

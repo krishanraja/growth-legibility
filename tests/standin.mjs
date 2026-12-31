@@ -214,6 +214,8 @@ export async function standIn(t, options = {}) {
     earlier = null,
   } = options;
   const reports = new Map(), attempts = new Map(), log = [], priorOutreachReads = [];
+  // parseAttempt in control-center src/lib/growthEngines.ts: a started attempt comes back with finished_at null, sent or not.
+  const served = a => a.status === 'started' ? { ...a, finished_at:null } : a;
   const capabilitiesBody = () => {
     const served = forecast ? { schema_version:'1.62.0', schema_versions:[...CC_VERSIONS, '1.62.0'] } : engineState ? { schema_version:'1.20.0', schema_versions:[...CC_VERSIONS] } : draftPress ? { schema_version:'1.12.0', schema_versions:[...CC_VERSIONS] }
       : priorOutreach ? { schema_version:'1.11.0', schema_versions:['1.0.0','1.1.0','1.2.0','1.11.0'] } : { schema_version:'1.2.0', schema_versions:['1.0.0','1.1.0','1.2.0'] };
@@ -255,10 +257,10 @@ export async function standIn(t, options = {}) {
     if (route === '/attempts' && req.method === 'POST') {
       const a = JSON.parse(body); const old = attempts.get(a.attempt_id);
       if (old && old.status !== 'started') return JSON.stringify(old) === JSON.stringify(a) ? send(200, { ok:true, attempt:a, replayed:true }) : send(409, { error:'attempt_conflict' });
-      attempts.set(a.attempt_id, a); return send(200, { ok:true, attempt:a });
+      attempts.set(a.attempt_id, a); return send(200, { ok:true, attempt:served(a) });
     }
     if (route?.startsWith('/attempts/') && req.method === 'GET') {
-      const a = attempts.get(decodeURIComponent(route.slice('/attempts/'.length))); return a ? send(200, { ok:true, attempt:a }) : send(404, { error:'not_found' });
+      const a = attempts.get(decodeURIComponent(route.slice('/attempts/'.length))); return a ? send(200, { ok:true, attempt:served(a) }) : send(404, { error:'not_found' });
     }
     if (route?.startsWith('/reports/') && req.method === 'GET') {
       const id = decodeURIComponent(route.slice('/reports/'.length)); const r = reports.get(id);

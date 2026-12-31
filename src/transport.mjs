@@ -139,6 +139,14 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
       coverage:list(coverage).map(c => ({ source:c?.source ?? null, available:c?.available === true, complete:c?.complete === true })) };
   }
 
+  // Control Center answers a started attempt with finished_at null, where this engine leaves the field out. Both say the
+  // attempt has not finished. Any other difference still counts, and a finished record keeps its exact time.
+  const asSent = attempt => {
+    if (!plainObject(attempt) || attempt.status !== 'started' || attempt.finished_at !== null) return attempt;
+    const { finished_at, ...rest } = attempt;
+    return rest;
+  };
+
   async function readAttempt(attemptId) {
     const res = await request(`/attempts/${encodeURIComponent(attemptId)}`);
     if (res.status === 404) { await discard(res); return null; }
@@ -147,7 +155,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
     const body = await jsonResponse(res);
     // The protocol reserves 404 for absence. A malformed 200 cannot authorise another write.
     if (body?.ok !== true || body.attempt?.attempt_id !== attemptId) throw fault('attempt_readback_invalid');
-    try { return validateAttempt(body.attempt); } catch { throw fault('attempt_readback_invalid'); }
+    try { return validateAttempt(asSent(body.attempt)); } catch { throw fault('attempt_readback_invalid'); }
   }
 
   // Journal one attempt record. A write is never repeated blindly: an unclear answer is read back first, then written at most once more.
@@ -168,7 +176,7 @@ export function controlCenter({ token, base = APPROVED_ORIGIN, fetcher = fetch, 
         return { status:res.status };
       }
       const reply = await jsonResponse(res).catch(() => null);
-      return { status:res.status, ok:reply?.ok === true && confirmed(reply.attempt), replayed:reply?.replayed === true };
+      return { status:res.status, ok:reply?.ok === true && confirmed(asSent(reply.attempt)), replayed:reply?.replayed === true };
     };
     const first = await write();
     if (first.ok) return { replayed:first.replayed };

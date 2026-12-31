@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-legibility
 product: Legibility growth engine
-as_of: 2026-12-30
+as_of: 2026-12-31
 head: see Git HEAD
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ Legibility's growth engine: it prepares the product tests, rich named invitation
 
 Companies whose agents or products need product data they can trust: reached, from Wave 1, through their commercial leaders, and counted when their engineers make trusted reads. It shows Mindmake growing a developer product through useful tests rather than signups.
 
-## Where it is right now (as of 2026-12-30)
+## Where it is right now (as of 2026-12-31)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":203,"current":0,"current_as_of":"2026-11-14","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% at the last reading, five weeks old)"} --> **North Star number: U5, stalled.** Builders making trusted reads every week: 0 when last read on 14 November, against 203 this week and 300 due by 28 December 2026. The engine is held, so nothing here is closing the gap.
 
@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- This engine's first run after its release stopped before it began on 31 December, because Control Center writes an empty finish time on a started attempt and the engine read that as a different record. It now reads the two as the same. (2026-12-31)
 - Before each report goes, this engine asks Control Center what Krish already decided about its questions. A strategy question he said No to under the same title, or one already waiting for him, is not asked again. Everything else goes as before, and one line in the report says what was left out and what could not be checked. (2026-12-30)
 - Held. The guides now open by saying that the product changed on 29 December to paid evidence of what shop pages showed, that this engine's buyer and number were set for the product before it, and that both wait for Krish. Nothing the engine runs changed. (2026-12-30)
 - The shared protocol copy now describes weekly Observatory coverage, current research and the public counts boundary. (2026-12-30)
@@ -85,7 +86,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-30): Read the first live report after this and confirm its line about earlier decisions.
+- Next (2026-12-31): Read the daily run of 1 January and check that it reports.
 - **Waiting on Krish:**
   - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
   - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
@@ -101,7 +102,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-30): holds.
+- North Star check (2026-12-31): holds.
 
 ## Read next
 

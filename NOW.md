@@ -24,7 +24,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 ## Where it is right now (as of 2026-12-31)
 
-<!-- north-star-state {"week_of":"2026-12-21","week_target":203,"current":0,"current_as_of":"2026-11-14","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% at the last reading, five weeks old)"} --> **North Star number: U5, stalled.** Builders making trusted reads every week: 0 when last read on 14 November, against 203 this week and 300 due by 28 December 2026. The engine is held, so nothing here is closing the gap.
+<!-- north-star-state {"week_of":"2026-12-28","week_target":1,"current":0,"current_as_of":"2027-01-01","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"no movement in 14 days (0% of this week's target)"} --> **North Star number: U5, needs a new plan.** Builders making trusted reads every week: 0, against 1 this week, 1 to go, on the way to 300 by 29 March 2027. This number needs a new plan. The next step that moves it goes first, every time, and other building carries on.
 
 **Held by Krish since 2026-10-29.** Control Center sends no wake while it holds the engine. The one run since is the held run started by hand on 14 November ([OPERATIONS.md](docs/OPERATIONS.md), "What a dispatch measures today").
 

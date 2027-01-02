@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-legibility
 product: Legibility growth engine
-as_of: 2026-12-31
+as_of: 2027-01-02
 head: see Git HEAD
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ Legibility's growth engine: it prepares the product tests, rich named invitation
 
 Companies whose agents or products need product data they can trust: reached, from Wave 1, through their commercial leaders, and counted when their engineers make trusted reads. It shows Mindmake growing a developer product through useful tests rather than signups.
 
-## Where it is right now (as of 2026-12-31)
+## Where it is right now (as of 2027-01-02)
 
 <!-- north-star-state {"week_of":"2026-12-28","week_target":1,"current":0,"current_as_of":"2027-01-01","current_source":"growth-legibility's latest live report to Control Center (objective weekly_builders: builders with a trusted read this ISO week, internal accounts excluded), read by Control Center","urgency":5,"urgency_reason":"no movement in 14 days (0% of this week's target)"} --> **North Star number: U5, needs a new plan.** Builders making trusted reads every week: 0, against 1 this week, 1 to go, on the way to 300 by 29 March 2027. This number needs a new plan. The next step that moves it goes first, every time, and other building carries on.
 
@@ -30,6 +30,7 @@ Companies whose agents or products need product data they can trust: reached, fr
 
 Lifecycle: building. The detail is in `README.md`.
 
+- The engine is released. Krish released it in Control Center on 30 December and in this repository on 1 January 2027. It can now bring him proposals, and every send, post and spend still waits for his yes. Nothing supplies people to invite yet. (2027-01-02)
 - This engine's first run after its release stopped before it began on 31 December, because Control Center writes an empty finish time on a started attempt and the engine read that as a different record. It now reads the two as the same. (2026-12-31)
 - Before each report goes, this engine asks Control Center what Krish already decided about its questions. A strategy question he said No to under the same title, or one already waiting for him, is not asked again. Everything else goes as before, and one line in the report says what was left out and what could not be checked. (2026-12-30)
 - Held. The guides now open by saying that the product changed on 29 December to paid evidence of what shop pages showed, that this engine's buyer and number were set for the product before it, and that both wait for Krish. Nothing the engine runs changed. (2026-12-30)
@@ -86,7 +87,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-31): Read the daily run of 1 January and check that it reports.
+- Next (2027-01-02): Read the first run after the release and check what it puts on his list.
 - **Waiting on Krish:**
   - create `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` so A3's Founding 200 page can go live (also the app's own next step, its NOW.md, 12 Nov);
   - add a dedicated `LEGIBILITY_EXPORT_TOKEN` Actions secret and change the app's `GROWTH_EXPORT_TOKEN_SHA256` to its hash in the same step, so the engine's Control Center bearer stops opening the export (FAILURES F44);
@@ -100,7 +101,7 @@ Lifecycle: building. The detail is in `README.md`.
   - finish the Cowork brand-kit prompt (ENGINE-ARCHITECTURE.md, Appendix A v2): a Canva brand kit named Legibility exists, but a search of his Canva designs on 12 Nov found none of its seven designs;
   - keep `CONTROL_CENTER_ENGINE_TOKEN` out of every cloud environment's variables (only the runner holds it; ENGINE-ARCHITECTURE.md, decision 18): the Default environment holds none (read 12 Nov), and a session cannot read the others' names.
 - **A session's move, never Krish's:** turn AEO-Engine's win kits into proposals before the release, because AEO-Engine leaves carrying them to this engine ([OPERATIONS.md](docs/OPERATIONS.md), "Before Krish releases the engine"). Then the next source review by 14 January 2027.
-- North Star check (2026-12-31): holds.
+- North Star check (2027-01-02): holds.
 
 ## Read next
 

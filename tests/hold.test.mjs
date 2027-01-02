@@ -3,11 +3,11 @@
 // naming what readiness needs. Offline: every receiver is the loopback stand-in (tests/standin.mjs). Synthetic only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { HOLD_REASON, heldBy, heldReport, readActivation, readinessNeeds } from '../src/lib/hold.mjs';
 import { buildReport, engineReport, protocolRunId } from '../src/orchestrator.mjs';
 import { validateEngineReport } from '../src/guards/wire.mjs';
@@ -161,24 +161,25 @@ test('deliver by hand refuses a row with proposals while either switch holds, an
 });
 
 test('the run command keeps only a held envelope in its outbox while the flag holds, and what it prepared once released', t => {
-  // The command reads the flag beside its own code, so the held case runs in a copy of this repository whose flag says held.
-  const copy = join(tempDir(t), 'repo');
-  cpSync(ROOT, copy, { recursive:true, filter:p => !/^(?:\.git|runtime|node_modules)(?:[\\/]|$)/.test(relative(ROOT, p)) });
-  if (existsSync(join(ROOT, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(copy, 'node_modules'), 'junction');
-  writeFileSync(join(copy, 'config', 'activation.json'), '{"state":"held"}');
-  const ran = root => {
-    const out = join(root, 'runtime', `test-hold-${process.pid}-${Date.now()}`);
+  // The command reads the flag beside its own code. The held case answers that one file with a held flag, in the child only.
+  const shim = join(tempDir(t), 'held.mjs');
+  writeFileSync(shim, `import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';
+    const read = fs.readFileSync;
+    fs.readFileSync = (path, ...rest) => /config[\\\\/]activation\\.json$/.test(String(path)) ? '{"state":"held"}' : read(path, ...rest);
+    syncBuiltinESMExports();`);
+  const ran = (...flags) => {
+    const out = join(ROOT, 'runtime', `test-hold-${process.pid}-${Date.now()}-${flags.length}`);
     t.after(() => { try { rmSync(out, { recursive:true, force:true, maxRetries:5, retryDelay:100 }); } catch {} });
-    const res = spawnSync(process.execPath, ['src/cli.mjs', 'run', '--snapshot', 'fixtures/snapshot.json', '--at', AT, '--out', out], { cwd:root, encoding:'utf8' });
+    const res = spawnSync(process.execPath, [...flags, 'src/cli.mjs', 'run', '--snapshot', 'fixtures/snapshot.json', '--at', AT, '--out', out], { cwd:ROOT, encoding:'utf8' });
     assert.equal(res.status, 0, res.stderr);
     const file = readdirSync(out).find(f => f.endsWith('.envelope.json'));
     assert.ok(file, 'an envelope was written');
     return { out, envelope:JSON.parse(readFileSync(join(out, file), 'utf8')) };
   };
-  const released = ran(ROOT).envelope;
+  const released = ran().envelope;
   assert.ok(released.proposals.length > 0, 'released, its asks are kept');
   assert.ok(!released.holds.some(h => h.reason === HOLD_REASON));
-  const { out, envelope } = ran(copy);
+  const { out, envelope } = ran('--import', pathToFileURL(shim).href);
   assertHeld(envelope);
   assert.match(envelope.holds[0].detail, /mindmake_history_unknown/);
   const db = new Outbox(join(out, 'outbox.sqlite'));

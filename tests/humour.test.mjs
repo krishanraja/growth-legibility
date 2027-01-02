@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLAIN_SHA256, PLAIN_SYSTEM, HUMOUR_DAILY_CAP, analysisSchema, findings, guard, humourCall, namespaceOf, sha256 } from '../src/lib/humour.mjs';
 import { parseArgs, run } from '../scripts/humour.mjs';
+import { readActivation } from '../src/lib/hold.mjs';
 import { controlCenter } from '../src/transport.mjs';
 import { DIRECTIVE } from './standin.mjs';
 
@@ -113,7 +114,7 @@ test('a humour model call needs explicit local and remote activation', async () 
   for (const activation of [null, 'unknown', 'inactive', 'held', 'paused']) {
     assert.equal((await guard(['x'], { local, cc, capabilities:{ ...served, activation } })).status, 'unavailable');
   }
-  assert.equal((await guard(['x'], { cc, capabilities:served })).status, 'unavailable');
+  assert.equal((await guard(['x'], { local:() => readActivation('missing-activation.json'), cc, capabilities:served })).status, 'unavailable');
   assert.equal(await run(['--file', 'x'], { ...quiet, local:{state:'held'}, makeClient:() => cc }), 2);
   assert.equal(cc.calls.length, 0);
 });

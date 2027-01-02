@@ -1,6 +1,7 @@
 {
-  "state": "held",
-  "since": "2026-10-29",
-  "ruling": "Ruling (Krish, 2026-10-29): Not ready means a held activation state: no wake, no asks on his list, no growth council move, and the bearer stays valid.",
+  "state": "active",
+  "since": "2027-01-01",
+  "ruling": "Ruling (Krish, 2027-01-01): \"Release both engines\", his answer when asked whether to release the Legibility and Full Time engines in their own settings files too. Control Center's hold was released on 2026-12-30.",
+  "before": "Held from 2026-10-29. Ruling (Krish, 2026-10-29): Not ready means a held activation state: no wake, no asks on his list, no growth council move, and the bearer stays valid.",
   "release": "Only Krish releases the engine: set state to active here and release it on Growth > Engines in Control Center. Anything but active reads as held."
 }

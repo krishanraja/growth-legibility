@@ -75,7 +75,7 @@ The loop uses `/api/growth/engines/legibility/` on `CONTROL_CENTER_URL` for engi
 
 ### What the hold permits
 
-Only Krish can release this engine. Control Center sends no wake while it holds the engine. The repository ships with `config/activation.json` held. A local hold does not withdraw older asks already in Control Center. Those wait for expiry or a decision. A Control Center hold hides them.
+Only Krish can release this engine. Control Center sends no wake while it holds the engine. He released it in Control Center on 30 December 2026 and in `config/activation.json` on 1 January 2027. A local hold does not withdraw older asks already in Control Center. Those wait for expiry or a decision. A Control Center hold hides them.
 
 | Observed state | What an authorised run may do |
 |---|---|

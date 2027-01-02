@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { run, parseArgs, bodyOf, namespaceOf, flaggedCount, failureReason } from '../scripts/divergent.mjs';
+import { readActivation } from '../src/lib/hold.mjs';
 import { controlCenter } from '../src/transport.mjs';
 import { DIRECTIVE } from './standin.mjs';
 
@@ -92,7 +93,7 @@ test('--count takes 1 to 8, the most Control Center takes, and is refused here b
 });
 
 test('a generating operation requires explicit active state at both switches', async () => {
-  for (const [local, activation] of [[undefined,'active'], [{state:'active'},null], [{state:'active'},'inactive'], [{state:'held'},'active']]) {
+  for (const [local, activation] of [[() => readActivation('missing-activation.json'),'active'], [{state:'active'},null], [{state:'active'},'inactive'], [{state:'held'},'active']]) {
     const s = stub({ activation });
     const { out, err } = io();
     assert.equal(await run(['map', '--problem', 'p'], { env, local, makeClient:s.makeClient, read, out, err }), 2);

@@ -51,7 +51,7 @@ Lifecycle: building. The detail is in `README.md`.
 - Held. Once released, the engine says each run whether its present way of working reaches this week's step of the North Star, from real counts of the last four weeks, and says unknown when it cannot count them. No target or date moved. (2026-12-26)
 - Held. The protocol copy is Control Center's 1.62.0, byte for byte, and the weekly forecast this engine built ahead of it passes the merged schema unchanged. (2026-12-26)
 - Held. The engine can now read whether Krish sent an invitation, whether the person answered and whether a call was booked, and it never prepares anything more for someone who replied or asked for no more email. It waits on Control Center serving that read to this engine. (2026-12-26)
-- Held. The approval loop is built and asleep: once released, the engine proposes one two-week plan, asks about each invitation only under an approved plan, checks in every Monday and Thursday, and stops for good when Krish says no. While the engine is held it reads and proposes nothing new. (2026-12-26)
+- Released on 1 January 2027. The approval loop is built and has not run live yet: the engine proposes one two-week plan, asks about each invitation only under an approved plan, checks in every Monday and Thursday, and stops for good when Krish says no. While the engine is held it reads and proposes nothing new. (2026-12-26)
 - Held. The instructions every session reads no longer say this engine runs on its own already. They say it is set to do so once the approval loop is built and Krish releases it, and a test keeps that sentence true. (2026-12-26)
 - Held. When a run cannot read the weekly count of builders and the last reading is more than a week old, its report now opens with how old that reading is and why. The repository check warns about it too, and never fails for it. The last reading is still 14 November 2026. (2026-12-26)
 - Held. The sources this engine relies on were read again at their current versions, four days after the last review, because the Legibility app had been rewritten in between. Nothing that changed alters a run. Every run would now stop on 25 January 2027 if the next review is missed, and a session owes it by 18 January. (2026-12-26)
@@ -88,8 +88,6 @@ Lifecycle: building. The detail is in `README.md`.
 
 - Next (2026-12-31): Read the daily run of 1 January and check that it reports.
 - **Waiting on Krish:**
-  - release the engine: set `config/activation.json` to `active` and release it on Growth > Engines; until both, it gets no wake, proposes nothing and spends nothing;
-  - start Operate with Control Center by hand (Actions, then Run workflow) to measure the number while the engine is held: a held run reads the export, reports this week's `weekly_builders` and proposes nothing (OPERATIONS.md, "Held");
   - create `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` so A3's Founding 200 page can go live (also the app's own next step, its NOW.md, 12 Nov);
   - add a dedicated `LEGIBILITY_EXPORT_TOKEN` Actions secret and change the app's `GROWTH_EXPORT_TOKEN_SHA256` to its hash in the same step, so the engine's Control Center bearer stops opening the export (FAILURES F44);
   - create his MCP registry publishing key, publish `server.json` (`io.legibility/mcp` 0.4.0) and submit the directory listings (A6 and A7); the plan's 5 Nov date was missed, and the registry still lists nothing on 21 Dec;

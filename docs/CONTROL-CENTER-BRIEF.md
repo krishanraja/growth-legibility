@@ -4,7 +4,7 @@
 >
 > **Status, 2026-10-27: live, not only tested against the stand-in.** The first live run on 2026-10-19 succeeded: it journaled its attempt, read the directive, sent a report, read it back by digest and read Krish's decisions. The daily dispatch has run every day since, apart from the 33.5-hour gap on 20 and 21 October that 2b65ea6 fixed ([history log](history/LOG.md)). The engine's architecture and build plan is [ENGINE-ARCHITECTURE.md](ENGINE-ARCHITECTURE.md). What a run reports today is in [OPERATIONS.md](OPERATIONS.md), "What a dispatch measures today".
 >
-> **Status, 2026-12-21: held since 29 October.** Krish held the engine that day (Ruling, Krish, 2026-10-29), so Control Center sends no wake and the last dispatched run is that of 29 October 05:10 UTC; one held run was started by hand on 14 November. Protocols 1.16.0 (prepaid credits) and 1.20.0 (his instruction and the engine's state) are built on this side and have not run live on a released engine yet (below).
+> **Status, 2027-01-01: released.** Krish held the engine on 29 October 2026, released it in Control Center on 30 December and in `config/activation.json` on 1 January 2027. Control Center wakes it each morning. Protocols 1.16.0 (prepaid credits) and 1.20.0 (his instruction and the engine's state) have not run live on a released engine yet (below).
 
 Written 2026-10-18 by Control Center. This brief **supersedes `docs/CONTROL-CENTER-HANDOFF.md`**. Most of your proposal is now the protocol for every engine: your paths, your envelope, your digest rule and your idempotency. Krish ruled that every growth engine conforms to one protocol (ADR-038 in Control Center).
 

@@ -20,7 +20,7 @@
     "north_star": "docs/NORTH_STAR.md"
   },
   "stage": "measure_first",
-  "stage_why": "The engine is held (config/activation.json), so no run has measured since the dispatch before the hold and every step below is blind. No trial has been granted and no buyer exists. The one output is the reading plan: which measure.mjs metric counts each step once Krish releases the engine; nothing is estimated and no step reads as zero.",
+  "stage_why": "Krish released the engine on 1 January 2027, so the first counted weeks start now and every step below is blind until they are in. No trial has been granted and no buyer exists. The one output is the reading plan: which measure.mjs metric counts each step; nothing is estimated and no step reads as zero.",
   "blind_rule": "A step with no reading, an unreadable one, or one older than 7 days is blind, recorded with its reason and never as zero. While any step is blind the venture never reads on track or clear.",
   "held": {
     "activation": "config/activation.json",
@@ -145,7 +145,7 @@
   },
   "measure_first": {
     "plan": "On release, each dispatch reports the metrics above from measure() as counts with their window; the desk reads the protocol report, never a copy. Two counted weeks come before any band is proposed.",
-    "until": "Krish releases the engine"
+    "until": "two weeks have been counted after the release of 1 January 2027"
   },
   "bands": {
     "status": "assumption",

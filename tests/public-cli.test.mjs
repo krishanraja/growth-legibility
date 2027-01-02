@@ -48,7 +48,7 @@ test('doctor and help expose the operating boundary without printing any environ
   const result = await cli(['doctor'],{ ...fake, LEGIBILITY_API_KEY:'private-canary' });
   const d = JSON.parse(result.stdout);
   assert.equal(d.corpus_integrity,'pass');
-  assert.equal(d.activation.state,'held');
+  assert.equal(d.activation.state,'active');
   assert.equal(d.campaign_activation,'not activated');
   assert.equal(d.credentials.product_api,true);
   assert.equal(d.credentials.control_center_token,true);
@@ -97,7 +97,7 @@ test('the held CLI reconciles a local stand-in once and suppresses private fragm
   const directive = { ...DIRECTIVE, ai_answers:{ standing:{ latest:{ asked:3,cited_first:1,as_of:'private-canary' } } },
     library:{ available:false,complete:false,reason:'private-canary' },
     next_action:{ ...DIRECTIVE.next_action,proposal_id:'private-canary' } };
-  const receiver = await standIn(t,{ directive, capabilities:cap => ({...cap,schema_version:'1.35.0',
+  const receiver = await standIn(t,{ directive, capabilities:cap => ({...cap,activation:{ state:'held' },schema_version:'1.35.0',
     features:{ ...cap.features,ai_answers:true,library:true }}) });
   const { out,cli } = local(t,receiver.base);
   const dispatch = { ...fake,CC_ENGINE_ID:'growth-legibility',CC_DIRECTIVE_ID:DIRECTIVE.directive_id,
@@ -121,6 +121,17 @@ test('the held CLI reconciles a local stand-in once and suppresses private fragm
   assert.equal(receiver.posts(),1);
 });
 
+test('the released CLI runs when Control Center is active too, and Control Center alone can still hold it', async t => {
+  for (const [state,holds] of [['active',false],['held',true]]) {
+    const receiver = await standIn(t,{ capabilities:cap => ({ ...cap,activation:{ state } }) });
+    const { out,cli } = local(t,receiver.base);
+    const summary = JSON.parse((await cli(['operate','--out',out],{ ...fake,GITHUB_RUN_ID:'552' })).stdout);
+    assert.equal(summary.status,'succeeded');
+    assert.equal(summary.activation.state,state);
+    assert.equal(summary.report.holds.includes('engine_held'),holds);
+  }
+});
+
 test('a default local invocation records a failed preflight without a receiver', async t => {
   const { out,cli } = local(t);
   const result = await cli(['operate','--out',out],fake,1);
@@ -142,7 +153,7 @@ test('a read-only process refuses the default spool before opening a journal', a
 });
 
 test('a held measurement through the stand-in keeps the private scorecard off stdout', async t => {
-  const receiver = await standIn(t);
+  const receiver = await standIn(t,{ capabilities:cap => ({ ...cap, activation:{ state:'held' } }) });
   const { out,cli } = local(t,receiver.base);
   // Emulate only the source wire shape on loopback. All values come from the checked-in fictional fixture.
   const input = JSON.parse(readFileSync(join(root,'fixtures','snapshot.json'),'utf8'));
